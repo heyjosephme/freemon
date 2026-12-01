@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+module Freemon
+  # The public demo: a deployment started with DEMO_MODE that holds sample data
+  # only. Visitors can add and edit freely; DemoResetJob wipes and rebuilds the
+  # data every night. Uploads are off, so strangers can't store files.
+  #
+  # The sample data is also what development's seeds load. It follows today's
+  # date (last year complete, this year up to last month), so it never goes stale.
+  module Demo
+    class NotDemoError < StandardError; end
+
+    CLIENTS = { "株式会社テックコープ" => 550_000, "合同会社デザインラボ" => 220_000 }.freeze
+    POWER_BILLS = [ 11_200, 10_400, 9_100, 7_800, 6_900, 8_300, 11_800, 12_600, 9_400, 7_600, 8_800, 10_900 ].freeze
+
+    module_function
+
+    def enabled? = Rails.configuration.x.demo == true
+
+    # Deletes everything and loads the seeds again. Only ever in demo mode:
+    # bin/freemon runs the user's real books in production too.
+    def reset!
+      raise NotDemoError, "Refusing to reset: this instance isn't running with DEMO_MODE" unless enabled?
+
+      ApplicationRecord.transaction do
+        ActiveStorage::Attachment.delete_all
+        [ JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account ].each(&:delete_all)
+        load Rails.root.join("db/seeds.rb")
+      end
+      ActiveStorage::Blob.unattached.find_each(&:purge)
+      Rails.cache.clear
+    end
+
+    def seed_sample_data(today: Date.current)
+      last_year = FiscalYear.create!(year: today.year - 1, filing_type: :blue_65)
+      this_year = FiscalYear.create!(year: today.year, filing_type: :blue_65, business_profit_target: 4_000_000)
+      finished = ->(date) { date < today.beginning_of_month }
+
+      [ last_year, this_year ].each do |fiscal_year|
+        fiscal_year.create_salary_income!(gross_salary: 3_000_000, tax_withheld: 75_000, social_insurance: 420_000)
+        fiscal_year.deductions.create!(deduction_type: :kokumin_health, amount: 180_000)
+        fiscal_year.deductions.create!(deduction_type: :kokumin_pension, amount: 100_200)
+        seed_revenues(fiscal_year, finished)
+        seed_expenses(fiscal_year, finished)
+      end
+      seed_assets(last_year)
+      seed_recurring_expenses(last_year, finished)
+    end
+
+    # The main client pays every month-end; the second one every third month.
+    def seed_revenues(fiscal_year, finished)
+      1.upto(12) do |month|
+        CLIENTS.each_with_index do |(client_name, amount), index|
+          date = index.zero? ? Date.new(fiscal_year.year, month, -1) : Date.new(fiscal_year.year, month, 15)
+          next unless finished.(date) && (index.zero? || (month % 3).zero?)
+
+          fiscal_year.revenues.create!(client_name:, amount:, date:)
+        end
+      end
+    end
+
+    def seed_expenses(fiscal_year, finished)
+      year = fiscal_year.year
+      [
+        { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10) },
+        { description: "Adobe Creative Cloud", amount: 86_880, category: :software, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 2, 1) },
+        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15) },
+        { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20) },
+        { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3) }
+      ].each do |attributes|
+        fiscal_year.expenses.create!(attributes) if finished.(attributes[:date])
+      end
+    end
+
+    # One of each kind the 減価償却 and 償却資産税 pages treat differently.
+    def seed_assets(fiscal_year)
+      year = fiscal_year.year
+      fiscal_year.expenses.create!(description: "MacBook Pro", amount: 298_000, category: :equipment, kind: :asset,
+                                   accounting_method: :small_asset_special, useful_life: 4, business_ratio: 80,
+                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 3, 1))
+      fiscal_year.expenses.create!(description: "撮影機材一式", amount: 480_000, category: :equipment, kind: :asset,
+                                   accounting_method: :normal_depreciation, useful_life: 5, business_ratio: 100,
+                                   invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 6, 10))
+      fiscal_year.expenses.create!(description: "モニター", amount: 148_000, category: :equipment, kind: :asset,
+                                   accounting_method: :lump_sum_3_year, business_ratio: 100,
+                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 9, 5))
+    end
+
+    # 定期経費: a fixed bill and a varying one, recorded through last month, so
+    # this month's are waiting on the dashboard.
+    def seed_recurring_expenses(first_year, finished)
+      start = Date.new(first_year.year, 1, 1)
+      internet = RecurringExpense.create!(description: "インターネット回線", amount: 6_000, category: :communication,
+                                          business_ratio: 50, invoice_eligible: true, starts_on: start + 26)
+      power = RecurringExpense.create!(description: "電気代", category: :utilities, business_ratio: 30,
+                                       invoice_eligible: true, starts_on: start + 25)
+
+      0.upto(23) do |offset|
+        month = start >> offset
+        next unless finished.(month)
+
+        internet.expense_for(month).save!
+        power.expense_for(month, amount: POWER_BILLS[month.month - 1]).save!
+      end
+    end
+  end
+end

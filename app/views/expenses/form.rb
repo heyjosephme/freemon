@@ -44,14 +44,18 @@ class Views::Expenses::Form < Views::Base
           p(class: "mt-1 text-sm text-muted") { "オンラインは電子領収書がメールで届くので撮影は不要です。店頭・対面は紙の領収書を撮影して添付しましょう。" }
         end
 
-        div(class: "mb-4") do
-          f.label :receipts, "領収書・請求書 (Receipts/Invoices)", class: LABEL
-          f.file_field :receipts, multiple: true, accept: ".pdf,.png,.jpg,.jpeg",
-            class: "block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:cursor-pointer file:bg-primary-soft file:text-primary hover:file:bg-primary-line"
-          p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
-        end
+        if Freemon::Demo.enabled?
+          p(class: "mb-4 text-sm text-muted") { "デモではファイルを添付できません。" }
+        else
+          div(class: "mb-4") do
+            f.label :receipts, "領収書・請求書 (Receipts/Invoices)", class: LABEL
+            f.file_field :receipts, multiple: true, accept: ".pdf,.png,.jpg,.jpeg",
+              class: "block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:cursor-pointer file:bg-primary-soft file:text-primary hover:file:bg-primary-line"
+            p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
+          end
 
-        render AttachedFiles.new(attachments: @expense.receipts, field_name: "expense[receipts][]")
+          render AttachedFiles.new(attachments: @expense.receipts, field_name: "expense[receipts][]")
+        end
 
         div(class: "flex gap-3 pt-4") do
           f.submit(@expense.persisted? ? "更新" : "登録",

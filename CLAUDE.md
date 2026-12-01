@@ -136,7 +136,7 @@ The B/S carries asset, liability and equity balances over from earlier years; �
 
 - **Minitest**, parallelized with `number_of_processors` (Rails only forks workers once there are ≥50 tests)
 - **No fixture files exist** (`fixtures :all` is configured but loads nothing). Tests create records inline in `setup`, by convention `FiscalYear.create!(year: 2099, ...)`. Service tests assert exact yen amounts with the arithmetic in comments.
-- Most tests don't load seeds, so whether `JournalEntrySync` runs depends on leftover DB state. A fresh test DB (GitHub Actions, parallel workers) has no `Account` rows and the `Account.any?` guard skips sync, but `bin/ci`'s seed step leaves the seeded accounts in `storage/test.sqlite3`, so later local runs do sync. Tests of journal entries or the P&L/B/S load the chart of accounts with `load Rails.root.join("db/seeds.rb")` in `setup` (its sample data is development-only), as `journal_entry_sync_test.rb` and `depreciation_test.rb` do.
+- Most tests don't load seeds, so whether `JournalEntrySync` runs depends on leftover DB state. A fresh test DB (GitHub Actions, parallel workers) has no `Account` rows and the `Account.any?` guard skips sync, but `bin/ci`'s seed step leaves the seeded accounts in `storage/test.sqlite3`, so later local runs do sync. Tests of journal entries or the P&L/B/S load the chart of accounts with `load Rails.root.join("db/seeds.rb")` in `setup` (its sample data loads only in development and the demo), as `journal_entry_sync_test.rb` and `depreciation_test.rb` do.
 - **System tests** (`test/system/`) inherit `ApplicationSystemTestCase` (Selenium + headless Chrome by default). Tests that don't need JavaScript opt into `driven_by :rack_test`, which submits forms exactly as rendered without a browser; most do. The others run in Chrome: `year_switcher_test.rb`, `asset_fields_test.rb` and `revenue_copy_test.rb`. Upload fixtures live in `test/fixtures/files/`.
 - Date-dependent behavior is tested with `travel_to` (see `test/integration/current_year_test.rb`).
 
@@ -150,9 +150,19 @@ The user keeps their real books in a separate local instance, not in development
 - `bin/freemon COMMAND` passes any other command to `bin/rails` with the instance's environment. Production is a protected environment, so Rails refuses `db:reset`, `db:drop` and the like there.
 - `Freemon::Backup` (`lib/freemon/backup.rb`, behind `freemon:backup DIR=` / `freemon:restore FROM=`) snapshots the primary database with `VACUUM INTO` plus the upload folders; cache, queue and cable databases are rebuildable and skipped.
 
+### Public demo (`DEMO_MODE`)
+
+The Kamal deployment is a public demo with sample data only; real books never go on a server. `DEMO_MODE` sets `config.x.demo` (`Freemon::Demo.enabled?`, `lib/freemon/demo.rb`), which is forced off when `FREEMON_HOST` is set, and `bin/freemon` also unsets `DEMO_MODE`.
+
+- `Freemon::Demo.seed_sample_data` is the sample data for both the demo and development's seeds. It follows today's date: last year complete (with one asset of each depreciating method), this year up to last month, so this month's 定期経費 wait on the dashboard.
+- `DemoResetJob` runs nightly at 4am JST (`config/recurring.yml`, inside an ERB condition so it's only scheduled in the demo) and calls `Freemon::Demo.reset!`: delete every domain table, reload the seeds. `reset!` raises `NotDemoError` outside demo mode. Keep all three guards, because `bin/freemon` runs real data in production with Solid Queue on.
+- No uploads: the forms hide the file fields, the controllers drop `receipts` / `invoices` params, and Active Storage's routes aren't drawn (`config.active_storage.draw_routes`).
+- The layout shows `#demo-banner`, non-GET requests are rate-limited (60 a minute per IP), and `assume_ssl` / `force_ssl` are on for Kamal's proxy.
+- Tests switch it on with `Rails.configuration.x.demo = true` and back off in `teardown`.
+
 ### Deployment
 
-Kamal 2 with Docker. Single-server SQLite setup. Production data persisted in `freemon_storage:/rails/storage` volume; this holds the SQLite databases *and* Active Storage uploads. Thruster wraps Puma in production. `bin/docker-entrypoint` runs `db:prepare` on boot. `config/deploy.yml` still has the generator's placeholder server (`192.168.0.1`) and registry (`localhost:5555`).
+Kamal 2 with Docker, deploying the public demo above (`DEMO_MODE: true` in `config/deploy.yml`). Single-server SQLite setup. Production data persisted in `freemon_storage:/rails/storage` volume; this holds the SQLite databases *and* Active Storage uploads. Thruster wraps Puma in production. `bin/docker-entrypoint` runs `db:prepare` on boot. `config/deploy.yml` still has the generator's placeholder server (`192.168.0.1`) and registry (`localhost:5555`), and its `proxy` block (TLS and hostname) is still commented out.
 
 ## Style
 

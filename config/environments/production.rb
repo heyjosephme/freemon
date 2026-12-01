@@ -43,6 +43,12 @@ Rails.application.configure do
     config.assets.server = true
   end
 
+  # The public demo sits behind Kamal's proxy, which terminates TLS.
+  if config.x.demo
+    config.assume_ssl = true
+    config.force_ssl = true
+  end
+
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
   config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)

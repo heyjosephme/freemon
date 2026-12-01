@@ -36,6 +36,7 @@ def instance_env
     "STORAGE_DIR" => File.join(HOME, "storage"),
     "SECRET_KEY_BASE" => File.read(SECRET).strip,
     "FREEMON_HOST" => HOST,
+    "DEMO_MODE" => nil, # never the demo: its nightly reset deletes everything
     "BIND" => "127.0.0.1",
     "PORT" => PORT,
     "SSL_CERT_PATH" => CERT,

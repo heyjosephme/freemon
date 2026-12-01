@@ -4,7 +4,7 @@ require "test_helper"
 
 class JournalEntrySyncTest < ActiveSupport::TestCase
   setup do
-    load Rails.root.join("db/seeds.rb") # the chart of accounts; sample data is development-only
+    load Rails.root.join("db/seeds.rb") # the chart of accounts; sample data is for development and the demo
     @fiscal_year = FiscalYear.create!(year: 2030)
   end
 

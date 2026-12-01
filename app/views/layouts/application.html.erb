@@ -28,6 +28,11 @@
 
     <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
       <div class="mx-auto max-w-5xl">
+        <% if Freemon::Demo.enabled? %>
+          <p id="demo-banner" class="mb-6 rounded-md border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning">
+            デモ (Demo): サンプルデータです。自由に入力・編集できますが、毎日午前4時にリセットされます。実際の数字は入力しないでください。
+          </p>
+        <% end %>
         <% if notice %>
           <%= render Components::Alert.new(message: notice, type: :success) %>
         <% end %>

@@ -18,14 +18,18 @@ class Views::Revenues::Form < Views::Base
         field(f, :amount, "金額 (税込) (Amount, tax included)", type: :number_field, min: 1, placeholder: "¥")
         field(f, :date, "日付 (Date)", type: :date_field)
 
-        div(class: "mb-4") do
-          f.label :invoices, "請求書・証憑 (Invoices/Documents)", class: LABEL
-          f.file_field :invoices, multiple: true, accept: ".pdf,.png,.jpg,.jpeg",
-            class: "block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:cursor-pointer file:bg-primary-soft file:text-primary hover:file:bg-primary-line"
-          p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
-        end
+        if Freemon::Demo.enabled?
+          p(class: "mb-4 text-sm text-muted") { "デモではファイルを添付できません。" }
+        else
+          div(class: "mb-4") do
+            f.label :invoices, "請求書・証憑 (Invoices/Documents)", class: LABEL
+            f.file_field :invoices, multiple: true, accept: ".pdf,.png,.jpg,.jpeg",
+              class: "block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:cursor-pointer file:bg-primary-soft file:text-primary hover:file:bg-primary-line"
+            p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
+          end
 
-        render AttachedFiles.new(attachments: @revenue.invoices, field_name: "revenue[invoices][]")
+          render AttachedFiles.new(attachments: @revenue.invoices, field_name: "revenue[invoices][]")
+        end
 
         div(class: "flex gap-3 pt-4") do
           f.submit(@revenue.persisted? ? "更新" : "登録",

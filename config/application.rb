@@ -23,6 +23,12 @@ module Freemon
     #
     # Japan-only app: "today" (and so the current fiscal year) follows JST.
     config.time_zone = "Tokyo"
+
+    # The public demo (lib/freemon/demo.rb): sample data only, reset every night.
+    # Never together with bin/freemon, which sets FREEMON_HOST and holds real books.
+    config.x.demo = ENV["DEMO_MODE"].present? && ENV["FREEMON_HOST"].blank?
+    # No uploads in the demo, so no Active Storage endpoints either.
+    config.active_storage.draw_routes = !config.x.demo
     # config.eager_load_paths << Rails.root.join("extras")
   end
 end

@@ -69,5 +69,6 @@ class RevenuesController < ApplicationController
 
   def revenue_params
     params.expect(revenue: [ :client_name, :amount, :date, invoices: [] ])
+          .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:invoices) : permitted }
   end
 end

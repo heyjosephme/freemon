@@ -60,5 +60,6 @@ class ExpensesController < ApplicationController
   def expense_params
     params.expect(expense: [ :description, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,
                              :invoice_eligible, :purchase_channel, :date, receipts: [] ])
+          .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:receipts) : permitted }
   end
 end
