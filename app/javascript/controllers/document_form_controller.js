@@ -1,13 +1,23 @@
 import { Controller } from "@hotwired/stimulus"
 
-// 請求書・領収書 form: adds and removes line rows, and keeps the totals current.
+// 請求書・領収書 form: adds and removes line rows, keeps the totals current,
+// fills 支払期限 from the client's 支払条件, and shows the PDF beside the form.
 // The arithmetic mirrors DocumentTotals (integer yen, 消費税 once per rate,
 // rounded down); the server calculates again on save.
+//
+// The preview is the real PDF from documents#preview, which saves nothing. It
+// is asked for 500 ms after the last change, never per keystroke, and a
+// request still in flight is cancelled when a newer one starts.
 const RATES = { standard: 10, reduced: 8, exempt: null }
 const WITHHOLDING_THRESHOLD = 1000000
+const PREVIEW_DELAY = 500
+const PREVIEW_RETRY = 5000 // after the server says "too many requests"
+// Chrome, Edge and Firefox hide the viewer's toolbar for this; Safari ignores it.
+const VIEWER_OPTIONS = "#toolbar=0&navpanes=0&view=FitH"
 
 export default class extends Controller {
-  static targets = ["client", "issuedOn", "dueOn", "lines", "template", "taxInclusive", "withholding", "subtotal", "tax", "total", "withholdingTax", "due"]
+  static values = { previewUrl: String }
+  static targets = ["form", "preview", "frame", "hint", "client", "issuedOn", "dueOn", "lines", "template", "taxInclusive", "withholding", "subtotal", "tax", "total", "withholdingTax", "due"]
 
   connect() {
     this.nextIndex = Date.now()
@@ -17,6 +27,87 @@ export default class extends Controller {
     // 複製 lands on the first quantity (autofocus), with its value selected to type over.
     const focused = this.element.querySelector("input[autofocus]")
     if (focused) { focused.focus(); focused.select() }
+
+    if (this.hasPreviewTarget) {
+      this.previewTarget.hidden = false
+      this.element.dataset.preview = "on"
+      this.refreshPreview()
+    }
+  }
+
+  disconnect() {
+    clearTimeout(this.previewTimer)
+    this.previewRequest?.abort()
+    this.frameTargets.forEach(frame => this.release(frame))
+  }
+
+  schedulePreview(delay = PREVIEW_DELAY) {
+    if (!this.hasPreviewTarget) return
+    clearTimeout(this.previewTimer)
+    this.previewTimer = setTimeout(() => this.refreshPreview(), Number.isFinite(delay) ? delay : PREVIEW_DELAY)
+  }
+
+  async refreshPreview() {
+    if (this.previewTarget.offsetParent === null) return // not shown at this width
+
+    this.previewRequest?.abort()
+    const request = this.previewRequest = new AbortController()
+    const body = new FormData(this.formTarget)
+    body.delete("_method") // the edit form's PATCH; the preview is always a POST
+
+    try {
+      const response = await fetch(this.previewUrlValue, {
+        method: "POST", body, signal: request.signal, credentials: "same-origin",
+        headers: { "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || "", "Accept": "application/pdf" }
+      })
+      if (response.ok) this.showPdf(await response.blob(), request)
+      else if (response.status === 422) this.showHint(await response.text())
+      else if (response.status === 429) this.schedulePreview(PREVIEW_RETRY) // keep what's shown, try again shortly
+      else this.showHint("プレビューを表示できませんでした。")
+    } catch (error) {
+      if (error.name !== "AbortError") this.showHint("プレビューを表示できませんでした。")
+    }
+  }
+
+  // Loads the PDF in the frame underneath and brings it to the front once it
+  // has loaded, so the pane doesn't flash empty between versions.
+  showPdf(blob, request) {
+    if (request.signal.aborted) return
+    const current = this.frameTargets.find(frame => frame.dataset.front) || this.frameTargets[0]
+    const next = this.frameTargets.find(frame => frame !== current)
+    const url = URL.createObjectURL(blob)
+
+    this.release(next)
+    next.dataset.url = url
+    next.addEventListener("load", () => {
+      if (next.dataset.url !== url) return // a newer one took this frame
+      next.style.visibility = "visible"
+      next.style.zIndex = "1"
+      next.dataset.front = "true"
+      current.style.zIndex = "0"
+      delete current.dataset.front
+      this.hintTarget.hidden = true
+      this.previewTarget.dataset.state = "pdf"
+      this.previewTarget.dataset.renders = String(Number(this.previewTarget.dataset.renders || 0) + 1)
+      // The viewer paints a moment after load; drop the old one once it's covered.
+      setTimeout(() => { if (!current.dataset.front) { current.style.visibility = "hidden"; this.release(current) } }, 200)
+    }, { once: true })
+    next.src = url + VIEWER_OPTIONS
+  }
+
+  showHint(text) {
+    this.frameTargets.forEach(frame => {
+      frame.style.visibility = "hidden"
+      delete frame.dataset.front
+    })
+    this.hintTarget.textContent = text
+    this.hintTarget.hidden = false
+    this.previewTarget.dataset.state = "hint"
+  }
+
+  release(frame) {
+    if (frame.dataset.url) URL.revokeObjectURL(frame.dataset.url)
+    delete frame.dataset.url
   }
 
   // 支払期限 from the chosen client's 支払条件 and the issue date (the rules of
@@ -59,6 +150,7 @@ export default class extends Controller {
   removeLine(event) {
     event.target.closest(".line-fields").remove()
     this.update()
+    this.schedulePreview()
   }
 
   update() {

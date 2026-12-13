@@ -2,7 +2,8 @@
 
 # The 請求書 / 領収書 form: details, line items, tax settings. It works
 # without JavaScript (blank rows are ignored, saved rows have a 削除 checkbox);
-# document_form_controller.js adds rows and keeps the totals current.
+# document_form_controller.js adds rows, keeps the totals current and, on wide
+# screens, shows the PDF beside the form as it's typed (documents#preview).
 class Views::Documents::Form < Views::Base
   SMALL_INPUT = "block h-8 w-full rounded-md border-0 bg-surface py-1 px-2 text-sm text-ink ring-1 ring-inset ring-line-strong outline-none focus:ring-2 focus:ring-primary"
   SMALL_LABEL = "block text-xs text-muted mb-1"
@@ -16,7 +17,20 @@ class Views::Documents::Form < Views::Base
   end
 
   def view_template
-    form_with(model: @document, class: "max-w-4xl space-y-6", data: { controller: "document-form" }) do |f|
+    # One column until the controller switches the preview on (data-preview),
+    # so without JavaScript, and below xl, it's the form alone.
+    div(class: "items-start gap-8 xl:data-[preview=on]:grid xl:data-[preview=on]:grid-cols-2",
+        data: { controller: "document-form", document_form_preview_url_value: preview_documents_path }) do
+      document_form
+      preview_pane
+    end
+  end
+
+  private
+
+  def document_form
+    form_with(model: @document, class: "@container min-w-0 max-w-4xl space-y-6",
+              data: { document_form_target: "form", action: "input->document-form#schedulePreview change->document-form#schedulePreview" }) do |f|
       f.hidden_field :kind
       f.hidden_field :source_document_id
 
@@ -42,7 +56,20 @@ class Views::Documents::Form < Views::Base
     end
   end
 
-  private
+  # The live PDF, sticky while the form scrolls. Two stacked frames: the next
+  # PDF loads in the one underneath and is brought to the front once loaded,
+  # so the pane never flashes empty. Not shown on narrow screens.
+  def preview_pane
+    aside(hidden: true, class: "sticky top-6 hidden xl:block", aria_label: "PDFプレビュー", data: { document_form_target: "preview" }) do
+      div(class: "relative h-[calc(100vh-3rem)] overflow-hidden rounded-lg border border-line bg-sunken") do
+        2.times do
+          iframe(title: "PDFプレビュー", class: "absolute inset-0 h-full w-full border-0", style: "visibility: hidden", data: { document_form_target: "frame" })
+        end
+        p(class: "absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-muted",
+          data: { document_form_target: "hint" }) { "プレビューを準備しています…" }
+      end
+    end
+  end
 
   def details(f)
     div(class: "grid gap-x-6 sm:grid-cols-2") do
@@ -104,8 +131,10 @@ class Views::Documents::Form < Views::Base
 
     div(class: "line-fields mb-3") do
       input(type: "hidden", name: name.(:id), value: line.id) if line.persisted?
-      div(class: "flex flex-wrap items-end gap-3 sm:flex-nowrap") do
-        div(class: "w-full sm:w-auto sm:flex-1") do
+      # Where the form is narrow (beside the preview), 品目 takes a line of its
+      # own and the numbers sit under it; from @3xl it's all one row.
+      div(class: "flex flex-wrap items-end gap-3") do
+        div(class: "min-w-0 flex-1 basis-full @3xl:basis-56") do
           label(class: SMALL_LABEL) do
             plain "品目"
             input(type: "text", name: name.(:description), value: line.description, class: SMALL_INPUT)

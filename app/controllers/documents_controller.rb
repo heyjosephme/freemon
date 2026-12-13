@@ -5,6 +5,17 @@
 class DocumentsController < ApplicationController
   BLANK_ROWS = 3
 
+  PREVIEW_HINTS = {
+    profile: "事業者情報を登録すると、ここにプレビューが表示されます。",
+    client: "取引先を選ぶと、ここにプレビューが表示されます。",
+    issued_on: "発行日を入力すると、ここにプレビューが表示されます。",
+    lines: "明細の数量と単価を入力すると、ここにプレビューが表示されます。",
+    invalid: "入力内容を確かめてください。プレビューを表示できません。"
+  }.freeze
+
+  # The preview is requested while typing (debounced in the browser), by anyone in the demo.
+  rate_limit to: 30, within: 1.minute, only: :preview, name: "preview"
+
   before_action :set_document, only: [ :show, :edit, :update, :destroy, :issue, :void, :register_revenue, :pdf ]
   before_action :require_draft, only: [ :edit, :update, :destroy ]
 
@@ -84,6 +95,22 @@ class DocumentsController < ApplicationController
     redirect_to document_path(@document), alert: "この書類は売上として登録できません（発行済みの請求書で、未登録のものだけ登録できます）。"
   end
 
+  # The form's live preview: the PDF this form would make, from the same
+  # DocumentPdf as the issued file. The Document is built in memory and never
+  # saved or validated, so nothing is written: no rows, no number taken, no
+  # file. While the form can't make a document yet, a short hint (422, plain
+  # text) says what's missing.
+  def preview
+    document = Document.new(preview_params)
+    document.number = Document.next_number(document.kind, document.issued_on.year) if document.number.blank? && document.issued_on
+    missing = preview_blocker(document)
+    return render(plain: PREVIEW_HINTS.fetch(missing), status: :unprocessable_entity) if missing
+
+    send_data DocumentPdf.new(document).render, filename: "preview.pdf", type: "application/pdf", disposition: "inline"
+  rescue ArgumentError, ActiveRecord::RecordNotFound # an enum value or id the form doesn't offer
+    render plain: PREVIEW_HINTS.fetch(:invalid), status: :unprocessable_entity
+  end
+
   # The stored copy once issued. Drafts, and every document in the demo (which
   # stores no files), are rendered on request.
   def pdf
@@ -101,12 +128,35 @@ class DocumentsController < ApplicationController
     redirect_to document_path(@document), alert: "発行済みの書類は変更できません。" unless @document.draft?
   end
 
+  def own_rate_limit? = action_name == "preview"
+
+  def preview_blocker(document)
+    if !BusinessProfile.exists? then :profile
+    elsif document.client.nil? then :client
+    elsif document.issued_on.nil? then :issued_on
+    elsif document.lines.empty? then :lines
+    end
+  end
+
+  # The form as typed so far, as attributes for a new record: saved lines lose
+  # their ids, and rows ticked 削除 or without a quantity and price yet are left out.
+  def preview_params
+    attributes = document_params
+    rows = (attributes.delete(:lines_attributes) || {}).values.reject do |row|
+      row[:_destroy] == "1" || !number?(row[:quantity]) || !number?(row[:unit_price])
+    end
+    attributes.merge(lines_attributes: rows.map { |row| row.except(:id, :_destroy) })
+  end
+
+  def number?(text) = text.to_s.match?(/\A-?\d+(\.\d+)?\z/)
+
   def requested_kind = Document.kinds.key?(params[:kind]) ? params[:kind] : "invoice"
 
   # Empty rows to type into; ones left blank aren't saved. Without JavaScript
   # there is always at least one more after saving.
   def render_form(view, copied_from: nil, **options)
     [ BLANK_ROWS - @document.lines.size, 1 ].max.times { @document.lines.build }
+    @wide_layout = true # room for the preview beside the form
     render view.new(document: @document, clients: Client.ordered, **{ copied_from: }.compact), **options
   end
 

@@ -9,6 +9,10 @@ class DocumentFormTest < ApplicationSystemTestCase
     Client.create!(name: "株式会社テックコープ")
   end
 
+  teardown do
+    page.current_window.resize_to(1400, 1400) # the size every Chrome test starts from
+  end
+
   test "rows are added and removed, and the totals follow what's typed" do
     visit new_document_path
     assert_selector ".line-fields", count: 3
@@ -93,6 +97,41 @@ class DocumentFormTest < ApplicationSystemTestCase
     copy = Document.order(:id).last
     assert_equal [ "INV-2030-002", Date.new(2030, 12, 31), 148 ], [ copy.number, copy.issued_on, copy.lines.sole.quantity ]
     assert_equal 160, source.reload.lines.sole.quantity
+  end
+
+
+  test "the preview beside the form follows what's typed, and says what's missing until it can render" do
+    BusinessProfile.create!(trade_name: "山田デザイン事務所")
+    page.current_window.resize_to(1600, 1100) # two columns from xl up
+    visit new_document_path
+
+    assert_selector "aside[data-document-form-target='preview'][data-state='hint']", text: "取引先を選ぶと"
+    select "株式会社テックコープ", from: "取引先 (Client)"
+    assert_selector "aside[data-state='hint']", text: "明細の数量と単価を入力すると"
+
+    fill_line 0, "開発", 160, 5_000
+    assert_selector "aside[data-state='pdf'][data-renders='1']"
+    assert_selector "aside iframe[data-front][src^='blob:']", visible: :all
+    first_pdf = find("aside iframe[data-front]", visible: :all)[:src]
+
+    fill_in "件名 (Subject)", with: "開発業務委託 (7月分)"
+    assert_selector "aside[data-renders='2']"
+    assert_not_equal first_pdf, find("aside iframe[data-front]", visible: :all)[:src]
+    assert_not Document.exists? # previews save nothing
+
+    click_on "下書きを保存"
+    assert_text "下書きを保存しました。"
+  end
+
+  test "on a narrower window there's no preview and no preview request" do
+    BusinessProfile.create!(trade_name: "山田デザイン事務所")
+    page.current_window.resize_to(1100, 1000)
+    visit new_document_path
+    select "株式会社テックコープ", from: "取引先 (Client)"
+    fill_line 0, "開発", 160, 5_000
+
+    assert_no_selector "aside[data-document-form-target='preview']"
+    assert_selector "aside[data-document-form-target='preview']:not([data-state])", visible: :all
   end
 
   private

@@ -6,11 +6,15 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   # The public demo takes writes from anyone, so slow down scripted ones.
-  rate_limit to: 60, within: 1.minute, if: -> { Freemon::Demo.enabled? && !request.get? }
+  rate_limit to: 60, within: 1.minute, if: -> { Freemon::Demo.enabled? && !request.get? && !own_rate_limit? }
 
   helper_method :navbar_fiscal_years
 
   private
+
+  # For an action with a rate limit of its own (the document preview), so a
+  # read-only POST doesn't use up the demo's allowance for writes.
+  def own_rate_limit? = false
 
   def navbar_fiscal_years
     @navbar_fiscal_years ||= FiscalYear.order(year: :desc).to_a

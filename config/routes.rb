@@ -40,6 +40,8 @@ Rails.application.routes.draw do
   resource :business_profile, only: [ :edit, :update ]
   resources :clients, except: :show
   resources :documents do
+    # The form's live preview: form params in, PDF out, nothing saved.
+    post :preview, on: :collection
     member do
       post :issue
       post :void
