@@ -16,15 +16,20 @@ class DocumentsController < ApplicationController
     render Views::Documents::Show.new(document: @document)
   end
 
-  # A blank 請求書 or 領収書 (?kind=, and ?client_id= from the client list), or
-  # a 領収書 filled in from an issued 請求書 (?from_document=ID). Nothing is
-  # saved until the form is submitted.
+  # A blank 請求書 or 領収書 (?kind=, and ?client_id= from the client list), a
+  # 領収書 filled in from an issued 請求書 (?from_document=ID), or 複製: next
+  # month's copy of any document (?copy_from=ID). Nothing is saved until the
+  # form is submitted.
   def new
+    copied = Document.find_by(id: params[:copy_from])
     invoice = Document.invoice.issued.find_by(id: params[:from_document])
-    @document = invoice ? Document.receipt_from(invoice) : Document.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
+    @document = if copied then Document.copy_of(copied)
+    elsif invoice then Document.receipt_from(invoice)
+    else Document.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
+    end
     @document.due_on ||= @document.suggested_due_on # the client's 支払条件
     @document.number = Document.next_number(@document.kind, @document.issued_on.year)
-    render_form Views::Documents::New
+    render_form Views::Documents::New, copied_from: copied
   end
 
   def create
@@ -100,9 +105,9 @@ class DocumentsController < ApplicationController
 
   # Empty rows to type into; ones left blank aren't saved. Without JavaScript
   # there is always at least one more after saving.
-  def render_form(view, **options)
+  def render_form(view, copied_from: nil, **options)
     [ BLANK_ROWS - @document.lines.size, 1 ].max.times { @document.lines.build }
-    render view.new(document: @document, clients: Client.ordered), **options
+    render view.new(document: @document, clients: Client.ordered, **{ copied_from: }.compact), **options
   end
 
   def document_params

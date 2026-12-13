@@ -35,6 +35,7 @@ class Views::Documents::Show < Views::Base
         a(href: pdf_document_path(@document), target: "_blank", rel: "noopener", class: Button.classes(variant: :secondary)) { "PDFプレビュー" }
         button_to "発行する", issue_document_path(@document), class: Button.classes,
           data: { turbo_confirm: "#{@document.kind_label} #{@document.number} を発行しますか？発行後は内容を変更できません。" }
+        copy_button
         button_to "削除", document_path(@document), method: :delete, class: Button.classes(variant: :ghost),
           data: { turbo_confirm: "下書き #{@document.number} を削除しますか？" }
       else
@@ -43,6 +44,7 @@ class Views::Documents::Show < Views::Base
         if @document.invoice? && @document.issued?
           render Button.new(href: new_document_path(from_document: @document.id), variant: :secondary) { "領収書を作成" }
         end
+        copy_button
         if @document.issued? && @document.revenue.nil?
           button_to "無効にする", void_document_path(@document), class: Button.classes(variant: :ghost),
             data: { turbo_confirm: "#{@document.number} を無効にしますか？元には戻せません。" }
@@ -50,6 +52,11 @@ class Views::Documents::Show < Views::Base
       end
     end
     p(class: "text-sm text-muted") { status_note }
+  end
+
+  # 複製: next month's copy as a new draft, whatever this one's status.
+  def copy_button
+    render Button.new(href: new_document_path(copy_from: @document.id), variant: :secondary, title: "翌月分として複製") { "複製" }
   end
 
   # 売上として登録 until it's registered, then a link to that Revenue instead.

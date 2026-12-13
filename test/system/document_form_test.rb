@@ -75,6 +75,26 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_field "支払期限 (Payment due)", with: "2031-02-10"
   end
 
+
+  test "複製 lands on the first quantity with its value selected, so typing the hours and Enter saves next month's draft" do
+    source = Document.new(client: Client.first, issued_on: Date.new(2030, 11, 30), subject: "開発 (11月分)")
+    source.lines.build(description: "開発", quantity: 160, unit: "時間", unit_price: 5_000)
+    source.save!
+
+    visit document_path(source)
+    click_on "複製"
+
+    assert_field "件名 (Subject)", with: "開発 (12月分)"
+    assert_equal "document[lines_attributes][0][quantity]", evaluate_script("document.activeElement.name")
+    assert_equal "160", evaluate_script("window.getSelection().toString() || document.activeElement.value")
+    send_keys "148", :enter
+
+    assert_text "下書きを保存しました。"
+    copy = Document.order(:id).last
+    assert_equal [ "INV-2030-002", Date.new(2030, 12, 31), 148 ], [ copy.number, copy.issued_on, copy.lines.sole.quantity ]
+    assert_equal 160, source.reload.lines.sole.quantity
+  end
+
   private
 
   def fill_line(index, description, quantity, unit_price, rate: nil)

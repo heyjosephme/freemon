@@ -8,9 +8,10 @@ class Views::Documents::Form < Views::Base
   SMALL_LABEL = "block text-xs text-muted mb-1"
   LINE_LABELS = { description: "品目", quantity: "数量", unit_price: "単価" }.freeze
 
-  def initialize(document:, clients:)
+  def initialize(document:, clients:, focus_quantity: false)
     @document = document
     @clients = clients
+    @focus_quantity = focus_quantity
     @totals = document.totals
   end
 
@@ -114,7 +115,7 @@ class Views::Documents::Form < Views::Base
           label(class: SMALL_LABEL) do
             plain "数量"
             input(type: "number", name: name.(:quantity), value: quantity_value(line), min: "0.01", step: "0.01", class: "#{SMALL_INPUT} text-right",
-                  data: { field: "quantity", action: update })
+                  autofocus: @focus_quantity && index == 0, data: { field: "quantity", action: update })
           end
         end
         div(class: "w-20") do

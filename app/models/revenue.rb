@@ -28,7 +28,7 @@ class Revenue < ApplicationRecord
   def received_amount = amount - withholding_tax
 
   # 複製 dates its copy a month later; a month-end date stays at month-end (9/30 → 10/31).
-  def next_month_date = date == date.end_of_month ? date.next_month.end_of_month : date.next_month
+  def next_month_date = MonthShift.date(date)
 
   # The fiscal year the copy belongs in, or nil until that year has been started.
   def next_month_fiscal_year

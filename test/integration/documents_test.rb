@@ -173,4 +173,52 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
     assert_select "input[name='document[lines_attributes][0][unit]'][value='時間'][list=unit-suggestions]"
     assert_select "datalist#unit-suggestions option", count: 4
   end
+
+  test "複製 opens a filled-in form and saves nothing; submitting it makes an independent draft" do
+    @document.update!(subject: "開発業務委託 (6月分)", due_on: Date.new(2099, 7, 31), notes: "備考です")
+    @document.lines.first.update!(description: "開発 6月分", quantity: 160, unit: "時間", unit_price: 5_000)
+    @document.issue!
+
+    get document_url(@document)
+    assert_select "#document-actions a[href='#{new_document_path(copy_from: @document.id)}']", text: "複製"
+    get documents_url
+    assert_select "td a[href='#{new_document_path(copy_from: @document.id)}']", text: "複製"
+
+    assert_no_difference [ "Document.count", "DocumentLine.count", "ActiveStorage::Blob.count" ] do
+      get new_document_url(copy_from: @document.id)
+    end
+    assert_select "h1", text: "請求書の作成"
+    assert_select "#copy-note", text: /INV-2099-001 の複製です/
+    assert_select "input[name='document[number]'][value='INV-2099-002']"
+    assert_select "input[name='document[issued_on]'][value='2099-07-31']" # 6/30 is month-end, so 7/31
+    assert_select "input[name='document[due_on]'][value='2099-08-31']"
+    assert_select "input[name='document[subject]'][value='開発業務委託 (7月分)']"
+    assert_select "select[name='document[client_id]'] option[selected][value='#{@client.id}']"
+    assert_select "textarea[name='document[notes]']", text: "備考です"
+    assert_select "input[name='document[lines_attributes][0][description]'][value='開発 7月分']"
+    assert_select "input[name='document[lines_attributes][0][quantity]'][value='160'][autofocus]"
+    assert_select "input[name='document[lines_attributes][0][unit]'][value='時間']"
+    assert_select "input[name='document[lines_attributes][0][id]']", count: 0
+
+    post documents_url, params: { document: { kind: "invoice", client_id: @client.id, number: "INV-2099-002", issued_on: "2099-07-31",
+      subject: "開発業務委託 (7月分)", lines_attributes: { "0" => { description: "開発 7月分", quantity: "152", unit: "時間", unit_price: "5000", tax_rate: "standard" } } } }
+
+    copy = Document.find_by!(number: "INV-2099-002")
+    assert copy.draft?
+    assert_equal 836_000, copy.totals.total # 152 × 5,000 + 10%
+    assert_equal [ "開発業務委託 (6月分)", "issued", 160 ], [ @document.reload.subject, @document.status, @document.lines.sole.quantity ]
+  end
+
+  test "drafts and voided documents can be copied too, and an ordinary new form has no autofocus on quantity" do
+    get new_document_url(copy_from: @document.id)
+    assert_select "input[name='document[number]'][value='INV-2099-002']"
+
+    @document.issue!
+    @document.void!
+    get new_document_url(copy_from: @document.id)
+    assert_select "input[name='document[lines_attributes][0][description]'][value='制作費']"
+
+    get new_document_url
+    assert_select "input[autofocus]", count: 0
+  end
 end

@@ -199,6 +199,61 @@ class DocumentTest < ActiveSupport::TestCase
     assert Client.exists?(@client.id)
   end
 
+
+  test "a copy is next month's draft: dates and written months a month later, the rest as it was" do
+    source = build_document(issued_on: Date.new(2030, 11, 30), transacted_on: Date.new(2030, 11, 15), due_on: Date.new(2030, 12, 31),
+                            subject: "開発業務委託 (11月分)", notes: "いつもありがとうございます。", tax_inclusive: true, withholding: true)
+    source.lines.first.assign_attributes(description: "開発 2030年11月分", quantity: 152.5, unit: "時間", unit_price: 5_500)
+    source.lines.build(description: "12月分 サーバー費 (3月末まで)", unit_price: 3_300, tax_rate: :reduced)
+    source.save!
+    source.issue!
+
+    copy = Document.copy_of(source)
+
+    assert copy.new_record?
+    assert copy.draft?
+    assert copy.invoice?
+    assert_nil copy.number # assigned when the form is built or on save
+    assert_equal @client, copy.client
+    assert_equal [ Date.new(2030, 12, 31), Date.new(2030, 12, 15), Date.new(2031, 1, 31) ], [ copy.issued_on, copy.transacted_on, copy.due_on ]
+    assert_equal "開発業務委託 (12月分)", copy.subject
+    assert_equal [ "いつもありがとうございます。", true, true ], [ copy.notes, copy.tax_inclusive, copy.withholding ]
+    assert_equal [ [ "開発 2030年12月分", 152.5, "時間", 5_500, "standard" ], [ "1月分 サーバー費 (3月末まで)", 1, nil, 3_300, "reduced" ] ],
+                 copy.lines.map { |line| [ line.description, line.quantity, line.unit, line.unit_price, line.tax_rate ] }
+    assert_nil copy.source_document
+    assert_nil copy.recipient_name
+    assert_not copy.pdf.attached?
+
+    copy.save!
+    assert_equal "INV-2030-002", copy.number
+    assert_equal [ "開発業務委託 (11月分)", Date.new(2030, 11, 30), 2 ], [ source.reload.subject, source.issued_on, source.lines.count ]
+    assert_equal 4, DocumentLine.count # its own lines, not the original's
+  end
+
+  test "a receipt copies as a receipt with its proviso advanced; a year-end copy takes next year's number" do
+    receipt = create_document(kind: :receipt, issued_on: Date.new(2030, 12, 31), proviso: "2030年12月分 顧問料として")
+
+    copy = Document.copy_of(receipt)
+    assert copy.receipt?
+    assert_equal Date.new(2031, 1, 31), copy.issued_on
+    assert_equal "2031年1月分 顧問料として", copy.proviso
+    assert_nil copy.transacted_on
+    assert_nil copy.due_on
+
+    copy.save!
+    assert_equal "REC-2031-001", copy.number
+  end
+
+  test "a copy of an invoice without a due date takes one from the client's 支払条件" do
+    @client.update!(payment_terms: :end_of_next_month)
+    source = create_document(issued_on: Date.new(2030, 6, 15))
+
+    assert_equal Date.new(2030, 8, 31), Document.copy_of(source).due_on # issued 7/15, 翌月末
+
+    source.update!(due_on: Date.new(2030, 6, 20))
+    assert_equal Date.new(2030, 7, 20), Document.copy_of(source).due_on # its own date a month later wins
+  end
+
   private
 
   def build_document(**attributes)

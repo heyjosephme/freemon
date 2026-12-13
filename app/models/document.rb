@@ -71,6 +71,24 @@ class Document < ApplicationRecord
     end
   end
 
+  # 複製: next month's version of any document, as a new draft. The client,
+  # lines, tax settings and notes are copied; the dates move a month later and
+  # so do the months written in 件名, 但し書き and the line descriptions
+  # (MonthShift). A source without a 支払期限 gets one from the client's 支払条件.
+  def self.copy_of(source)
+    new(kind: source.kind, client: source.client, notes: source.notes,
+        tax_inclusive: source.tax_inclusive, withholding: source.withholding,
+        issued_on: MonthShift.date(source.issued_on),
+        transacted_on: source.transacted_on && MonthShift.date(source.transacted_on),
+        due_on: source.due_on && MonthShift.date(source.due_on),
+        subject: MonthShift.text(source.subject), proviso: MonthShift.text(source.proviso)) do |copy|
+      source.lines.each do |line|
+        copy.lines.build(line.slice(*DocumentLine::COPIED).merge(description: MonthShift.text(line.description)))
+      end
+      copy.due_on ||= copy.suggested_due_on
+    end
+  end
+
   def kind_label = KIND_LABELS[kind]
   def status_label = STATUS_LABELS[status]
 

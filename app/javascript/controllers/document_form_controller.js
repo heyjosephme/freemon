@@ -14,6 +14,9 @@ export default class extends Controller {
     // A due date that is what the client's 支払条件 gives is ours to keep in step.
     this.filledDueDate = this.hasDueOnTarget && this.dueOnTarget.value === this.dueDate() ? this.dueOnTarget.value : null
     this.update()
+    // 複製 lands on the first quantity (autofocus), with its value selected to type over.
+    const focused = this.element.querySelector("input[autofocus]")
+    if (focused) { focused.focus(); focused.select() }
   }
 
   // 支払期限 from the chosen client's 支払条件 and the issue date (the rules of

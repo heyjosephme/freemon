@@ -35,6 +35,7 @@ class Views::Documents::Index < Views::Base
               th(class: TH) { "件名" }
               th(class: "#{TH} text-right") { "合計 (税込)" }
               th(class: TH) { "状態" }
+              th(class: TH) { "" }
             end
           end
           tbody(class: "divide-y divide-line") { @documents.each { |document| document_row(document) } }
@@ -56,6 +57,9 @@ class Views::Documents::Index < Views::Base
       td(class: TD) do
         render DocumentStatus.new(document: document)
         span(class: "ml-2") { render Badge.new(text: "売上登録済み", color: :gray) } if document.revenue
+      end
+      td(class: "#{TD} text-right") do
+        a(href: new_document_path(copy_from: document.id), title: "翌月分として複製", class: "#{LINK} text-sm") { "複製" }
       end
     end
   end
