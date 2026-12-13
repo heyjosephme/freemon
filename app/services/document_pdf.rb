@@ -111,7 +111,7 @@ class DocumentPdf
       pdf.text @document.invoice? ? "ご請求金額" : "領収金額", size: 10, color: MUTED
       pdf.move_down 4
       heavy do
-        pdf.formatted_text [ { text: yen(@totals.amount_due), size: 22 }, { text: "　(税込)", size: 10 } ]
+        pdf.formatted_text [ { text: yen(@totals.amount_due), size: 22 }, { text: "　#{amount_note}", size: 10 } ]
       end
       pdf.move_down 5
       pdf.stroke { pdf.stroke_color INK; pdf.line_width 1.5; pdf.horizontal_line 0, 290 }
@@ -121,11 +121,13 @@ class DocumentPdf
     aside = []
     aside << "お支払期限　#{date(@document.due_on)}" if @document.invoice? && @document.due_on
     aside << "但し　#{@document.proviso}" if @document.receipt? && @document.proviso.present?
-    aside << "源泉徴収税額 #{yen(@totals.withholding_tax)} 控除後" if @totals.withholding_tax.positive?
     pdf.bounding_box([ 310, top - 14 ], width: width - 310) { pdf.text aside.join("\n"), size: 9.5, leading: 5 } if aside.any?
 
     pdf.y = bottom - 22
   end
+
+  # The headline is tax-inclusive, and after 源泉徴収 when there is any.
+  def amount_note = @totals.withholding_tax.positive? ? "(税込・源泉徴収後)" : "(税込)"
 
   def line_items
     price_label = @document.tax_inclusive ? "単価 (税込)" : "単価 (税抜)"

@@ -50,6 +50,24 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
                  lines(following.journal_entries.find_by!(source: pc))
   end
 
+  test "a revenue posts 売掛金 against 売上高" do
+    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
+
+    assert_equal [ [ "debit", "売掛金", 1_100_000 ], [ "credit", "売上高", 1_100_000 ] ], lines(revenue.journal_entry)
+  end
+
+  test "a revenue with 源泉徴収 keeps the full sale and posts the withheld part to 事業主貸" do
+    # ¥1,000,000 before tax: 10.21% withheld
+    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, withholding_tax: 102_100, date: Date.new(2030, 6, 1))
+
+    entry = revenue.journal_entry
+    assert_equal [ [ "debit", "売掛金", 997_900 ], [ "debit", "事業主貸", 102_100 ], [ "credit", "売上高", 1_100_000 ] ], lines(entry)
+    assert_equal entry.total_debits, entry.total_credits
+
+    revenue.update!(withholding_tax: 0)
+    assert_equal [ [ "debit", "売掛金", 1_100_000 ], [ "credit", "売上高", 1_100_000 ] ], lines(revenue.reload.journal_entry)
+  end
+
   test "accrued 消費税 posts 租税公課 against 未払金 at year-end and follows the year's sales" do
     revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
 

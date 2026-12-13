@@ -93,7 +93,10 @@ class Views::FiscalYears::TaxSummary < Views::Base
       render SummaryRow.new(label: "所得税額") { render MoneyDisplay.new(amount: @it[:income_tax_base]) }
       render SummaryRow.new(label: "復興特別所得税 (2.1%)", indent: true) { render MoneyDisplay.new(amount: @it[:reconstruction_tax]) }
       render SummaryRow.new(label: "税額合計") { render MoneyDisplay.new(amount: @it[:total_tax]) }
-      render SummaryRow.new(label: "源泉徴収税額 (Already Paid)", indent: true) { render MoneyDisplay.new(amount: -@it[:tax_withheld]) }
+      render SummaryRow.new(label: "源泉徴収税額 給与 (Withheld from salary)", indent: true) { render MoneyDisplay.new(amount: -@it[:salary_tax_withheld]) }
+      if @it[:revenue_tax_withheld].positive?
+        render SummaryRow.new(label: "源泉徴収税額 売上 (Withheld by clients)", indent: true) { render MoneyDisplay.new(amount: -@it[:revenue_tax_withheld]) }
+      end
 
       render SummaryRow.new(label: @it[:final_tax] >= 0 ? "納付額 (Amount to Pay)" : "還付額 (Refund)", highlight: true) do
         render MoneyDisplay.new(amount: @it[:final_tax], size: :lg)

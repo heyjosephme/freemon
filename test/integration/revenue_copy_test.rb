@@ -59,6 +59,27 @@ class RevenueCopyTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", fiscal_year_revenues_path(@fiscal_year), text: "2030年の一覧"
   end
 
+
+  test "複製 copies 源泉徴収 too, with a field for it in the row; a revenue without any has no such field" do
+    get new_fiscal_year_revenue_path(@fiscal_year, from_revenue: @revenue.id), headers: { "Turbo-Frame" => frame }
+    assert_select "input[name='revenue[withholding_tax]']", count: 0
+
+    @revenue.update!(withholding_tax: 51_050)
+    get new_fiscal_year_revenue_path(@fiscal_year, from_revenue: @revenue.id), headers: { "Turbo-Frame" => frame }
+    assert_select "input[name='revenue[withholding_tax]'][value='51050']"
+
+    get new_fiscal_year_revenue_path(@fiscal_year, from_revenue: @revenue.id)
+    assert_select "input[name='revenue[withholding_tax]'][value='51050']"
+  end
+
+  test "the revenue form saves 源泉徴収, and the list shows it only where there is some" do
+    post fiscal_year_revenues_url(@fiscal_year), params: { revenue: { client_name: "合同会社デザインラボ", amount: 110_000, withholding_tax: 10_210, date: "2030-10-15" } }
+    assert_equal 10_210, @fiscal_year.revenues.find_by!(client_name: "合同会社デザインラボ").withholding_tax
+
+    get fiscal_year_revenues_url(@fiscal_year)
+    assert_select "td p", text: "源泉徴収 ¥10,210", count: 1
+  end
+
   private
 
   def frame = "copy_revenue_#{@revenue.id}"

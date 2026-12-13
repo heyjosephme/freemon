@@ -25,4 +25,18 @@ class RevenueTest < ActiveSupport::TestCase
     following = FiscalYear.create!(year: 2031)
     assert_equal following, december.next_month_fiscal_year
   end
+
+  test "源泉徴収税額 defaults to none, and is never negative or more than the amount" do
+    revenue = @fiscal_year.revenues.create!(client_name: "A", amount: 110_000, date: Date.new(2030, 6, 30))
+    assert_equal 0, revenue.withholding_tax
+    assert_equal 110_000, revenue.received_amount
+
+    assert revenue.update(withholding_tax: 10_210)
+    assert_equal 99_790, revenue.received_amount
+    assert revenue.update(withholding_tax: "") # the form's blank field
+    assert_equal 0, revenue.withholding_tax
+    assert revenue.update(withholding_tax: 110_000)
+    assert_not revenue.update(withholding_tax: 110_001)
+    assert_not revenue.update(withholding_tax: -1)
+  end
 end

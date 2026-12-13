@@ -48,6 +48,16 @@ class TaxSavingSimulatorTest < ActiveSupport::TestCase
     assert(empty[:results].all? { |r| r.max_savings == 0 })
   end
 
+
+  test "tax withheld by clients doesn't change what a contribution saves" do
+    @fiscal_year.revenues.sole.update!(withholding_tax: 100_000)
+
+    with_withholding = TaxSavingSimulator.new(@fiscal_year).calculate
+
+    assert_equal @result[:results].map(&:max_savings), with_withholding[:results].map(&:max_savings)
+    assert_equal @result[:taxable_income], with_withholding[:taxable_income]
+  end
+
   private
 
   def result_for(key)

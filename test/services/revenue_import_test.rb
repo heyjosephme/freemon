@@ -120,6 +120,35 @@ class RevenueImportTest < ActiveSupport::TestCase
     assert_match "2行目・3行目", import.warnings.first
   end
 
+
+  test "reads an optional 源泉徴収 column; a blank cell or no column means none" do
+    import = RevenueImport.new(<<~CSV)
+      日付,取引先,金額,源泉徴収
+      2030-07-31,株式会社テックコープ,1100000,"¥102,100"
+      2030-08-31,合同会社デザインラボ,220000,
+    CSV
+
+    assert_not import.errors?
+    assert_equal [ 102_100, 0 ], import.rows.map { |row| row[:withholding_tax] }
+    assert_match "源泉徴収 ¥102,100", import.describe(import.rows.first)
+    import.save!
+    assert_equal [ 102_100, 0 ], @fiscal_year.revenues.order(:date).pluck(:withholding_tax)
+
+    assert_equal [ 0 ], RevenueImport.new("日付,取引先,金額\n2030-09-30,Acme,110000\n").rows.map { |row| row[:withholding_tax] }
+  end
+
+  test "rejects 源泉徴収 that isn't a number or is more than the amount" do
+    import = RevenueImport.new(<<~CSV)
+      日付,取引先,金額,源泉徴収
+      2030-07-31,Acme,110000,あり
+      2030-08-31,Acme,110000,120000
+    CSV
+
+    assert import.errors?
+    assert_match "源泉徴収が読めません", import.rows.first.message
+    assert_match "源泉徴収税額は金額以下にしてください", import.rows.last.message
+  end
+
   private
 
   def write_file(content)

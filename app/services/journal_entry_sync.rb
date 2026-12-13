@@ -57,10 +57,12 @@ class JournalEntrySync
 
   private
 
+  # The whole sale is 売上高. 源泉徴収税額 is the owner's income tax, paid by the
+  # client on their behalf, so that part is 事業主貸 and never a receivable.
   def sync_revenue
-    amount = @source.amount
     post(@source.fiscal_year, @source.date, "売上: #{@source.client_name}",
-         debit: { RECEIVABLE => amount }, credit: { SALES => amount })
+         debit: { RECEIVABLE => @source.received_amount, OWNER_DRAWINGS => @source.withholding_tax },
+         credit: { SALES => @source.amount })
   end
 
   def sync_expense

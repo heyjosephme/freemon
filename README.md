@@ -7,7 +7,7 @@ A personal tax and bookkeeping app for a Japanese freelancer (個人事業主), 
 ## Features
 
 - **確定申告**: income tax combining 給与所得 and 事業所得 (青色申告特別控除, 損益通算, 復興特別所得税), and consumption tax compared across 本則課税 / 簡易課税 / 2割特例.
-- **Bookkeeping**: revenues and expenses (家事按分, インボイス対応, online or in-person purchase, attached invoices and receipts) post journal entries automatically, and manual entries are supported. In-person expenses still missing a receipt photo are flagged. Reports: 仕訳帳, 総勘定元帳, 損益計算書, 貸借対照表.
+- **Bookkeeping**: revenues (with any 源泉徴収税額 the client withheld) and expenses (家事按分, インボイス対応, online or in-person purchase, attached invoices and receipts) post journal entries automatically, and manual entries are supported. In-person expenses still missing a receipt photo are flagged. Reports: 仕訳帳, 総勘定元帳, 損益計算書, 貸借対照表.
 - **Equipment and other assets** (設備・資産) are deducted the way the rules say, picked from the amount if you don't choose:
   - under ¥100,000: in full when bought;
   - under ¥400,000: in full via 少額減価償却資産の特例 (青色申告, ¥3,000,000 a year);
@@ -16,7 +16,7 @@ A personal tax and bookkeeping app for a Japanese freelancer (個人事業主), 
   
   Each year's share flows into 所得税 and the journal entries, and the 減価償却 page lays it out like the 青色申告決算書's 減価償却費の計算.
 - **Recurring bills** (定期経費): set up rent, internet, phone and utilities once, with their category and 家事按分. The dashboard lists each month that's due and not recorded yet. Fixed amounts take one click (or one for all of them), varying ones just need the amount, and a month without a bill can be skipped. Nothing is recorded on its own. Any expense can be turned into one (定期経費にする).
-- **Invoices and receipts** (請求書・領収書): enter your business details (事業者情報) and clients (取引先) once, then write a 請求書 or 領収書 with line items at 10%, 8% (軽減) or 対象外, priced before or after tax, with optional 源泉徴収. Issuing one generates an A4 PDF on the server, keeps it as your issued copy and locks the content; with an インボイス登録番号 it carries everything a 適格請求書 needs (消費税 worked out once per rate, rounded down). An issued 請求書 becomes a sale with one click (売上として登録), with the PDF attached, and a 領収書 can be made from it. Nothing reaches the books until you click.
+- **Invoices and receipts** (請求書・領収書): enter your business details (事業者情報) and clients (取引先) once, then write a 請求書 or 領収書 with line items at 10%, 8% (軽減) or 対象外, priced before or after tax, with optional 源泉徴収. Issuing one generates an A4 PDF on the server, keeps it as your issued copy and locks the content; with an インボイス登録番号 it carries everything a 適格請求書 needs (消費税 worked out once per rate, rounded down). An issued 請求書 becomes a sale with one click (売上として登録), with the PDF attached and its 源泉徴収税額 carried over, so 所得税 counts it as already paid, the books post it to 事業主貸 and the cashflow shows what the client actually pays; and a 領収書 can be made from it. Nothing reaches the books until you click.
 - **Analysis and planning**: monthly cashflow, how much to set aside for 所得税・消費税・住民税・国保, and what 小規模企業共済 / iDeCo / 経営セーフティ共済 contributions would save.
 - **Expense-first dashboard**: opens on this year, with 経費 front and centre (a quick-add row for everyday entries) beside 事業収入, and the once-a-year sections tucked below. Revenue that repeats is one 複製 away: it opens a filled-in row right under the entry (same client and amount, a month later), and Enter saves it. From January to March it links to last year's open 確定申告 and its deadlines.
 - **Bulk import** of revenues and expenses from CSV ([below](#importing-revenues-and-expenses-from-csv)).
@@ -63,11 +63,11 @@ bin/rails expenses:import FILE=expenses.csv         # the same for expenses
 
 For your real books, run them through `bin/freemon` instead of `bin/rails`.
 
-Revenues need 日付, 取引先 and 金額:
+Revenues need 日付, 取引先 and 金額; 源泉徴収 (the tax the client withheld) is optional:
 
 ```csv
-日付,取引先,金額
-2026-07-31,株式会社テックコープ,"¥550,000"
+日付,取引先,金額,源泉徴収
+2026-07-31,株式会社テックコープ,"¥550,000",51050
 2026/8/31,合同会社デザインラボ,220000
 ```
 

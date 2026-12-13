@@ -91,11 +91,27 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal fiscal_year, revenue.fiscal_year
     assert_equal "株式会社テスト", revenue.client_name
     assert_equal 110_000, revenue.amount # 100,000 + 10%; the ¥10,210 withheld isn't taken off the sale
+    assert_equal 10_210, revenue.withholding_tax # 100,000 × 10.21%
+    assert_equal 99_790, revenue.received_amount
     assert_equal Date.new(2030, 6, 30), revenue.date
     assert_equal [ "#{document.number}.pdf" ], revenue.invoices.map { |file| file.filename.to_s }
     assert_not_equal document.pdf.blob, revenue.invoices.first.blob # a copy
     assert_equal document, revenue.document
     assert_equal revenue, document.reload.revenue
+  end
+
+  test "registering revenue carries 源泉徴収 above ¥1,000,000, and none when the document has none" do
+    FiscalYear.create!(year: 2030)
+    large = build_document(withholding: true)
+    large.lines.first.unit_price = 1_500_000
+    large.save!
+    large.issue!
+    plain = create_document.tap(&:issue!)
+
+    revenue = large.register_revenue!
+    assert_equal 1_650_000, revenue.amount
+    assert_equal 204_200, revenue.withholding_tax # 102,100 + 500,000 × 20.42% (102,100)
+    assert_equal 0, plain.register_revenue!.withholding_tax
   end
 
   test "a document registers once, and again only after its revenue is deleted" do

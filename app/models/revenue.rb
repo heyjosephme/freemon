@@ -7,17 +7,25 @@ class Revenue < ApplicationRecord
   # The 請求書 it was registered from, which can be registered again once this is deleted.
   has_one :document, dependent: :nullify
 
+  before_validation { self.withholding_tax ||= 0 } # a blank form field
   after_save :sync_journal_entry
   after_destroy :destroy_journal_entry
 
   validates :client_name, presence: true
   validates :amount, presence: true, numericality: { greater_than: 0, only_integer: true }
   validates :date, presence: true
+  # 源泉徴収税額: income tax the client withheld and pays to the tax office, so
+  # it's part of the sale but never received.
+  validates :withholding_tax, numericality: { greater_than_or_equal_to: 0, only_integer: true, message: "源泉徴収税額は0以上の整数で入力してください" }
+  validate :withholding_within_amount
 
   # Extract consumption tax from tax-included amount
   def consumption_tax_component
     amount * 10 / 110
   end
+
+  # What the client actually pays (実額).
+  def received_amount = amount - withholding_tax
 
   # 複製 dates its copy a month later; a month-end date stays at month-end (9/30 → 10/31).
   def next_month_date = date == date.end_of_month ? date.next_month.end_of_month : date.next_month
@@ -29,6 +37,12 @@ class Revenue < ApplicationRecord
   end
 
   private
+
+  def withholding_within_amount
+    return unless amount.is_a?(Integer) && withholding_tax.is_a?(Integer) && withholding_tax > amount
+
+    errors.add(:withholding_tax, "源泉徴収税額は金額以下にしてください")
+  end
 
   def sync_journal_entry
     return unless Account.any?

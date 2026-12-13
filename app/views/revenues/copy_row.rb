@@ -29,6 +29,11 @@ class Views::Revenues::CopyRow < Views::Base
         f.label :amount, "金額（税込）", class: "sr-only"
         # Focused, so checking the amount and pressing Enter is all it takes.
         f.number_field :amount, required: true, min: 1, autofocus: true, class: "#{INPUT} w-28 text-right"
+        # Only for a sale the client withholds from, where it changes with the amount.
+        if @revenue.withholding_tax.to_i.positive?
+          f.label :withholding_tax, "源泉徴収", class: "text-xs text-muted"
+          f.number_field :withholding_tax, min: 0, class: "#{INPUT} w-24 text-right"
+        end
         f.submit "登録", class: Button.classes(size: :sm)
         button(type: "button", data: { action: "inline-form#cancel" }, class: "text-xs text-muted hover:text-ink cursor-pointer") { "キャンセル" }
       end

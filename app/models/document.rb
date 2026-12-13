@@ -122,7 +122,7 @@ class Document < ApplicationRecord
   def revenue_registrable? = invoice? && issued? && revenue.nil?
 
   # 売上として登録: a Revenue for the tax-inclusive total (before 源泉徴収) on
-  # the issue date, with a copy of the PDF, so removing the file from the
+  # the issue date, carrying the 源泉徴収税額, with a copy of the PDF, so removing the file from the
   # Revenue leaves the issued copy alone.
   def register_revenue!
     raise NotRegistrable, "売上として登録できません" unless revenue_registrable?
@@ -130,7 +130,8 @@ class Document < ApplicationRecord
     fiscal_year = FiscalYear.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
 
     transaction do
-      sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total, date: issued_on)
+      sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total,
+                                          withholding_tax: totals.withholding_tax, date: issued_on)
       if pdf.attached?
         sale.invoices.attach(io: StringIO.new(pdf.download), filename: pdf_filename, content_type: "application/pdf")
       end

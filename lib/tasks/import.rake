@@ -44,7 +44,7 @@ run_csv_import = lambda do |import_class, task:, noun:, example:|
 end
 
 namespace :revenues do
-  desc "Import revenues from a CSV (日付,取引先,金額); dry run unless COMMIT=1. Usage: bin/rails revenues:import FILE=sales.csv [COMMIT=1]"
+  desc "Import revenues from a CSV (日付,取引先,金額, optionally 源泉徴収); dry run unless COMMIT=1. Usage: bin/rails revenues:import FILE=sales.csv [COMMIT=1]"
   task import: :environment do
     run_csv_import.(RevenueImport, task: "revenues:import", noun: "売上", example: "sales.csv")
   end

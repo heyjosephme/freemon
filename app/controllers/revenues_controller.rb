@@ -63,12 +63,14 @@ class RevenuesController < ApplicationController
 
   def back_path = dashboard_or(fiscal_year_revenues_path(@fiscal_year))
 
-  # The same client and amount, a month after the original. Nothing is saved
+  # The same client, amount and 源泉徴収, a month after the original. Nothing is saved
   # until the form is submitted.
-  def copied_attributes(source) = { client_name: source.client_name, amount: source.amount, date: source.next_month_date }
+  def copied_attributes(source)
+    { client_name: source.client_name, amount: source.amount, withholding_tax: source.withholding_tax, date: source.next_month_date }
+  end
 
   def revenue_params
-    params.expect(revenue: [ :client_name, :amount, :date, invoices: [] ])
+    params.expect(revenue: [ :client_name, :amount, :withholding_tax, :date, invoices: [] ])
           .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:invoices) : permitted }
   end
 end

@@ -16,6 +16,17 @@ class FiscalYearsControllerTest < ActionDispatch::IntegrationTest
     assert_match "節税シミュレーション", @response.body
   end
 
+  test "the tax summary shows tax withheld by clients on its own line, only when there is some" do
+    get tax_summary_fiscal_year_url(@fiscal_year)
+    assert_match "源泉徴収税額 給与", @response.body
+    assert_no_match "源泉徴収税額 売上", @response.body
+
+    @fiscal_year.revenues.sole.update!(withholding_tax: 100_000)
+    get tax_summary_fiscal_year_url(@fiscal_year)
+    assert_match "源泉徴収税額 売上", @response.body
+    assert_match "-¥100,000", @response.body
+  end
+
   test "cashflow page renders the SVG chart and breakdowns" do
     get cashflow_fiscal_year_url(@fiscal_year)
     assert_response :success

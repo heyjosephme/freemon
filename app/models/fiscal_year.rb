@@ -74,6 +74,9 @@ class FiscalYear < ApplicationRecord
     revenues.sum(:amount)
   end
 
+  # 源泉徴収税額 clients withheld from this year's sales: income tax already paid.
+  def revenue_withholding_tax = revenues.sum(:withholding_tax)
+
   def blue? = !white?
 
   # Business expenses deductible this year (家事按分後): what was paid this year, except that

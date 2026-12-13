@@ -16,6 +16,8 @@ class Views::Revenues::Form < Views::Base
       render Card.new do
         field(f, :client_name, "取引先名 (Client Name)", type: :text_field)
         field(f, :amount, "金額 (税込) (Amount, tax included)", type: :number_field, min: 1, placeholder: "¥")
+        field(f, :withholding_tax, "源泉徴収税額 (Tax withheld by client)", type: :number_field, min: 0, placeholder: "¥0",
+          hint: "取引先が差し引いて納めた所得税があれば入力します。金額（税込）は差し引く前のままにします。確定申告で納付済みの税額として差し引かれます。")
         field(f, :date, "日付 (Date)", type: :date_field)
 
         if Freemon::Demo.enabled?
@@ -43,10 +45,11 @@ class Views::Revenues::Form < Views::Base
 
   private
 
-  def field(f, attr, label, type:, **opts)
+  def field(f, attr, label, type:, hint: nil, **opts)
     div(class: "mb-4") do
       f.label attr, label, class: LABEL
       f.send(type, attr, class: input_classes, **opts)
+      p(class: "mt-1 text-sm text-muted") { hint } if hint
       @revenue.errors[attr].each do |error|
         p(class: "mt-1 text-sm text-negative") { error }
       end

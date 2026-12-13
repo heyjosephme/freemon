@@ -37,4 +37,27 @@ class TaxReserveEstimatorTest < ActiveSupport::TestCase
     assert empty[:components].all? { |c| c.amount >= 0 }
     assert_operator empty[:total], :>=, 0
   end
+
+  test "tax withheld by clients comes off the income tax to reserve, once, and nothing else moves" do
+    @fiscal_year.revenues.sole.update!(withholding_tax: 100_000)
+
+    reserve = TaxReserveEstimator.new(@fiscal_year).calculate
+    by_key = reserve[:components].to_h { |c| [ c.key, c.amount ] }
+
+    assert_equal 84_188, by_key[:income_tax] # 184,188 − 100,000
+    assert_equal 90_909, by_key[:consumption_tax]
+    assert_equal 285_400, by_key[:resident_tax]
+    assert_equal 358_324, by_key[:health_insurance]
+    assert_equal @reserve[:total] - 100_000, reserve[:total]
+    assert_equal 5_000_000, reserve[:revenue] # the rate is still against the full sales
+  end
+
+  test "a refund isn't taken off the other taxes to reserve" do
+    @fiscal_year.revenues.sole.update!(withholding_tax: 500_000)
+
+    reserve = TaxReserveEstimator.new(@fiscal_year).calculate
+
+    assert_equal 0, reserve[:components].find { |c| c.key == :income_tax }.amount # 184,188 − 500,000 is a refund
+    assert_equal @reserve[:total] - 184_188, reserve[:total]
+  end
 end

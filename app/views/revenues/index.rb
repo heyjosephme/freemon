@@ -29,7 +29,12 @@ class Views::Revenues::Index < Views::Base
               tr do
                 td(class: "#{td_classes} whitespace-nowrap") { revenue.date.to_s }
                 td(class: td_classes) { revenue.client_name }
-                td(class: "#{td_classes} text-right") { helpers.number_to_currency(revenue.amount, unit: "¥", precision: 0) }
+                td(class: "#{td_classes} text-right") do
+                  plain helpers.number_to_currency(revenue.amount, unit: "¥", precision: 0)
+                  if revenue.withholding_tax.positive?
+                    p(class: "text-xs text-muted") { "源泉徴収 ¥#{ActiveSupport::NumberHelper.number_to_delimited(revenue.withholding_tax)}" }
+                  end
+                end
                 td(class: "#{td_classes} text-right text-muted") { helpers.number_to_currency(revenue.consumption_tax_component, unit: "¥", precision: 0) }
                 td(class: "#{td_classes} text-right") do
                   div(class: "flex gap-3 justify-end") do

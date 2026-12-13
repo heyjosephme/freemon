@@ -63,4 +63,14 @@ class CashflowReportTest < ActiveSupport::TestCase
     assert_empty empty.by_category
     assert_equal 12, empty.months.length
   end
+
+  test "cash in is what the client paid: the sale less 源泉徴収" do
+    @fiscal_year.revenues.create!(client_name: "Client C", amount: 110_000, withholding_tax: 10_210, date: Date.new(2099, 5, 31))
+    report = CashflowReport.new(@fiscal_year)
+
+    assert_equal 99_790, report.months[4].revenue # 110,000 − 10,210
+    assert_equal 99_790, report.by_client.find { |slice| slice.label == "Client C" }.amount
+    assert_equal 1_199_790, report.totals[:revenue] # 300,000 + 200,000 + 600,000 + 99,790
+    assert_equal 1_210_000, @fiscal_year.total_revenue # the sales figure stays whole
+  end
 end

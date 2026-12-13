@@ -78,8 +78,10 @@ class IncomeTaxCalculator
     result[:reconstruction_tax] = (result[:income_tax_base] * RECONSTRUCTION_TAX_RATE).to_i
     result[:total_tax] = result[:income_tax_base] + result[:reconstruction_tax]
 
-    # 7. Tax already paid
-    result[:tax_withheld] = si&.tax_withheld || 0
+    # 7. Tax already paid (源泉徴収): by the employer on salary, and by clients on sales
+    result[:salary_tax_withheld] = si&.tax_withheld || 0
+    result[:revenue_tax_withheld] = fiscal_year.revenue_withholding_tax
+    result[:tax_withheld] = result[:salary_tax_withheld] + result[:revenue_tax_withheld]
     result[:final_tax] = result[:total_tax] - result[:tax_withheld]
 
     result
