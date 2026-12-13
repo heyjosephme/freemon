@@ -110,3 +110,9 @@ GitHub Actions runs the same checks on every branch push. Architecture notes for
 ## Deployment
 
 The app is set up for Kamal 2 on a single server with SQLite; the databases and uploads live in the `freemon_storage` volume. `config/deploy.yml` still has placeholder server and registry values, so it hasn't been deployed yet. The app has no login: for personal use, prefer the local instance above, and add authentication before ever deploying it.
+
+## License
+
+Copyright (C) 2026 Joseph
+
+Freemon is free software, released under the [GNU Affero General Public License v3.0](LICENSE). You can use, change and share it under those terms; if you run a modified version as a network service, you must offer its users the source code.

@@ -27,6 +27,7 @@ class Components::Sidebar < Components::Base
         heading "共通 (Shared)"
         item "定期経費", "repeat", recurring_expenses_path
         item "勘定科目", "list-tree", accounts_path
+        item "ソースコード", "code", Rails.configuration.x.source_url
       end
     end
   end

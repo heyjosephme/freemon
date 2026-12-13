@@ -29,6 +29,10 @@ module Freemon
     config.x.demo = ENV["DEMO_MODE"].present? && ENV["FREEMON_HOST"].blank?
     # No uploads in the demo, so no Active Storage endpoints either.
     config.active_storage.draw_routes = !config.x.demo
+    # Where this instance's source code is (AGPL-3.0 section 13: a modified
+    # version served over a network must offer its users the source). The
+    # sidebar links to it; set SOURCE_URL when you run a fork.
+    config.x.source_url = ENV.fetch("SOURCE_URL", "https://github.com/heyjosephme/freemon")
     # config.eager_load_paths << Rails.root.join("extras")
   end
 end
