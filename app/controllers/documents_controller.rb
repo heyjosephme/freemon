@@ -20,7 +20,8 @@ class DocumentsController < ApplicationController
   before_action :require_draft, only: [ :edit, :update, :destroy ]
 
   def index
-    render Views::Documents::Index.new(documents: Document.includes(:client, :lines, :revenue).newest_first)
+    render Views::Documents::Index.new(documents: Document.includes(:client, :lines, :revenue).newest_first,
+      profile_saved: BusinessProfile.exists?, any_clients: Client.exists?)
   end
 
   def show
@@ -70,7 +71,7 @@ class DocumentsController < ApplicationController
   end
 
   def issue
-    return redirect_to(edit_business_profile_path, alert: "発行する前に事業者情報を登録してください。") unless BusinessProfile.exists?
+    return redirect_to(business_profile_path, alert: "発行する前に事業者情報を登録してください。") unless BusinessProfile.exists?
 
     @document.issue!
     redirect_to document_path(@document), notice: "#{@document.kind_label}を発行しました。"

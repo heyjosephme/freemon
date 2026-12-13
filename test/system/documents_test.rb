@@ -11,7 +11,7 @@ class DocumentsTest < ApplicationSystemTestCase
   end
 
   test "set up, create an invoice, issue it, open its PDF and register it as revenue once" do
-    visit edit_business_profile_path
+    visit business_profile_path
     fill_in "屋号 (Trade name)", with: "山田デザイン事務所"
     fill_in "インボイス登録番号 (Registration number)", with: "T1234567890123"
     click_on "保存"

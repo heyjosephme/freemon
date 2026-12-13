@@ -43,7 +43,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
 
     post issue_document_url(@document)
 
-    assert_redirected_to edit_business_profile_url
+    assert_redirected_to business_profile_url
     assert @document.reload.draft?
   end
 
@@ -118,7 +118,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
     assert_select "td a[href='#{document_path(@document)}']", text: "INV-2099-001"
     assert_select "nav a[href='#{documents_path}'][aria-current=page]", text: /請求書・領収書/
     assert_select "nav a[href='#{clients_path}']", text: /取引先/
-    assert_select "nav a[href='#{edit_business_profile_path}']", text: /事業者情報/
+    assert_select "nav a[href='#{business_profile_path}']", text: /事業者情報/
 
     get clients_url
     assert_select "td", text: "株式会社テックコープ 御中"

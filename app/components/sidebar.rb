@@ -28,7 +28,7 @@ class Components::Sidebar < Components::Base
         heading "請求 (Billing)"
         item "請求書・領収書", "file-text", documents_path
         item "取引先", "users", clients_path
-        item "事業者情報", "store", edit_business_profile_path, exact: true
+        item "事業者情報", "store", business_profile_path
         heading "共通 (Shared)"
         item "定期経費", "repeat", recurring_expenses_path
         item "勘定科目", "list-tree", accounts_path

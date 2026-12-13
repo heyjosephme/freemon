@@ -1,8 +1,18 @@
 # frozen_string_literal: true
 
-# 事業者情報: the single record of who issues 請求書 and 領収書. Nothing is
-# saved until the form is submitted.
+# 事業者情報: the single record of who issues 請求書 and 領収書. Its page shows
+# the saved details, or the form while there are none yet. Nothing is saved
+# until the form is submitted.
 class BusinessProfilesController < ApplicationController
+  def show
+    business_profile = BusinessProfile.instance
+    if business_profile.persisted?
+      render Views::BusinessProfiles::Show.new(business_profile: business_profile)
+    else
+      render Views::BusinessProfiles::Edit.new(business_profile: business_profile)
+    end
+  end
+
   def edit
     render Views::BusinessProfiles::Edit.new(business_profile: BusinessProfile.instance)
   end
@@ -10,7 +20,7 @@ class BusinessProfilesController < ApplicationController
   def update
     business_profile = BusinessProfile.instance
     if business_profile.update(business_profile_params)
-      redirect_to edit_business_profile_path, notice: "事業者情報を保存しました。"
+      redirect_to business_profile_path, notice: "事業者情報を保存しました。"
     else
       render Views::BusinessProfiles::Edit.new(business_profile: business_profile), status: :unprocessable_entity
     end

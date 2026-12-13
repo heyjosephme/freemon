@@ -5,8 +5,12 @@ class Views::Documents::Index < Views::Base
   TH = "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
   TD = "px-4 py-3 text-sm tabular-nums text-ink whitespace-nowrap"
 
-  def initialize(documents:)
+  INTRO = "請求書や領収書を作成するとPDFになり、発行した請求書はワンクリックで売上に登録できます。"
+
+  def initialize(documents:, profile_saved: true, any_clients: true)
     @documents = documents
+    @profile_saved = profile_saved
+    @any_clients = any_clients
   end
 
   def view_template
@@ -16,10 +20,7 @@ class Views::Documents::Index < Views::Base
     end
 
     if @documents.empty?
-      render EmptyState.new(
-        message: "請求書や領収書を作成するとPDFになり、発行した請求書はワンクリックで売上に登録できます。先に事業者情報と取引先を登録してください。",
-        action_text: "事業者情報を登録", action_path: edit_business_profile_path
-      )
+      empty_state
       return
     end
 
@@ -45,6 +46,17 @@ class Views::Documents::Index < Views::Base
   end
 
   private
+
+  # Points at the next thing to set up, and stops asking once it's done.
+  def empty_state
+    if !@profile_saved
+      render EmptyState.new(message: "#{INTRO}先に事業者情報を登録してください。", action_text: "事業者情報を登録", action_path: business_profile_path)
+    elsif !@any_clients
+      render EmptyState.new(message: "#{INTRO}先に取引先を追加してください。", action_text: "取引先を追加", action_path: new_client_path)
+    else
+      render EmptyState.new(message: INTRO, action_text: "請求書を作成", action_path: new_document_path(kind: :invoice))
+    end
+  end
 
   def document_row(document)
     tr do

@@ -37,7 +37,7 @@ Rails.application.routes.draw do
   end
 
   # 請求書・領収書, the clients they go to and the issuer's details span years too.
-  resource :business_profile, only: [ :edit, :update ]
+  resource :business_profile, only: [ :show, :edit, :update ]
   resources :clients, except: :show
   resources :documents do
     # The form's live preview: form params in, PDF out, nothing saved.

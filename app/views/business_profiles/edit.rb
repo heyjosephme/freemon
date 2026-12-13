@@ -7,7 +7,8 @@ class Views::BusinessProfiles::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "事業者情報 (Business Profile)", back_path: documents_path)
+    saved = @business_profile.persisted?
+    render PageHeader.new(title: "事業者情報 (Business Profile)", back_path: saved ? business_profile_path : documents_path)
 
     form_with(model: @business_profile, url: business_profile_path, method: :patch, class: "max-w-2xl space-y-6") do |f|
       @business_profile.errors[:base].each { |error| p(class: "text-sm text-negative") { error } }
@@ -34,7 +35,10 @@ class Views::BusinessProfiles::Edit < Views::Base
         field(f, :bank_account_number, "口座番号 (Account number)")
         field(f, :bank_account_holder, "口座名義 (Account holder)", placeholder: "ヤマダ タロウ")
 
-        div(class: "pt-4") { f.submit("保存", class: Button.classes) }
+        div(class: "flex items-center gap-4 pt-4") do
+          f.submit("保存", class: Button.classes)
+          a(href: business_profile_path, class: LINK) { "キャンセル" } if saved
+        end
       end
     end
   end
