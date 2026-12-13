@@ -71,3 +71,8 @@ gem "phlex-rails", "~> 2.4"
 
 # CSV parsing for bulk imports (a bundled gem since Ruby 3.4, so it must be declared)
 gem "csv"
+
+gem "prawn", "~> 2.5"
+gem "prawn-table", "~> 0.2.2"
+
+gem "pdf-reader", "~> 2.16", group: :test

@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 # The app's navigation: a column down the left on wide screens, a bar across the
-# top (links in one scrolling row) on narrow ones. Everything but 定期経費 and
-# 勘定科目 belongs to a fiscal year, so the links point into the year being viewed,
-# or the home year on pages that have none.
+# top (links in one scrolling row) on narrow ones. Everything but 請求書・領収書
+# (with 取引先 and 事業者情報), 定期経費 and 勘定科目 belongs to a fiscal year, so
+# the links point into the year being viewed, or the home year on pages that
+# have none.
 class Components::Sidebar < Components::Base
   ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
   HEADING = "hidden lg:block px-3 pt-5 pb-1 text-xs font-medium text-subtle"
@@ -24,6 +25,10 @@ class Components::Sidebar < Components::Base
 
       div(class: "flex gap-1 overflow-x-auto px-2 py-3 lg:block lg:px-2 lg:pb-6") do
         year_links if @year
+        heading "請求 (Billing)"
+        item "請求書・領収書", "file-text", documents_path
+        item "取引先", "users", clients_path
+        item "事業者情報", "store", edit_business_profile_path, exact: true
         heading "共通 (Shared)"
         item "定期経費", "repeat", recurring_expenses_path
         item "勘定科目", "list-tree", accounts_path

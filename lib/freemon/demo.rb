@@ -24,7 +24,8 @@ module Freemon
 
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.delete_all
-        [ JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account ].each(&:delete_all)
+        [ DocumentLine, Document, Client, BusinessProfile,
+          JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account ].each(&:delete_all)
         load Rails.root.join("db/seeds.rb")
       end
       ActiveStorage::Blob.unattached.find_each(&:purge)
@@ -45,6 +46,7 @@ module Freemon
       end
       seed_assets(last_year)
       seed_recurring_expenses(last_year, finished)
+      seed_documents(today)
     end
 
     # The main client pays every month-end; the second one every third month.
@@ -102,6 +104,28 @@ module Freemon
         internet.expense_for(month).save!
         power.expense_for(month, amount: POWER_BILLS[month.month - 1]).save!
       end
+    end
+
+    # 請求書・領収書: the issuer, the two clients, last month's 請求書 to the main
+    # client (issued, and linked to that month's sale) and a draft for this month.
+    def seed_documents(today)
+      BusinessProfile.create!(trade_name: "フリーモン制作室", name: "山田 太郎", postal_code: "150-0001", address: "東京都渋谷区神宮前1-2-3",
+                              email: "taro@example.com", registration_number: "T1234567890123", bank_name: "サンプル銀行",
+                              bank_branch: "渋谷支店", bank_account_number: "1234567", bank_account_holder: "ヤマダ タロウ")
+      main, second = CLIENTS.keys.map { |name| Client.create!(name:, postal_code: "100-0005", address: "東京都千代田区丸の内1-1-1") }
+      last_month = today.prev_month.end_of_month
+
+      invoice = Document.new(client: main, issued_on: last_month, due_on: last_month.next_month.end_of_month,
+                             subject: "開発業務委託 (#{last_month.month}月分)")
+      invoice.lines.build(description: "開発業務委託", unit_price: 500_000)
+      invoice.save!
+      invoice.issue!
+      invoice.update!(revenue: Revenue.find_by(client_name: main.name, date: last_month))
+
+      draft = Document.new(client: second, issued_on: today, subject: "ロゴデザイン")
+      draft.lines.build(description: "ロゴデザイン制作", unit_price: 180_000)
+      draft.lines.build(description: "修正対応 (時間)", quantity: 2.5, unit_price: 8_000)
+      draft.save!
     end
   end
 end

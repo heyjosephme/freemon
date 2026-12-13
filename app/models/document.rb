@@ -1,0 +1,173 @@
+# frozen_string_literal: true
+
+# A 請求書 or 領収書 with line items. It starts as a draft; issuing it stores
+# the generated PDF and locks the content, and an issued document can only be
+# voided. Nothing here touches the books: an issued 請求書 becomes a Revenue
+# only when the user asks (#register_revenue!).
+class Document < ApplicationRecord
+  class NotIssuable < StandardError; end
+  class NotVoidable < StandardError; end
+  class NotRegistrable < StandardError; end
+
+  # register_revenue! needs the fiscal year of the issue date to exist already.
+  class MissingFiscalYear < StandardError
+    attr_reader :year
+
+    def initialize(year)
+      @year = year
+      super("#{year}年の年度がありません")
+    end
+  end
+
+  KIND_LABELS = { "invoice" => "請求書", "receipt" => "領収書" }.freeze
+  STATUS_LABELS = { "draft" => "下書き", "issued" => "発行済み", "void" => "無効" }.freeze
+  NUMBER_PREFIXES = { "invoice" => "INV", "receipt" => "REC" }.freeze
+  # What may still change once a document has been issued.
+  UNLOCKED_ATTRIBUTES = %w[status revenue_id updated_at].freeze
+
+  Recipient = Data.define(:name, :honorific, :postal_code, :address)
+
+  # First, so it stops the delete before the lines go.
+  before_destroy :ensure_draft, prepend: true
+
+  belongs_to :client, optional: true # validated below, for a Japanese message
+  belongs_to :revenue, optional: true
+  belongs_to :source_document, class_name: "Document", optional: true
+  has_many :receipts, class_name: "Document", foreign_key: :source_document_id, inverse_of: :source_document, dependent: :nullify
+  has_many :lines, -> { order(:position, :id) }, class_name: "DocumentLine", inverse_of: :document, dependent: :destroy
+  has_one_attached :pdf
+
+  accepts_nested_attributes_for :lines, allow_destroy: true,
+    reject_if: ->(attributes) { attributes["description"].blank? && attributes["unit_price"].blank? }
+
+  enum :kind, { invoice: 0, receipt: 1 }, default: :invoice
+  enum :status, { draft: 0, issued: 1, void: 2 }, default: :draft
+
+  before_validation :assign_number, :number_lines
+
+  validates :client, presence: { message: "選択してください" }
+  validates :number, presence: { message: "入力してください" },
+                     uniqueness: { scope: :kind, message: "すでに使われています" }
+  validates :issued_on, presence: { message: "入力してください" }
+  validate :has_lines_and_amount
+  validate :content_unchanged, on: :update, if: :locked?
+
+  scope :newest_first, -> { order(issued_on: :desc, id: :desc) }
+
+  # The next free number for a kind and year: INV-2026-001, INV-2026-002, …
+  def self.next_number(kind, year)
+    prefix = "#{NUMBER_PREFIXES.fetch(kind.to_s)}-#{year}-"
+    last = where(kind:).where("number LIKE ?", "#{sanitize_sql_like(prefix)}%").pluck(:number)
+                       .filter_map { |number| number.delete_prefix(prefix)[/\A\d+\z/]&.to_i }.max
+    format("%s%03d", prefix, last.to_i + 1)
+  end
+
+  # A 領収書 for an issued 請求書: the same client, lines and tax settings.
+  def self.receipt_from(invoice, issued_on: Date.current)
+    new(kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
+        proviso: invoice.subject.presence && "#{invoice.subject}として",
+        tax_inclusive: invoice.tax_inclusive, withholding: invoice.withholding, source_document: invoice) do |receipt|
+      invoice.lines.each { |line| receipt.lines.build(line.slice(:description, :quantity, :unit_price, :tax_rate)) }
+    end
+  end
+
+  def kind_label = KIND_LABELS[kind]
+  def status_label = STATUS_LABELS[status]
+
+  # Issued or void in the database: the content can no longer change.
+  def locked? = persisted? && status_in_database != "draft"
+
+  def current_lines = lines.reject(&:marked_for_destruction?)
+
+  def totals = DocumentTotals.new(current_lines, tax_inclusive:, withholding:)
+
+  # Who it's addressed to: as issued, or the client as they are now for a draft.
+  def recipient
+    if recipient_name.present?
+      Recipient.new(name: recipient_name, honorific: recipient_honorific, postal_code: recipient_postal_code, address: recipient_address)
+    else
+      Recipient.new(name: client&.name, honorific: client&.honorific_label, postal_code: client&.postal_code, address: client&.address)
+    end
+  end
+
+  # 取引年月日 on the PDF; the issue date unless one was entered.
+  def transaction_date = transacted_on || issued_on
+
+  def pdf_filename = "#{number}.pdf"
+
+  # Locks the content and stores the PDF as the issuer's copy. The public demo
+  # stores no files, so there the PDF is rendered again on each request.
+  def issue!
+    raise NotIssuable, "下書きではありません" unless draft?
+    raise NotIssuable, "事業者情報が未登録です" unless BusinessProfile.exists?
+
+    transaction do
+      update!(status: :issued, recipient_name: client.name, recipient_honorific: client.honorific_label,
+              recipient_postal_code: client.postal_code, recipient_address: client.address)
+      unless Freemon::Demo.enabled?
+        pdf.attach(io: StringIO.new(DocumentPdf.new(self).render), filename: pdf_filename, content_type: "application/pdf")
+      end
+    end
+  end
+
+  # Not while it's registered as a sale: delete the Revenue first, so voiding
+  # never leaves one behind.
+  def void!
+    raise NotVoidable, "発行済みではありません" unless issued?
+    raise NotVoidable, "売上として登録されています" if revenue
+
+    update!(status: :void)
+  end
+
+  def revenue_registrable? = invoice? && issued? && revenue.nil?
+
+  # 売上として登録: a Revenue for the tax-inclusive total (before 源泉徴収) on
+  # the issue date, with a copy of the PDF, so removing the file from the
+  # Revenue leaves the issued copy alone.
+  def register_revenue!
+    raise NotRegistrable, "売上として登録できません" unless revenue_registrable?
+
+    fiscal_year = FiscalYear.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
+
+    transaction do
+      sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total, date: issued_on)
+      if pdf.attached?
+        sale.invoices.attach(io: StringIO.new(pdf.download), filename: pdf_filename, content_type: "application/pdf")
+      end
+      update!(revenue: sale)
+      sale
+    end
+  end
+
+  private
+
+  def assign_number
+    self.number = self.class.next_number(kind, issued_on.year) if number.blank? && issued_on
+  end
+
+  # Only while it stays a draft: issuing must not touch the lines.
+  def number_lines
+    return unless draft?
+
+    current_lines.each_with_index { |line, index| line.position = index }
+  end
+
+  def has_lines_and_amount
+    if current_lines.empty?
+      errors.add(:base, "明細を1行以上入力してください")
+    elsif !totals.total.positive?
+      errors.add(:base, "合計が1円以上になるようにしてください")
+    end
+  end
+
+  def content_unchanged
+    errors.add(:base, "発行済みの書類は変更できません") if (changed - UNLOCKED_ATTRIBUTES).any?
+  end
+
+  def ensure_draft
+    return if draft?
+
+    errors.add(:base, "発行済みの書類は削除できません")
+    throw :abort
+  end
+end

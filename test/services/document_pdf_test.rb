@@ -1,0 +1,76 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "pdf/reader"
+
+class DocumentPdfTest < ActiveSupport::TestCase
+  setup do
+    @profile = BusinessProfile.create!(trade_name: "山田デザイン事務所", name: "山田 太郎", address: "東京都渋谷区1-2-3",
+                                       registration_number: "T1234567890123", bank_name: "みずほ銀行", bank_branch: "渋谷支店",
+                                       bank_account_number: "7654321", bank_account_holder: "ヤマダ タロウ")
+    @client = Client.create!(name: "株式会社テックコープ", honorific: :onchu)
+    @document = Document.new(client: @client, issued_on: Date.new(2030, 6, 30), transacted_on: Date.new(2030, 5, 31),
+                             due_on: Date.new(2030, 7, 31), subject: "サイト制作", notes: "よろしくお願いいたします。")
+    @document.lines.build(description: "ウェブデザイン制作", unit_price: 1_200_000)
+    @document.lines.build(description: "お茶菓子", quantity: 3, unit_price: 1_280, tax_rate: :reduced)
+    @document.save!
+  end
+
+  test "an issued invoice is a valid PDF carrying what a 適格請求書 needs" do
+    @document.issue!
+    data = @document.pdf.download
+    assert data.start_with?("%PDF-")
+
+    assert_equal 1, PDF::Reader.new(StringIO.new(data)).page_count
+    text = text_of(data)
+
+    # 10%: 1,200,000 + 120,000; 8%: 3,840 + 307 (307.2 → 307)
+    [ "請　求　書", "INV-2030-001", "株式会社テックコープ 御中", "山田デザイン事務所", "登録番号 T1234567890123",
+      "2030年6月30日", "取引日 2030年5月31日", "2030年7月31日", "ウェブデザイン制作", "お茶菓子 ※", "軽減税率",
+      "¥1,200,000", "¥120,000", "¥3,840", "¥307", "¥1,324,147", "みずほ銀行", "7654321", "よろしくお願いいたします。" ].each do |expected|
+      assert_includes text, expected
+    end
+    assert_not_includes text.lines(chomp: true), "書" # no 下書き watermark
+  end
+
+  test "without a registration number it's a plain invoice with no number line" do
+    @profile.update!(registration_number: nil)
+
+    text = text_of(DocumentPdf.new(@document).render)
+
+    assert_not_includes text, "登録番号"
+    assert_includes text, "山田デザイン事務所"
+  end
+
+  test "a draft is watermarked, and withholding is shown as a deduction" do
+    @document.update!(withholding: true)
+
+    text = text_of(DocumentPdf.new(@document).render)
+
+    assert_includes text.lines(chomp: true), "書" # the 下書き watermark, one rotated character at a time
+    # 1,203,840 before tax: 102,100 + 203,840 × 20.42% (41,624.1 → 41,624) = 143,724
+    assert_includes text, "-¥143,724"
+    assert_includes text, "¥1,180,423" # 1,324,147 − 143,724
+  end
+
+  test "a receipt says 領収書, prints its proviso and leaves the bank details out" do
+    receipt = Document.new(kind: :receipt, client: @client, issued_on: Date.new(2030, 7, 31), proviso: "サイト制作費として")
+    receipt.lines.build(description: "ウェブデザイン制作", unit_price: 1_200_000)
+    receipt.save!
+
+    text = text_of(DocumentPdf.new(receipt).render)
+
+    [ "領　収　書", "REC-2030-001", "領収金額", "但し　サイト制作費として", "¥1,320,000" ].each { |expected| assert_includes text, expected }
+    assert_not_includes text, "みずほ銀行"
+  end
+
+  private
+
+  # Each piece of text as it was drawn, one per line. (Page#text rebuilds the
+  # layout by position and garbles the columns.)
+  def text_of(data)
+    PDF::Reader.new(StringIO.new(data)).pages.flat_map do |page|
+      PDF::Reader::PageTextReceiver.new.tap { |receiver| page.walk(receiver) }.runs.map(&:text)
+    end.join("\n")
+  end
+end

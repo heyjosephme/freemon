@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_024040) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_040000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -50,6 +50,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_024040) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "business_profiles", force: :cascade do |t|
+    t.string "trade_name"
+    t.string "name"
+    t.string "postal_code"
+    t.string "address"
+    t.string "phone"
+    t.string "email"
+    t.string "registration_number"
+    t.string "bank_name"
+    t.string "bank_branch"
+    t.integer "bank_account_type", default: 0, null: false
+    t.string "bank_account_number"
+    t.string "bank_account_holder"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "clients", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "honorific", default: 0, null: false
+    t.string "postal_code"
+    t.string "address"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "deductions", force: :cascade do |t|
     t.integer "fiscal_year_id", null: false
     t.integer "deduction_type", null: false
@@ -57,6 +84,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_024040) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["fiscal_year_id"], name: "index_deductions_on_fiscal_year_id"
+  end
+
+  create_table "document_lines", force: :cascade do |t|
+    t.integer "document_id", null: false
+    t.integer "position", default: 0, null: false
+    t.string "description", null: false
+    t.decimal "quantity", precision: 10, scale: 2, default: "1.0", null: false
+    t.integer "unit_price", null: false
+    t.integer "tax_rate", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_document_lines_on_document_id"
+  end
+
+  create_table "documents", force: :cascade do |t|
+    t.integer "kind", default: 0, null: false
+    t.integer "status", default: 0, null: false
+    t.string "number", null: false
+    t.date "issued_on", null: false
+    t.date "transacted_on"
+    t.date "due_on"
+    t.integer "client_id", null: false
+    t.string "recipient_name"
+    t.string "recipient_honorific"
+    t.string "recipient_postal_code"
+    t.string "recipient_address"
+    t.string "subject"
+    t.string "proviso"
+    t.text "notes"
+    t.boolean "tax_inclusive", default: false, null: false
+    t.boolean "withholding", default: false, null: false
+    t.integer "source_document_id"
+    t.integer "revenue_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id"], name: "index_documents_on_client_id"
+    t.index ["kind", "number"], name: "index_documents_on_kind_and_number", unique: true
+    t.index ["revenue_id"], name: "index_documents_on_revenue_id"
+    t.index ["source_document_id"], name: "index_documents_on_source_document_id"
   end
 
   create_table "expenses", force: :cascade do |t|
@@ -151,6 +217,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_024040) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "deductions", "fiscal_years"
+  add_foreign_key "document_lines", "documents"
+  add_foreign_key "documents", "clients"
+  add_foreign_key "documents", "documents", column: "source_document_id"
+  add_foreign_key "documents", "revenues", on_delete: :nullify
   add_foreign_key "expenses", "fiscal_years"
   add_foreign_key "expenses", "recurring_expenses"
   add_foreign_key "journal_entries", "fiscal_years"

@@ -1,0 +1,195 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class DocumentTest < ActiveSupport::TestCase
+  setup do
+    @profile = BusinessProfile.create!(trade_name: "テスト事務所", registration_number: "T1234567890123")
+    @client = Client.create!(name: "株式会社テスト", honorific: :onchu, address: "東京都千代田区1-1")
+  end
+
+  test "numbers run per kind and per year" do
+    assert_equal "INV-2030-001", Document.next_number(:invoice, 2030)
+
+    first = create_document(issued_on: Date.new(2030, 3, 1))
+    assert_equal "INV-2030-001", first.number
+    assert_equal "INV-2030-002", create_document(issued_on: Date.new(2030, 4, 1)).number
+
+    # Receipts and other years count on their own.
+    assert_equal "REC-2030-001", create_document(kind: :receipt, issued_on: Date.new(2030, 4, 1)).number
+    assert_equal "INV-2031-001", create_document(issued_on: Date.new(2031, 1, 5)).number
+  end
+
+  test "the next number follows the highest one, and ignores numbers typed in another form" do
+    create_document(number: "INV-2030-007", issued_on: Date.new(2030, 1, 1))
+    create_document(number: "2030-山田-A", issued_on: Date.new(2030, 1, 2))
+
+    assert_equal "INV-2030-008", Document.next_number(:invoice, 2030)
+  end
+
+  test "a number is unique within its kind" do
+    create_document(number: "X-1")
+
+    duplicate = build_document(number: "X-1")
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:number], "すでに使われています"
+    assert build_document(kind: :receipt, number: "X-1").valid?
+  end
+
+  test "a document needs a client, a line and a positive total" do
+    assert_includes Document.new(issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:client], "選択してください"
+    assert_includes Document.new(client: @client, issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:base], "明細を1行以上入力してください"
+
+    free = Document.new(client: @client, issued_on: Date.new(2030, 1, 1))
+    free.lines.build(description: "サービス", unit_price: 0)
+    assert_includes free.tap(&:valid?).errors[:base], "合計が1円以上になるようにしてください"
+  end
+
+  test "issuing stores the PDF and keeps the recipient as they were" do
+    document = create_document
+    document.issue!
+
+    assert document.issued?
+    assert document.pdf.attached?
+    assert_equal "#{document.number}.pdf", document.pdf.filename.to_s
+    assert document.pdf.download.start_with?("%PDF-")
+
+    @client.update!(name: "改名株式会社")
+    assert_equal "株式会社テスト", document.reload.recipient.name
+    assert_equal "御中", document.recipient.honorific
+  end
+
+  test "issuing needs a business profile" do
+    BusinessProfile.delete_all
+    document = create_document
+
+    assert_raises(Document::NotIssuable) { document.issue! }
+    assert document.reload.draft?
+  end
+
+  test "an issued document's content and lines can't change, and it can't be deleted" do
+    document = create_document
+    document.issue!
+
+    assert_not document.update(subject: "書き換え")
+    assert_includes document.errors[:base], "発行済みの書類は変更できません"
+    assert_raises(ActiveRecord::ReadOnlyRecord) { document.lines.first.update!(unit_price: 1) }
+    assert_raises(ActiveRecord::ReadOnlyRecord) { document.lines.create!(description: "追加", unit_price: 1) }
+    assert_raises(ActiveRecord::ReadOnlyRecord) { document.lines.first.destroy }
+    assert_not document.destroy
+    assert_equal 100_000, document.reload.lines.sole.unit_price
+    assert_nil document.subject
+  end
+
+  test "registering revenue files the tax-inclusive total before withholding under the issue date's year" do
+    fiscal_year = FiscalYear.create!(year: 2030)
+    document = create_document(issued_on: Date.new(2030, 6, 30), withholding: true)
+    document.issue!
+
+    revenue = document.register_revenue!
+
+    assert_equal fiscal_year, revenue.fiscal_year
+    assert_equal "株式会社テスト", revenue.client_name
+    assert_equal 110_000, revenue.amount # 100,000 + 10%; the ¥10,210 withheld isn't taken off the sale
+    assert_equal Date.new(2030, 6, 30), revenue.date
+    assert_equal [ "#{document.number}.pdf" ], revenue.invoices.map { |file| file.filename.to_s }
+    assert_not_equal document.pdf.blob, revenue.invoices.first.blob # a copy
+    assert_equal document, revenue.document
+    assert_equal revenue, document.reload.revenue
+  end
+
+  test "a document registers once, and again only after its revenue is deleted" do
+    FiscalYear.create!(year: 2030)
+    document = create_document(issued_on: Date.new(2030, 6, 30))
+    document.issue!
+    revenue = document.register_revenue!
+
+    assert_not document.revenue_registrable?
+    assert_raises(Document::NotRegistrable) { document.register_revenue! }
+    assert_equal 1, Revenue.count
+
+    revenue.destroy
+    assert document.reload.revenue_registrable?
+    assert document.pdf.attached?
+    assert_difference("Revenue.count", 1) { document.register_revenue! }
+  end
+
+  test "registering revenue says which fiscal year is missing instead of creating it" do
+    document = create_document(issued_on: Date.new(2031, 1, 10))
+    document.issue!
+
+    error = assert_raises(Document::MissingFiscalYear) { document.register_revenue! }
+    assert_equal 2031, error.year
+    assert_not FiscalYear.exists?(year: 2031)
+    assert_not Revenue.exists?
+  end
+
+  test "drafts, receipts and voided documents can't be registered as revenue" do
+    FiscalYear.create!(year: 2030)
+    draft = create_document
+    receipt = create_document(kind: :receipt).tap(&:issue!)
+    voided = create_document.tap(&:issue!).tap(&:void!)
+
+    [ draft, receipt, voided ].each { |document| assert_raises(Document::NotRegistrable) { document.register_revenue! } }
+    assert_not Revenue.exists?
+  end
+
+  test "an issued document can be voided, but not while it's registered as revenue" do
+    FiscalYear.create!(year: 2030)
+    document = create_document
+    assert_raises(Document::NotVoidable) { document.void! } # still a draft
+
+    document.issue!
+    revenue = document.register_revenue!
+    assert_raises(Document::NotVoidable) { document.void! }
+
+    revenue.destroy
+    document.reload.void!
+    assert document.void?
+  end
+
+  test "a receipt made from an invoice copies its client, lines and tax settings" do
+    invoice = create_document(subject: "サイト制作", tax_inclusive: true, withholding: true)
+    invoice.lines.create!(description: "お茶", quantity: "2.5", unit_price: 108, tax_rate: :reduced)
+    invoice.issue!
+
+    receipt = Document.receipt_from(invoice.reload, issued_on: Date.new(2030, 7, 31))
+    receipt.save!
+
+    assert receipt.receipt?
+    assert receipt.draft?
+    assert_equal "REC-2030-001", receipt.number
+    assert_equal invoice, receipt.source_document
+    assert_equal "サイト制作として", receipt.proviso
+    assert_equal invoice.totals.amount_due, receipt.totals.amount_due
+    assert_equal [ [ "制作費", 1, 100_000, "standard" ], [ "お茶", 2.5, 108, "reduced" ] ],
+                 receipt.lines.map { |line| [ line.description, line.quantity, line.unit_price, line.tax_rate ] }
+  end
+
+  test "the registration number is T and thirteen digits, when given" do
+    assert @profile.update(registration_number: "")
+    assert_nil @profile.registration_number
+    assert @profile.update(registration_number: "t1234567890123")
+    assert_equal "T1234567890123", @profile.registration_number
+    assert_not @profile.update(registration_number: "T12345")
+    assert_not @profile.update(registration_number: "1234567890123")
+    assert_not BusinessProfile.new(address: "東京都").valid? # neither 屋号 nor 氏名
+  end
+
+  test "a client with documents can't be deleted" do
+    create_document
+
+    assert_not @client.destroy
+    assert Client.exists?(@client.id)
+  end
+
+  private
+
+  def build_document(**attributes)
+    Document.new(client: @client, issued_on: Date.new(2030, 6, 30), **attributes).tap do |document|
+      document.lines.build(description: "制作費", unit_price: 100_000)
+    end
+  end
+
+  def create_document(**attributes) = build_document(**attributes).tap(&:save!)
+end

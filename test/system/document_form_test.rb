@@ -1,0 +1,67 @@
+# frozen_string_literal: true
+
+require "application_system_test_case"
+
+# The JavaScript side of the 請求書 form (Chrome): adding and removing rows,
+# and totals that follow the lines as they're typed.
+class DocumentFormTest < ApplicationSystemTestCase
+  setup do
+    Client.create!(name: "株式会社テックコープ")
+  end
+
+  test "rows are added and removed, and the totals follow what's typed" do
+    visit new_document_path
+    assert_selector ".line-fields", count: 3
+
+    fill_line 0, "ウェブデザイン制作", 1, 1_200_000
+    fill_line 1, "お茶菓子", 3, 1_280, rate: "8% (軽減)"
+    # 1,203,840 + 120,000 + 307
+    assert_selector "[data-document-form-target='total']", text: "¥1,324,147"
+    assert_selector "[data-document-form-target='due']", text: "¥1,324,147"
+
+    check "源泉徴収する (Withholding tax)"
+    # 102,100 + 203,840 × 20.42% (41,624)
+    assert_selector "[data-document-form-target='withholdingTax']", text: "-¥143,724"
+    assert_selector "[data-document-form-target='due']", text: "¥1,180,423"
+
+    check "単価は税込 (Prices include tax)"
+    # tax taken out: 1,200,000 × 10 / 110 = 109,090 and 3,840 × 8 / 108 = 284
+    assert_selector "[data-document-form-target='tax']", text: "¥109,374"
+    assert_selector "[data-document-form-target='total']", text: "¥1,203,840"
+    uncheck "単価は税込 (Prices include tax)"
+
+    click_on "＋ 行を追加"
+    assert_selector ".line-fields", count: 4
+    within(all(".line-fields").last) do
+      find("input[name$='[description]']").fill_in with: "交通費 (立替)"
+      find("input[name$='[unit_price]']").fill_in with: "1000"
+      find("select[name$='[tax_rate]']").select "対象外"
+    end
+    assert_selector "[data-document-form-target='total']", text: "¥1,325,147"
+
+    within(all(".line-fields")[1]) { find("button[aria-label='この行を削除']").click }
+    assert_selector ".line-fields", count: 3
+    assert_selector "[data-document-form-target='total']", text: "¥1,321,000"
+
+    select "株式会社テックコープ", from: "取引先 (Client)"
+    click_on "下書きを保存"
+    assert_text "下書きを保存しました。"
+
+    document = Document.sole
+    assert_equal [ "ウェブデザイン制作", "交通費 (立替)" ], document.lines.map(&:description)
+    assert_equal 1_321_000, document.totals.total
+    # Withheld on 1,201,000: 102,100 + 201,000 × 20.42% (41,044) = 143,144
+    assert_equal 1_177_856, document.totals.amount_due
+  end
+
+  private
+
+  def fill_line(index, description, quantity, unit_price, rate: nil)
+    within(all(".line-fields")[index]) do
+      find("input[name$='[description]']").fill_in with: description
+      find("input[name$='[quantity]']").fill_in with: quantity
+      find("input[name$='[unit_price]']").fill_in with: unit_price
+      find("select[name$='[tax_rate]']").select rate if rate
+    end
+  end
+end

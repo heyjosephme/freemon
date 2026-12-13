@@ -36,5 +36,17 @@ Rails.application.routes.draw do
     post :record_all, on: :collection
   end
 
+  # 請求書・領収書, the clients they go to and the issuer's details span years too.
+  resource :business_profile, only: [ :edit, :update ]
+  resources :clients, except: :show
+  resources :documents do
+    member do
+      post :issue
+      post :void
+      post :register_revenue
+      get :pdf
+    end
+  end
+
   get "up" => "rails/health#show", as: :rails_health_check
 end

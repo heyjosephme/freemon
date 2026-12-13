@@ -4,6 +4,8 @@ class Revenue < ApplicationRecord
   belongs_to :fiscal_year
   has_one :journal_entry, as: :source, dependent: :destroy
   has_many_attached :invoices
+  # The 請求書 it was registered from, which can be registered again once this is deleted.
+  has_one :document, dependent: :nullify
 
   after_save :sync_journal_entry
   after_destroy :destroy_journal_entry

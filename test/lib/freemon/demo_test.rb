@@ -24,6 +24,13 @@ class Freemon::DemoTest < ActiveSupport::TestCase
       assert_equal [ Date.new(2098, 6, 26), Date.new(2098, 6, 27) ], RecurringExpense.pending_in(2098).map(&:date)
       assert_empty RecurringExpense.pending_in(2097)
       assert JournalEntry.exists?
+
+      # May's 請求書 is issued and linked to May's sale; June's is a draft.
+      invoice = Document.issued.sole
+      assert_equal [ "INV-2098-001", Date.new(2098, 5, 31), 550_000 ], [ invoice.number, invoice.issued_on, invoice.totals.total ]
+      assert_equal this_year.revenues.find_by(client_name: "株式会社テックコープ", date: Date.new(2098, 5, 31)), invoice.revenue
+      assert_equal "INV-2098-002", Document.draft.sole.number
+      assert BusinessProfile.exists?
     end
   end
 
@@ -41,11 +48,18 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     fiscal_year = FiscalYear.create!(year: 2099)
     fiscal_year.revenues.create!(client_name: "訪問者の入力", amount: 100_000, date: Date.new(2099, 1, 31))
     Account.create!(code: "999", name: "訪問者の科目", account_type: :expense)
+    BusinessProfile.create!(name: "訪問者")
+    visitor = Client.create!(name: "訪問者の取引先")
+    Document.new(client: visitor, issued_on: Date.new(2099, 1, 31)).tap { |d| d.lines.build(description: "訪問者の明細", unit_price: 1_000) }.save!
 
     Freemon::Demo.reset!
 
     assert_not Revenue.exists?(client_name: "訪問者の入力")
     assert_not Account.exists?(code: "999")
+    assert_not Client.exists?(name: "訪問者の取引先")
+    assert_not DocumentLine.exists?(description: "訪問者の明細")
+    assert_equal "フリーモン制作室", BusinessProfile.sole.trade_name
+    assert_equal 0, ActiveStorage::Blob.count # the demo's issued 請求書 stores no PDF
     assert_equal [ Date.current.year - 1, Date.current.year ], FiscalYear.order(:year).pluck(:year)
     assert Account.exists?(code: "401")
   end
