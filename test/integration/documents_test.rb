@@ -139,4 +139,38 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal 110_000, fiscal_year.revenues.sole.amount
     assert_equal 0, ActiveStorage::Blob.count
   end
+
+  test "a new invoice for a client with 支払条件 opens with the due date filled in; a receipt has none" do
+    @client.update!(payment_terms: :end_of_next_month)
+
+    travel_to Date.new(2099, 6, 10) do
+      get new_document_url(kind: :invoice, client_id: @client.id)
+      assert_select "select[name='document[client_id]'] option[selected][value='#{@client.id}'][data-payment-terms=end_of_next_month]"
+      assert_select "input[name='document[due_on]'][value='2099-07-31']"
+
+      get new_document_url(kind: :invoice)
+      assert_select "input[name='document[due_on]']:not([value])"
+
+      get new_document_url(kind: :receipt, client_id: @client.id)
+      assert_select "input[name='document[due_on]']", count: 0
+    end
+
+    get clients_url
+    assert_select "a[href='#{new_document_path(kind: :invoice, client_id: @client.id)}']", text: "請求書を作成"
+    assert_select "td", text: "翌月末"
+  end
+
+  test "a line's unit is saved from the form and shown beside its quantity" do
+    post documents_url, params: { document: { kind: "invoice", client_id: @client.id, issued_on: "2099-07-31", lines_attributes: {
+      "0" => { description: "開発", quantity: "160", unit: " 時間 ", unit_price: "5000", tax_rate: "standard" }
+    } } }
+
+    document = Document.order(:id).last
+    assert_equal "時間", document.lines.sole.unit
+    get document_url(document)
+    assert_select "td", text: "160 時間"
+    get edit_document_url(document)
+    assert_select "input[name='document[lines_attributes][0][unit]'][value='時間'][list=unit-suggestions]"
+    assert_select "datalist#unit-suggestions option", count: 4
+  end
 end

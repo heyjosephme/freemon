@@ -16,11 +16,13 @@ class DocumentsController < ApplicationController
     render Views::Documents::Show.new(document: @document)
   end
 
-  # A blank 請求書 or 領収書 (?kind=), or a 領収書 filled in from an issued
-  # 請求書 (?from_document=ID). Nothing is saved until the form is submitted.
+  # A blank 請求書 or 領収書 (?kind=, and ?client_id= from the client list), or
+  # a 領収書 filled in from an issued 請求書 (?from_document=ID). Nothing is
+  # saved until the form is submitted.
   def new
     invoice = Document.invoice.issued.find_by(id: params[:from_document])
-    @document = invoice ? Document.receipt_from(invoice) : Document.new(kind: requested_kind, issued_on: Date.current)
+    @document = invoice ? Document.receipt_from(invoice) : Document.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
+    @document.due_on ||= @document.suggested_due_on # the client's 支払条件
     @document.number = Document.next_number(@document.kind, @document.issued_on.year)
     render_form Views::Documents::New
   end
@@ -106,6 +108,6 @@ class DocumentsController < ApplicationController
   def document_params
     params.expect(document: [ :kind, :number, :issued_on, :transacted_on, :due_on, :client_id, :subject, :proviso, :notes,
                               :tax_inclusive, :withholding, :source_document_id,
-                              lines_attributes: [ [ :id, :description, :quantity, :unit_price, :tax_rate, :_destroy ] ] ])
+                              lines_attributes: [ [ :id, :description, :quantity, :unit, :unit_price, :tax_rate, :_destroy ] ] ])
   end
 end

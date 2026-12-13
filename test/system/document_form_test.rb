@@ -54,6 +54,27 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_equal 1_177_856, document.totals.amount_due
   end
 
+
+  test "choosing a client with 支払条件 fills the due date, and follows the issue date until the user types one" do
+    Client.create!(name: "合同会社デザインラボ", payment_terms: :end_of_next_month)
+    visit new_document_path
+    assert_field "支払期限 (Payment due)", with: ""
+
+    fill_in "発行日 (Issue date)", with: Date.new(2030, 1, 31)
+    select "合同会社デザインラボ", from: "取引先 (Client)"
+    assert_field "支払期限 (Payment due)", with: "2030-02-28"
+
+    fill_in "発行日 (Issue date)", with: Date.new(2030, 12, 10)
+    assert_field "支払期限 (Payment due)", with: "2031-01-31"
+
+    # A date the user typed stays, whatever changes after it.
+    fill_in "支払期限 (Payment due)", with: Date.new(2031, 2, 10)
+    fill_in "発行日 (Issue date)", with: Date.new(2030, 11, 30)
+    select "株式会社テックコープ", from: "取引先 (Client)"
+    select "合同会社デザインラボ", from: "取引先 (Client)"
+    assert_field "支払期限 (Payment due)", with: "2031-02-10"
+  end
+
   private
 
   def fill_line(index, description, quantity, unit_price, rate: nil)

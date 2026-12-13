@@ -21,7 +21,7 @@ class DocumentPdf
   LINE = "C9D0D2"
   SUNKEN = "EEF1F1"
   WATERMARKS = { "draft" => "下書き", "void" => "無効" }.freeze
-  LINE_COLUMNS = [ 229, 50, 80, 50, 90 ].freeze
+  LINE_COLUMNS = [ 204, 45, 40, 75, 45, 90 ].freeze # 品目, 数量, 単位, 単価, 税率, 金額
 
   def initialize(document, profile: BusinessProfile.instance)
     @document = document
@@ -131,9 +131,9 @@ class DocumentPdf
 
   def line_items
     price_label = @document.tax_inclusive ? "単価 (税込)" : "単価 (税抜)"
-    rows = [ [ "品目", "数量", price_label, "税率", "金額" ] ]
+    rows = [ [ "品目", "数量", "単位", price_label, "税率", "金額" ] ]
     @document.current_lines.each do |line|
-      rows << [ line.reduced? ? "#{line.description} ※" : line.description, quantity(line.quantity), yen(line.unit_price),
+      rows << [ line.reduced? ? "#{line.description} ※" : line.description, quantity(line.quantity), line.unit.to_s, yen(line.unit_price),
                 line.exempt? ? "対象外" : "#{DocumentLine::RATES[line.tax_rate]}%", yen(line.amount) ]
     end
 
@@ -141,7 +141,7 @@ class DocumentPdf
       table.row(0).background_color = SUNKEN
       table.row(0).text_color = MUTED
       table.row(0).size = 8.5
-      table.columns(1..4).align = :right
+      table.columns([ 1, 3, 4, 5 ]).align = :right
     end
     if @document.current_lines.any?(&:reduced?)
       pdf.move_down 5

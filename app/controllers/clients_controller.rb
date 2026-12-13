@@ -48,6 +48,6 @@ class ClientsController < ApplicationController
   end
 
   def client_params
-    params.expect(client: [ :name, :honorific, :postal_code, :address, :notes ])
+    params.expect(client: [ :name, :honorific, :payment_terms, :postal_code, :address, :notes ])
   end
 end

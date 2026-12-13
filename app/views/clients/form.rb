@@ -14,6 +14,11 @@ class Views::Clients::Form < Views::Base
           f.select :honorific, Client::HONORIFIC_LABELS.map { |key, label| [ label, key ] }, {}, class: "block w-full #{INPUT}"
           p(class: "mt-1 text-sm text-muted") { "会社・団体は「御中」、個人は「様」です。" }
         end
+        div(class: "mb-4") do
+          f.label :payment_terms, "支払条件 (Payment terms)", class: LABEL
+          f.select :payment_terms, Client::PAYMENT_TERMS_LABELS.map { |key, label| [ label, key ] }, { include_blank: "指定なし" }, class: "block w-full #{INPUT}"
+          p(class: "mt-1 text-sm text-muted") { "指定すると、この取引先への請求書の支払期限を発行日から自動で入れます（あとで変更できます）。" }
+        end
         field(f, :postal_code, "郵便番号 (Postal code)", placeholder: "100-0005")
         field(f, :address, "住所 (Address)")
         field(f, :notes, "メモ (Notes)", type: :text_area, rows: 3, hint: "書類には印字しません。")

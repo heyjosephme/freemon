@@ -166,7 +166,7 @@ class DocumentTest < ActiveSupport::TestCase
 
   test "a receipt made from an invoice copies its client, lines and tax settings" do
     invoice = create_document(subject: "サイト制作", tax_inclusive: true, withholding: true)
-    invoice.lines.create!(description: "お茶", quantity: "2.5", unit_price: 108, tax_rate: :reduced)
+    invoice.lines.create!(description: "お茶", quantity: "2.5", unit: "個", unit_price: 108, tax_rate: :reduced)
     invoice.issue!
 
     receipt = Document.receipt_from(invoice.reload, issued_on: Date.new(2030, 7, 31))
@@ -178,8 +178,8 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal invoice, receipt.source_document
     assert_equal "サイト制作として", receipt.proviso
     assert_equal invoice.totals.amount_due, receipt.totals.amount_due
-    assert_equal [ [ "制作費", 1, 100_000, "standard" ], [ "お茶", 2.5, 108, "reduced" ] ],
-                 receipt.lines.map { |line| [ line.description, line.quantity, line.unit_price, line.tax_rate ] }
+    assert_equal [ [ "制作費", 1, nil, 100_000, "standard" ], [ "お茶", 2.5, "個", 108, "reduced" ] ],
+                 receipt.lines.map { |line| [ line.description, line.quantity, line.unit, line.unit_price, line.tax_rate ] }
   end
 
   test "the registration number is T and thirteen digits, when given" do

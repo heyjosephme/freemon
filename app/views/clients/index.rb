@@ -26,6 +26,7 @@ class Views::Clients::Index < Views::Base
             tr do
               th(class: TH) { "名前" }
               th(class: TH) { "住所" }
+              th(class: TH) { "支払条件" }
               th(class: TH) { "メモ" }
               th(class: TH) { "" }
             end
@@ -42,9 +43,11 @@ class Views::Clients::Index < Views::Base
     tr do
       td(class: "#{TD} whitespace-nowrap") { "#{client.name} #{client.honorific_label}" }
       td(class: "#{TD} text-muted") { [ client.postal_code.presence && "〒#{client.postal_code}", client.address ].compact_blank.join(" ") }
+      td(class: "#{TD} whitespace-nowrap text-muted") { client.payment_terms_label }
       td(class: "#{TD} text-muted") { client.notes }
       td(class: "#{TD} text-right") do
         div(class: "flex gap-3 justify-end") do
+          a(href: new_document_path(kind: :invoice, client_id: client.id), class: "#{LINK} text-sm whitespace-nowrap") { "請求書を作成" }
           a(href: edit_client_path(client), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
           button_to "削除", client_path(client), method: :delete,
             class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",

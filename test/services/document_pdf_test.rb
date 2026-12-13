@@ -11,9 +11,16 @@ class DocumentPdfTest < ActiveSupport::TestCase
     @client = Client.create!(name: "株式会社テックコープ", honorific: :onchu)
     @document = Document.new(client: @client, issued_on: Date.new(2030, 6, 30), transacted_on: Date.new(2030, 5, 31),
                              due_on: Date.new(2030, 7, 31), subject: "サイト制作", notes: "よろしくお願いいたします。")
-    @document.lines.build(description: "ウェブデザイン制作", unit_price: 1_200_000)
+    @document.lines.build(description: "ウェブデザイン制作", unit: "式", unit_price: 1_200_000)
     @document.lines.build(description: "お茶菓子", quantity: 3, unit_price: 1_280, tax_rate: :reduced)
     @document.save!
+  end
+
+  test "the line table has a 単位 column" do
+    runs = text_of(DocumentPdf.new(@document).render).lines(chomp: true)
+
+    assert_equal [ "品目", "数量", "単位", "単価 (税抜)", "税率", "金額" ], runs[runs.index("品目"), 6]
+    assert_equal [ "ウェブデザイン制作", "1", "式", "¥1,200,000", "10%", "¥1,200,000" ], runs[runs.index("ウェブデザイン制作"), 6]
   end
 
   test "an issued invoice is a valid PDF carrying what a 適格請求書 needs" do

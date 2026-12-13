@@ -113,7 +113,7 @@ class Views::Documents::Show < Views::Base
           @document.lines.each do |line|
             tr do
               td(class: TD) { line.description }
-              td(class: "#{TD} text-right") { ActiveSupport::NumberHelper.number_to_rounded(line.quantity, precision: 2, strip_insignificant_zeros: true) }
+              td(class: "#{TD} text-right") { [ ActiveSupport::NumberHelper.number_to_rounded(line.quantity, precision: 2, strip_insignificant_zeros: true), line.unit ].compact.join(" ") }
               td(class: "#{TD} text-right") { yen(line.unit_price) }
               td(class: "#{TD} text-right") { line.tax_rate_label }
               td(class: "#{TD} text-right") { yen(line.amount) }

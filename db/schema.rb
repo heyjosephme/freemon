@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -75,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_050000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "payment_terms"
   end
 
   create_table "deductions", force: :cascade do |t|
@@ -95,6 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_050000) do
     t.integer "tax_rate", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "unit"
     t.index ["document_id"], name: "index_document_lines_on_document_id"
   end
 

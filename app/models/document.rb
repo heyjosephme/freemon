@@ -67,7 +67,7 @@ class Document < ApplicationRecord
     new(kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
         proviso: invoice.subject.presence && "#{invoice.subject}として",
         tax_inclusive: invoice.tax_inclusive, withholding: invoice.withholding, source_document: invoice) do |receipt|
-      invoice.lines.each { |line| receipt.lines.build(line.slice(:description, :quantity, :unit_price, :tax_rate)) }
+      invoice.lines.each { |line| receipt.lines.build(line.slice(*DocumentLine::COPIED)) }
     end
   end
 
@@ -89,6 +89,9 @@ class Document < ApplicationRecord
       Recipient.new(name: client&.name, honorific: client&.honorific_label, postal_code: client&.postal_code, address: client&.address)
     end
   end
+
+  # 支払期限 from the client's 支払条件 and the issue date, for a 請求書.
+  def suggested_due_on = (client&.due_date_for(issued_on) if invoice? && issued_on)
 
   # 取引年月日 on the PDF; the issue date unless one was entered.
   def transaction_date = transacted_on || issued_on

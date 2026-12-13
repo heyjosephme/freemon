@@ -47,7 +47,7 @@ class Views::Documents::Form < Views::Base
     div(class: "grid gap-x-6 sm:grid-cols-2") do
       div(class: "mb-4") do
         f.label :client_id, "取引先 (Client)", class: LABEL
-        f.collection_select :client_id, @clients, :id, :name, { include_blank: "選択..." }, class: "block w-full #{INPUT}"
+        client_select
         errors_for(:client)
         p(class: "mt-1 text-sm text-muted") do
           plain "一覧にない場合は先に"
@@ -56,15 +56,30 @@ class Views::Documents::Form < Views::Base
         end
       end
       field(f, :number, "番号 (Number)", type: :text_field, hint: "種類と年ごとの連番です。変更できます。")
-      field(f, :issued_on, "発行日 (Issue date)", type: :date_field)
+      field(f, :issued_on, "発行日 (Issue date)", type: :date_field, data: { document_form_target: "issuedOn", action: "change->document-form#fillDueDate" })
       field(f, :transacted_on, "取引日 (Transaction date)", type: :date_field, hint: "発行日と違うときだけ入力します。")
-      field(f, :due_on, "支払期限 (Payment due)", type: :date_field) if @document.invoice?
+      if @document.invoice?
+        field(f, :due_on, "支払期限 (Payment due)", type: :date_field, data: { document_form_target: "dueOn" },
+          hint: "取引先に支払条件があれば発行日から自動で入ります。")
+      end
       field(f, :subject, "件名 (Subject)", type: :text_field, placeholder: "例: ウェブサイト制作 (11月分)")
       field(f, :proviso, "但し書き (Proviso)", type: :text_field, placeholder: "例: ウェブサイト制作費として") if @document.receipt?
     end
   end
 
+  # By hand, so each option can carry its client's 支払条件 for the browser.
+  def client_select
+    select(name: "document[client_id]", id: "document_client_id", class: "block w-full #{INPUT}",
+           data: { document_form_target: "client", action: "change->document-form#fillDueDate" }) do
+      option(value: "") { "選択..." }
+      @clients.each do |client|
+        option(value: client.id, selected: client.id == @document.client_id, data: { payment_terms: client.payment_terms }) { client.name }
+      end
+    end
+  end
+
   def line_items(f)
+    datalist(id: "unit-suggestions") { DocumentLine::UNIT_SUGGESTIONS.each { |unit| option(value: unit) } }
     div(data: { document_form_target: "lines" }) do
       @document.lines.each_with_index { |line, index| line_row(index, line) }
     end
@@ -100,6 +115,12 @@ class Views::Documents::Form < Views::Base
             plain "数量"
             input(type: "number", name: name.(:quantity), value: quantity_value(line), min: "0.01", step: "0.01", class: "#{SMALL_INPUT} text-right",
                   data: { field: "quantity", action: update })
+          end
+        end
+        div(class: "w-20") do
+          label(class: SMALL_LABEL) do
+            plain "単位"
+            input(type: "text", name: name.(:unit), value: line.unit, list: "unit-suggestions", placeholder: "時間", class: SMALL_INPUT)
           end
         end
         div(class: "w-32") do
