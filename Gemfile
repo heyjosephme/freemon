@@ -75,4 +75,10 @@ gem "csv"
 gem "prawn", "~> 2.5"
 gem "prawn-table", "~> 0.2.2"
 
-gem "pdf-reader", "~> 2.16", group: :test
+
+# Receipt extraction (app/services/receipt_extraction): the provider's SDK,
+# libvips for normalising photos (HEIC included), and pdf-reader to count a
+# PDF's pages before it's sent (the PDF tests read text with it too).
+gem "anthropic", "~> 2.20"
+gem "ruby-vips", "~> 2.3", require: false # loaded by the normaliser, so the app boots without libvips
+gem "pdf-reader", "~> 2.16"

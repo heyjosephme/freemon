@@ -88,6 +88,10 @@ jobs:
         with:
           bundler-cache: true
 
+      # The receipt normaliser's tests open JPEG, PNG and HEIC through libvips.
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64 libheif-plugin-libde265
+
       - name: Run tests
         env:
           RAILS_ENV: test

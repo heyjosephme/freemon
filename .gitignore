@@ -36,3 +36,9 @@
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Real receipts for the extraction eval, and its saved runs, are private.
+/eval/receipts/*
+!/eval/receipts/README.md
+!/eval/receipts/ground_truth.example.csv
+/eval/runs/

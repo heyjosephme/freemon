@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -181,6 +181,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.index ["journal_entry_id"], name: "index_journal_entry_lines_on_journal_entry_id"
   end
 
+  create_table "receipt_scan_items", force: :cascade do |t|
+    t.integer "receipt_scan_id", null: false
+    t.integer "position", null: false
+    t.json "extracted", null: false
+    t.json "checks", null: false
+    t.json "confirmed"
+    t.datetime "confirmed_at"
+    t.integer "expense_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expense_id"], name: "index_receipt_scan_items_on_expense_id"
+    t.index ["receipt_scan_id", "position"], name: "index_receipt_scan_items_on_receipt_scan_id_and_position", unique: true
+    t.index ["receipt_scan_id"], name: "index_receipt_scan_items_on_receipt_scan_id"
+  end
+
+  create_table "receipt_scans", force: :cascade do |t|
+    t.string "original_filename", null: false
+    t.string "content_type"
+    t.integer "byte_size", null: false
+    t.string "sha256", null: false
+    t.integer "status", null: false
+    t.string "failure_reason"
+    t.string "image_type"
+    t.string "provider"
+    t.string "model"
+    t.string "effort"
+    t.string "prompt_version"
+    t.json "raw_response"
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.integer "duration_ms"
+    t.string "stop_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sha256"], name: "index_receipt_scans_on_sha256"
+  end
+
   create_table "recurring_expenses", force: :cascade do |t|
     t.string "description", null: false
     t.integer "category", default: 6, null: false
@@ -229,6 +266,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
   add_foreign_key "journal_entries", "fiscal_years"
   add_foreign_key "journal_entry_lines", "accounts"
   add_foreign_key "journal_entry_lines", "journal_entries"
+  add_foreign_key "receipt_scan_items", "expenses", on_delete: :nullify
+  add_foreign_key "receipt_scan_items", "receipt_scans"
   add_foreign_key "revenues", "fiscal_years"
   add_foreign_key "salary_incomes", "fiscal_years"
 end

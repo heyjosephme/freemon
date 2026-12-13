@@ -92,6 +92,10 @@ def server
   rails "tailwindcss:build"
   rails "db:prepare"
   puts "Freemon is running at #{URL}  (Ctrl-C to stop)"
+  # The one feature that sends data off this machine is never on unannounced.
+  unless ENV["FREEMON_ANTHROPIC_API_KEY"].to_s.empty?
+    puts "Receipt extraction is ON (FREEMON_ANTHROPIC_API_KEY is set): scanned receipts are sent to Anthropic."
+  end
   exec(instance_env, "bundle", "exec", "puma", "-C", "config/puma.rb", chdir: APP_ROOT)
 end
 

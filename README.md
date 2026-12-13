@@ -20,12 +20,13 @@ A personal tax and bookkeeping app for a Japanese freelancer (個人事業主), 
 - **Analysis and planning**: monthly cashflow, how much to set aside for 所得税・消費税・住民税・国保, and what 小規模企業共済 / iDeCo / 経営セーフティ共済 contributions would save.
 - **Expense-first dashboard**: opens on this year, with 経費 front and centre (a quick-add row for everyday entries) beside 事業収入, and the once-a-year sections tucked below. Revenue that repeats is one 複製 away: it opens a filled-in row right under the entry (same client and amount, a month later), and Enter saves it. From January to March it links to last year's open 確定申告 and its deadlines.
 - **Bulk import** of revenues and expenses from CSV ([below](#importing-revenues-and-expenses-from-csv)).
+- **Receipt extraction** (experimental, off by default, no screen yet): a photo or PDF of a 領収書 is read into a date, vendor, 登録番号, total and per-rate amounts by a vision model, and plain rules then mark each field as fine, doubtful or missing so that only those need a look. For now it's a service and an accuracy test ([below](#receipt-extraction-experimental)).
 
 ## Requirements
 
 - Ruby 4.0.10 (see `.ruby-version`) and SQLite 3
 - Google Chrome, for the browser-based system tests
-- Optional: libvips (`brew install vips`), used to analyze uploaded image receipts
+- libvips (`brew install vips`), used to prepare receipt photos (HEIC included) for extraction; the app runs without it, but the test suite needs it
 
 ## Getting started (development)
 
@@ -50,6 +51,23 @@ bin/freemon                              # start, then open https://freemon.loca
 - **Backups:** `bin/freemon backup [DIR]` snapshots the database and receipts, safely even while the app runs. `bin/freemon restore DIR` puts one back, after first backing up the current state. Keep copies off this Mac (an external disk, say), but don't put the live data folder itself in iCloud or Dropbox, where syncing can corrupt SQLite.
 - **Updates:** after a `git pull`, the next `bin/freemon` applies any migrations.
 - **Safety:** Rails refuses destructive database tasks (`db:reset`, `db:drop`, …) against this instance. There's no login, so it only listens on 127.0.0.1 and only answers to `freemon.localhost`; don't expose it to a network.
+
+## Receipt extraction (experimental)
+
+This is the only part of Freemon that sends anything off your machine, so it is off unless you turn it on: it runs only when `FREEMON_ANTHROPIC_API_KEY` holds an [Anthropic API key](https://platform.claude.com/), and never in the demo. With the key set, each receipt you scan is sent to Anthropic's API to be read; without it nothing is sent anywhere. Keep the key in your shell, not in the repo. `bin/freemon` says so at start-up when it's on.
+
+There's no screen for it yet. What exists is the pipeline (prepare the file, one model call with a strict output format, then rule-based checks per field) and a command that measures it on your own receipts:
+
+```bash
+export FREEMON_ANTHROPIC_API_KEY=sk-ant-...
+bin/rails receipts:eval                           # every file in eval/receipts against ground_truth.csv
+bin/rails receipts:eval MODEL=claude-haiku-5-5    # the same with another model
+bin/rails receipts:compare A=eval/runs/<one>.json B=eval/runs/<other>.json
+```
+
+[`eval/receipts/README.md`](eval/receipts/README.md) explains the folder and the hand-written `ground_truth.csv`. The report gives accuracy per field, every miss, time and tokens, and the number that matters most: of the fields the model got wrong, how many the checks flagged. The receipts and the saved runs are ignored by git.
+
+`RECEIPT_EXTRACTION_MODEL` (default `claude-opus-5-5`) and `RECEIPT_EXTRACTION_EFFORT` (default `medium`) choose the model outside the eval.
 
 ## Importing revenues and expenses from CSV
 
