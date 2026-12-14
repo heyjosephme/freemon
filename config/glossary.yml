@@ -74,6 +74,9 @@ withholding:
 withholding_tax:
   ja: 源泉徴収税額
   en: Tax withheld
+estimated_tax_prepayment:
+  ja: 予定納税
+  en: Estimated tax prepayment
 loss_offset:
   ja: 損益通算
   en: Loss offset
@@ -89,6 +92,10 @@ basic_deduction:
 social_insurance_premiums:
   ja: 社会保険料
   en: Social insurance premiums
+# The box on the 源泉徴収票 that the premiums are read from.
+social_insurance_premiums_amount:
+  ja: 社会保険料等の金額
+  en: Social insurance premiums, etc.
 social_insurance_deduction:
   ja: 社会保険料控除
   en: Social insurance deduction
@@ -122,6 +129,13 @@ reconstruction_tax:
 resident_tax:
   ja: 住民税
   en: Resident tax
+# The two parts of 住民税 (and of 国民健康保険), as a notice lists them.
+income_based_levy:
+  ja: 所得割
+  en: Income-based levy
+per_capita_levy:
+  ja: 均等割
+  en: Per-capita levy
 individual_dc_pension:
   ja: 個人型確定拠出年金
   en: Individual defined-contribution pension

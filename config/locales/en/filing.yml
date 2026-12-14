@@ -1,0 +1,102 @@
+# 申告: 給与所得, 所得控除 and the three tax pages (税額計算, 納税準備,
+# 節税シミュレーション). Most labels on these pages are official terms and come
+# from config/glossary.yml; what is here is the rest.
+en:
+  views:
+    salary_incomes:
+      new:
+        title: Enter salary details
+      edit:
+        title: Edit salary details
+      form:
+        heading: From your withholding slip (源泉徴収票)
+        intro: Enter the amounts shown on the withholding slip (源泉徴収票) from your employer.
+        gross_salary_hint: The “Gross salary (支払金額)” box on the withholding slip (源泉徴収票)
+        tax_withheld_hint: The “Tax withheld (源泉徴収税額)” box on the withholding slip (源泉徴収票)
+        social_insurance_hint: The “Social insurance premiums, etc. (社会保険料等の金額)” box on the withholding slip (源泉徴収票)
+    deductions:
+      index:
+        add: ＋ Add a deduction
+        automatic: Deductions applied automatically
+        social_insurance_from_salary: Social insurance deduction (社会保険料控除), from salary
+        additional: Additional deductions
+        type: Type
+        confirm_delete: "Delete “%{deduction}”, %{amount}?"
+        additional_total: Total additional deductions
+        empty: No additional income deductions (所得控除) have been recorded yet.
+        empty_action: Add a deduction
+      new:
+        title: Add a deduction
+      edit:
+        title: Edit deduction
+      form:
+        deduction_type: Type of deduction
+    fiscal_years:
+      tax_summary:
+        title: Tax calculation results
+        result_heading: "Income tax (所得税): final result"
+        to_pay: "To pay: %{amount}"
+        refund: "Refund: %{amount}"
+        income_tax_heading: Income tax (所得税) calculation
+        expenses: Expenses
+        consumption_tax_expense: Consumption tax (消費税), as taxes and dues (租税公課)
+        loss_offset_note: Business loss set against salary income (給与所得)
+        social_insurance_from_salary: Social insurance deduction (社会保険料控除), from salary
+        other_deductions: Other deductions
+        total_deductions: Total income deductions (所得控除)
+        income_tax_amount: Income tax (所得税)
+        reconstruction_tax: Special reconstruction income tax (復興特別所得税), 2.1%
+        total_tax: Total tax
+        withheld_from_salary: Tax withheld (源泉徴収税額), from salary
+        withheld_by_clients: Tax withheld (源泉徴収税額), by clients
+        amount_to_pay: Amount to pay
+        refund_amount: Refund
+        consumption_tax_heading: Consumption tax (消費税) comparison
+        output_tax: Consumption tax (消費税) included in sales
+        # The amount is shown between the two parts.
+        non_eligible:
+          before: "* The consumption tax (消費税) on expenses with no qualified invoice (インボイス), or not marked either way, comes to "
+          after: " and can't be credited under the standard method (本則課税)."
+        recommended: Recommended
+        method_refund: Refund of %{amount}
+      tax_reserve:
+        title: Tax reserve
+        cashflow: Cash flow
+        tax_summary: Tax calculation
+        heading: Recommended tax reserve
+        # One line under the total: share_before, the share of sales (23.4%),
+        # monthly_before, the amount a month.
+        share_before: "About "
+        monthly_before: " of sales / to set aside each month: about "
+        breakdown: Breakdown
+        timing: "When to pay: %{timing}"
+        # By ConsumptionTaxCalculator's recommended method.
+        consumption_method:
+          standard: "* Consumption tax (消費税) is calculated by the standard method (本則課税), the one that costs you least."
+          simplified: "* Consumption tax (消費税) is calculated by the simplified method (簡易課税), the one that costs you least."
+          special: "* Consumption tax (消費税) is calculated by the 20% special measure (2割特例), the one that costs you least."
+        assumptions: Assumptions
+        resident_tax_note: Resident tax (住民税) is estimated as an income-based levy (所得割) of 10% plus a per-capita levy (均等割) of ¥5,000, with a basic deduction (基礎控除) of ¥430,000. It varies by municipality.
+        health_insurance_note: National Health Insurance (国民健康保険) is estimated at the standard rates of Tokyo's 23 wards. The long-term care portion (ages 40 to 64) is not included.
+        prepayment_note: Estimated tax prepayments (予定納税) based on the previous year, that is, interim payments of income tax (所得税) and consumption tax (消費税), are not included.
+        income_tax_note: Income tax (所得税) is the amount you can expect to pay after subtracting tax withheld (源泉徴収税額).
+      tax_saving:
+        title: Tax-saving simulator
+        tax_reserve: Tax reserve
+        tax_summary: Tax calculation
+        no_taxable_income: Your taxable income (課税所得) is currently ¥0. Once you have income, the tax each scheme would save is shown here.
+        marginal_rate: Your marginal tax rate
+        marginal_rate_note: "Each ¥1 you take off your taxable income (課税所得) saves about %{rate}% of it in income tax (所得税) and resident tax (住民税) combined (income tax %{income_rate}% + reconstruction tax + resident tax 10%)."
+        monthly: "%{amount} a month"
+        annual: "%{amount} a year"
+        maximum: Maximum
+        effective_rate: Effectively %{rate}% back
+  flash:
+    salary_incomes:
+      created: Salary details saved.
+      updated: Salary details updated.
+      deleted: Salary details deleted.
+    deductions:
+      created: Deduction saved.
+      updated: Deduction updated.
+      deleted: Deduction deleted.

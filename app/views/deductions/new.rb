@@ -7,7 +7,7 @@ class Views::Deductions::New < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "控除の追加", back_path: fiscal_year_deductions_path(@fiscal_year))
+    render PageHeader.new(title: t(".title"), back_path: fiscal_year_deductions_path(@fiscal_year))
     render Views::Deductions::Form.new(fiscal_year: @fiscal_year, deduction: @deduction)
   end
 end

@@ -20,7 +20,7 @@ class SalaryIncomesController < ApplicationController
   def create
     @salary_income = @fiscal_year.build_salary_income(salary_income_params)
     if @salary_income.save
-      redirect_to fiscal_year_path(@fiscal_year), notice: "給与情報を登録しました。"
+      redirect_to fiscal_year_path(@fiscal_year), notice: t("flash.salary_incomes.created")
     else
       render Views::SalaryIncomes::New.new(fiscal_year: @fiscal_year, salary_income: @salary_income), status: :unprocessable_entity
     end
@@ -32,7 +32,7 @@ class SalaryIncomesController < ApplicationController
 
   def update
     if @salary_income.update(salary_income_params)
-      redirect_to fiscal_year_path(@fiscal_year), notice: "給与情報を更新しました。"
+      redirect_to fiscal_year_path(@fiscal_year), notice: t("flash.salary_incomes.updated")
     else
       render Views::SalaryIncomes::Edit.new(fiscal_year: @fiscal_year, salary_income: @salary_income), status: :unprocessable_entity
     end
@@ -40,7 +40,7 @@ class SalaryIncomesController < ApplicationController
 
   def destroy
     @salary_income.destroy
-    redirect_to fiscal_year_path(@fiscal_year), notice: "給与情報を削除しました。"
+    redirect_to fiscal_year_path(@fiscal_year), notice: t("flash.salary_incomes.deleted")
   end
 
   private

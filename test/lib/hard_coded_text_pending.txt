@@ -1,11 +1,9 @@
 app/controllers/accounts_controller.rb
 app/controllers/business_profiles_controller.rb
 app/controllers/clients_controller.rb
-app/controllers/deductions_controller.rb
 app/controllers/documents_controller.rb
 app/controllers/fiscal_years_controller.rb
 app/controllers/journal_entries_controller.rb
-app/controllers/salary_incomes_controller.rb
 app/javascript/controllers/document_form_controller.js
 app/javascript/controllers/journal_entry_form_controller.js
 app/views/accounts/edit.rb
@@ -18,10 +16,6 @@ app/views/clients/edit.rb
 app/views/clients/form.rb
 app/views/clients/index.rb
 app/views/clients/new.rb
-app/views/deductions/edit.rb
-app/views/deductions/form.rb
-app/views/deductions/index.rb
-app/views/deductions/new.rb
 app/views/documents/edit.rb
 app/views/documents/form.rb
 app/views/documents/index.rb
@@ -39,14 +33,7 @@ app/views/fiscal_years/index.rb
 app/views/fiscal_years/journal.rb
 app/views/fiscal_years/new.rb
 app/views/fiscal_years/show.rb
-app/views/fiscal_years/tax_reserve.rb
-app/views/fiscal_years/tax_saving.rb
-app/views/fiscal_years/tax_summary.rb
 app/views/journal_entries/edit.rb
 app/views/journal_entries/form.rb
 app/views/journal_entries/index.rb
 app/views/journal_entries/new.rb
-app/views/salary_incomes/edit.rb
-app/views/salary_incomes/form.rb
-app/views/salary_incomes/new.rb
-app/views/salary_incomes/show.rb

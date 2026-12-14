@@ -17,7 +17,7 @@ class DeductionsController < ApplicationController
   def create
     @deduction = @fiscal_year.deductions.build(deduction_params)
     if @deduction.save
-      redirect_to fiscal_year_deductions_path(@fiscal_year), notice: "控除を登録しました。"
+      redirect_to fiscal_year_deductions_path(@fiscal_year), notice: t("flash.deductions.created")
     else
       render Views::Deductions::New.new(fiscal_year: @fiscal_year, deduction: @deduction), status: :unprocessable_entity
     end
@@ -29,7 +29,7 @@ class DeductionsController < ApplicationController
 
   def update
     if @deduction.update(deduction_params)
-      redirect_to fiscal_year_deductions_path(@fiscal_year), notice: "控除を更新しました。"
+      redirect_to fiscal_year_deductions_path(@fiscal_year), notice: t("flash.deductions.updated")
     else
       render Views::Deductions::Edit.new(fiscal_year: @fiscal_year, deduction: @deduction), status: :unprocessable_entity
     end
@@ -37,7 +37,7 @@ class DeductionsController < ApplicationController
 
   def destroy
     @deduction.destroy
-    redirect_to fiscal_year_deductions_path(@fiscal_year), notice: "控除を削除しました。"
+    redirect_to fiscal_year_deductions_path(@fiscal_year), notice: t("flash.deductions.deleted")
   end
 
   private

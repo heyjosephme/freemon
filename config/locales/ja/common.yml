@@ -18,6 +18,7 @@ ja:
     client: 取引先
     # A year by itself.
     year: "%{year}年"
+    year_title: "%{year}年 %{title}"
   date:
     formats:
       month_day: "%m/%d"

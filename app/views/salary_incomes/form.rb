@@ -11,18 +11,18 @@ class Views::SalaryIncomes::Form < Views::Base
     method = @salary_income.persisted? ? :patch : :post
 
     form_with(model: @salary_income, url: url, method: method, class: "max-w-2xl space-y-6") do |f|
-      render Card.new(title: "源泉徴収票の情報") do
-        p(class: "text-sm text-muted mb-4") { "勤務先の源泉徴収票に記載されている金額を入力してください。" }
+      render Card.new(title: t(".heading")) do
+        p(class: "text-sm text-muted mb-4") { t(".intro") }
 
-        field(:gross_salary, f, "支払金額 (Gross Salary)", hint: "源泉徴収票の「支払金額」欄")
-        field(:tax_withheld, f, "源泉徴収税額 (Tax Withheld)", hint: "源泉徴収票の「源泉徴収税額」欄")
-        field(:social_insurance, f, "社会保険料 (Social Insurance)", hint: "源泉徴収票の「社会保険料等の金額」欄")
+        field(:gross_salary, f, term(:gross_salary), hint: t(".gross_salary_hint"))
+        field(:tax_withheld, f, term(:withholding_tax), hint: t(".tax_withheld_hint"))
+        field(:social_insurance, f, term(:social_insurance_premiums), hint: t(".social_insurance_hint"))
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@salary_income.persisted? ? "更新" : "登録",
+          f.submit(@salary_income.persisted? ? t("common.update") : t("common.register"),
             class: Button.classes)
           a(href: fiscal_year_path(@fiscal_year),
-            class: Button.classes(variant: :secondary)) { "キャンセル" }
+            class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end

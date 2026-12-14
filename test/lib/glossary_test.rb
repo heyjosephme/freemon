@@ -16,7 +16,9 @@ class GlossaryTest < ActionDispatch::IntegrationTest
   EXAMPLE = /example\z/
 
   # "locale key" => why its Japanese names a term that its translations don't spell out.
-  UNGLOSSED = {}.freeze
+  UNGLOSSED = {
+    "views.fiscal_years.tax_reserve.timing" => "納付時期 (when a tax is paid) only contains 納付時, the 消費税 timing"
+  }.freeze
 
   # --- the file
 

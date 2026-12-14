@@ -18,6 +18,7 @@ en:
     client: Client
     # A year by itself.
     year: "%{year}"
+    year_title: "%{year} %{title}"
   date:
     formats:
       month_day: "%b %-d"

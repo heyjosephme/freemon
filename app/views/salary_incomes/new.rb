@@ -7,7 +7,7 @@ class Views::SalaryIncomes::New < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "給与情報の入力", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t(".title"), back_path: fiscal_year_path(@fiscal_year))
     render Views::SalaryIncomes::Form.new(fiscal_year: @fiscal_year, salary_income: @salary_income)
   end
 end

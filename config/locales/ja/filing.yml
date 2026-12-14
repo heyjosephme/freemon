@@ -1,0 +1,102 @@
+# 申告: 給与所得, 所得控除 and the three tax pages (税額計算, 納税準備,
+# 節税シミュレーション). Most labels on these pages are official terms and come
+# from config/glossary.yml; what is here is the rest.
+ja:
+  views:
+    salary_incomes:
+      new:
+        title: 給与情報の入力
+      edit:
+        title: 給与情報の編集
+      form:
+        heading: 源泉徴収票の情報
+        intro: 勤務先の源泉徴収票に記載されている金額を入力してください。
+        gross_salary_hint: 源泉徴収票の「支払金額」欄
+        tax_withheld_hint: 源泉徴収票の「源泉徴収税額」欄
+        social_insurance_hint: 源泉徴収票の「社会保険料等の金額」欄
+    deductions:
+      index:
+        add: ＋ 控除を追加
+        automatic: 自動適用される控除
+        social_insurance_from_salary: 社会保険料控除
+        additional: 追加の控除
+        type: 種別
+        confirm_delete: "「%{deduction}」%{amount} を削除しますか？"
+        additional_total: 追加控除合計
+        empty: 追加の所得控除はまだ登録されていません。
+        empty_action: 控除を追加
+      new:
+        title: 控除の追加
+      edit:
+        title: 控除の編集
+      form:
+        deduction_type: 控除の種類
+    fiscal_years:
+      tax_summary:
+        title: 税額計算結果
+        result_heading: 所得税 最終結果
+        to_pay: "納付: %{amount}"
+        refund: "還付: %{amount}"
+        income_tax_heading: 所得税の計算
+        expenses: 経費
+        consumption_tax_expense: 消費税・租税公課
+        loss_offset_note: 事業の赤字を給与所得と相殺
+        social_insurance_from_salary: 社会保険料控除
+        other_deductions: その他控除
+        total_deductions: 所得控除合計
+        income_tax_amount: 所得税額
+        reconstruction_tax: 復興特別所得税 (2.1%)
+        total_tax: 税額合計
+        withheld_from_salary: 源泉徴収税額 給与
+        withheld_by_clients: 源泉徴収税額 売上
+        amount_to_pay: 納付額
+        refund_amount: 還付額
+        consumption_tax_heading: 消費税の比較
+        output_tax: 売上に含まれる消費税
+        # The amount is shown between the two parts.
+        non_eligible:
+          before: "※ インボイスなし・未設定の経費の消費税 "
+          after: " は本則課税では控除できません。"
+        recommended: おすすめ
+        method_refund: 還付 %{amount}
+      tax_reserve:
+        title: 納税準備
+        cashflow: キャッシュフロー
+        tax_summary: 税額計算
+        heading: 納税準備の目安
+        # One line under the total: share_before, the share of sales (23.4%),
+        # monthly_before, the amount a month.
+        share_before: "売上の約 "
+        monthly_before: " ／ 毎月の積立目安 約 "
+        breakdown: 内訳
+        timing: "納付時期: %{timing}"
+        # By ConsumptionTaxCalculator's recommended method.
+        consumption_method:
+          standard: ※ 消費税は本則課税（最も有利な方式）で計算しています。
+          simplified: ※ 消費税は簡易課税（最も有利な方式）で計算しています。
+          special: ※ 消費税は2割特例（最も有利な方式）で計算しています。
+        assumptions: 前提・注意
+        resident_tax_note: 住民税は所得割10% + 均等割¥5,000、基礎控除¥430,000での概算です（自治体により異なります）。
+        health_insurance_note: 国民健康保険は東京23区の標準的な料率による概算です。介護分（40〜64歳）は含みません。
+        prepayment_note: 前年実績に基づく予定納税（所得税・消費税の中間納付）は含みません。
+        income_tax_note: 所得税は源泉徴収税額を差し引いた納付見込額です。
+      tax_saving:
+        title: 節税シミュレーション
+        tax_reserve: 納税準備
+        tax_summary: 税額計算
+        no_taxable_income: 現在の課税所得は¥0です。所得が発生すると、各制度による節税効果がここに表示されます。
+        marginal_rate: あなたの限界税率
+        marginal_rate_note: "課税所得を1円減らすごとに、所得税＋住民税が約%{rate}%軽減されます（所得税%{income_rate}% + 復興税 + 住民税10%）。"
+        monthly: 月 %{amount}
+        annual: 年 %{amount}
+        maximum: 上限
+        effective_rate: 実質 %{rate}% 還元
+  flash:
+    salary_incomes:
+      created: 給与情報を登録しました。
+      updated: 給与情報を更新しました。
+      deleted: 給与情報を削除しました。
+    deductions:
+      created: 控除を登録しました。
+      updated: 控除を更新しました。
+      deleted: 控除を削除しました。

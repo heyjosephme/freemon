@@ -1,21 +1,15 @@
 # frozen_string_literal: true
 
 class Views::FiscalYears::TaxReserve < Views::Base
-  METHOD_LABELS = {
-    standard: "本則課税",
-    simplified: "簡易課税",
-    special: "2割特例"
-  }.freeze
-
   def initialize(fiscal_year:, reserve:)
     @fiscal_year = fiscal_year
     @reserve = reserve
   end
 
   def view_template
-    render PageHeader.new(title: "#{@fiscal_year.year}年 納税準備 (Tax Reserve)", back_path: fiscal_year_path(@fiscal_year)) do
-      render Button.new(href: cashflow_fiscal_year_path(@fiscal_year), variant: :secondary, size: :sm) { "キャッシュフロー" }
-      render Button.new(href: tax_summary_fiscal_year_path(@fiscal_year), size: :sm) { "税額計算" }
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: t(".title")), back_path: fiscal_year_path(@fiscal_year)) do
+      render Button.new(href: cashflow_fiscal_year_path(@fiscal_year), variant: :secondary, size: :sm) { t(".cashflow") }
+      render Button.new(href: tax_summary_fiscal_year_path(@fiscal_year), size: :sm) { t(".tax_summary") }
     end
     render Disclaimer.new
 
@@ -29,13 +23,13 @@ class Views::FiscalYears::TaxReserve < Views::Base
   def hero
     render Card.new do
       div(class: "text-center py-2") do
-        h2(class: "text-sm font-semibold text-muted mb-2") { "納税準備の目安 (Recommended Reserve)" }
+        h2(class: "text-sm font-semibold text-muted mb-2") { t(".heading") }
         p(class: "font-display font-semibold tabular-nums text-4xl text-primary") { yen(@reserve[:total]) }
         if @reserve[:revenue].positive?
           p(class: "text-sm text-muted mt-3") do
-            plain "売上の約 "
+            plain t(".share_before")
             span(class: "font-semibold text-ink") { "#{@reserve[:reserve_rate]}%" }
-            plain " ／ 毎月の積立目安 約 "
+            plain t(".monthly_before")
             span(class: "font-semibold text-ink") { yen(@reserve[:monthly]) }
           end
         end
@@ -44,35 +38,35 @@ class Views::FiscalYears::TaxReserve < Views::Base
   end
 
   def breakdown
-    render Card.new(title: "内訳 (Breakdown)") do
+    render Card.new(title: t(".breakdown")) do
       @reserve[:components].each do |component|
         div(class: "flex justify-between items-center py-3 border-b border-line") do
           div do
             p(class: "text-sm text-ink") { component.label }
-            p(class: "text-xs text-subtle mt-0.5") { "納付時期: #{component.timing}" }
+            p(class: "text-xs text-subtle mt-0.5") { t(".timing", timing: component.timing) }
           end
           render MoneyDisplay.new(amount: component.amount)
         end
       end
 
       div(class: "flex justify-between items-center pt-3 mt-2 border-t-2 border-ink") do
-        span(class: "text-base font-bold text-ink") { "合計 (Total)" }
+        span(class: "text-base font-bold text-ink") { t("common.total") }
         render MoneyDisplay.new(amount: @reserve[:total], size: :lg)
       end
 
       p(class: "text-xs text-muted mt-3") do
-        plain "※ 消費税は#{METHOD_LABELS[@reserve[:recommended_consumption_method]]}（最も有利な方式）で計算しています。"
+        plain t(".consumption_method.#{@reserve[:recommended_consumption_method]}")
       end
     end
   end
 
   def notes
-    render Card.new(title: "前提・注意 (Assumptions)") do
+    render Card.new(title: t(".assumptions")) do
       ul(class: "list-disc list-inside text-sm text-muted space-y-1") do
-        li { "住民税は所得割10% + 均等割¥5,000、基礎控除¥430,000での概算です（自治体により異なります）。" }
-        li { "国民健康保険は東京23区の標準的な料率による概算です。介護分（40〜64歳）は含みません。" }
-        li { "前年実績に基づく予定納税（所得税・消費税の中間納付）は含みません。" }
-        li { "所得税は源泉徴収税額を差し引いた納付見込額です。" }
+        li { t(".resident_tax_note") }
+        li { t(".health_insurance_note") }
+        li { t(".prepayment_note") }
+        li { t(".income_tax_note") }
       end
     end
   end

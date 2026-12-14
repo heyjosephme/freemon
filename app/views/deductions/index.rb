@@ -7,17 +7,17 @@ class Views::Deductions::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "所得控除 (Deductions)", back_path: fiscal_year_path(@fiscal_year)) do
-      render Button.new(href: new_fiscal_year_deduction_path(@fiscal_year), size: :sm) { "＋ 控除を追加" }
+    render PageHeader.new(title: term(:income_deductions), back_path: fiscal_year_path(@fiscal_year)) do
+      render Button.new(href: new_fiscal_year_deduction_path(@fiscal_year), size: :sm) { t(".add") }
     end
 
-    render Card.new(title: "自動適用される控除") do
-      render SummaryRow.new(label: "基礎控除 (Basic Deduction)") do
+    render Card.new(title: t(".automatic")) do
+      render SummaryRow.new(label: term(:basic_deduction)) do
         render MoneyDisplay.new(amount: 480_000)
       end
       si = @fiscal_year.salary_income
       if si
-        render SummaryRow.new(label: "社会保険料控除 (Social Insurance from salary)") do
+        render SummaryRow.new(label: t(".social_insurance_from_salary")) do
           render MoneyDisplay.new(amount: si.social_insurance)
         end
       end
@@ -25,12 +25,12 @@ class Views::Deductions::Index < Views::Base
 
     if @deductions.any?
       div(class: "mt-6") do
-        render Card.new(title: "追加の控除") do
+        render Card.new(title: t(".additional")) do
           table(class: "min-w-full divide-y divide-line") do
             thead do
               tr do
-                th(class: th_classes) { "種別" }
-                th(class: "#{th_classes} text-right") { "金額" }
+                th(class: th_classes) { t(".type") }
+                th(class: "#{th_classes} text-right") { t("common.amount") }
                 th(class: th_classes) { "" }
               end
             end
@@ -41,11 +41,11 @@ class Views::Deductions::Index < Views::Base
                   td(class: "#{td_classes} text-right") { yen(deduction.amount) }
                   td(class: "#{td_classes} text-right") do
                     div(class: "flex gap-3 justify-end") do
-                      a(href: edit_fiscal_year_deduction_path(@fiscal_year, deduction), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
-                      button_to "削除", fiscal_year_deduction_path(@fiscal_year, deduction),
+                      a(href: edit_fiscal_year_deduction_path(@fiscal_year, deduction), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
+                      button_to t("common.delete"), fiscal_year_deduction_path(@fiscal_year, deduction),
                         method: :delete,
                         class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-                        data: { turbo_confirm: "「#{deduction.deduction_type_label}」#{yen(deduction.amount)} を削除しますか？" }
+                        data: { turbo_confirm: t(".confirm_delete", deduction: deduction.deduction_type_label, amount: yen(deduction.amount)) }
                     end
                   end
                 end
@@ -53,7 +53,7 @@ class Views::Deductions::Index < Views::Base
             end
             tfoot do
               tr(class: "bg-sunken") do
-                td(class: "#{td_classes} font-medium") { "追加控除合計" }
+                td(class: "#{td_classes} font-medium") { t(".additional_total") }
                 td(class: "#{td_classes} text-right font-bold") { yen(@deductions.sum(:amount)) }
                 td { "" }
               end
@@ -64,8 +64,8 @@ class Views::Deductions::Index < Views::Base
     else
       div(class: "mt-6") do
         render EmptyState.new(
-          message: "追加の所得控除はまだ登録されていません。",
-          action_text: "控除を追加",
+          message: t(".empty"),
+          action_text: t(".empty_action"),
           action_path: new_fiscal_year_deduction_path(@fiscal_year)
         )
       end
