@@ -71,8 +71,52 @@ Views and components are Ruby classes using Phlex, not ERB templates. ERB is onl
 - Controllers render views explicitly, passing everything as keyword args: `render Views::FiscalYears::Show.new(fiscal_year: @fiscal_year, reserve: ...)`.
 - `Components` extends `Phlex::Kit`, so `Button(...)` works inside Phlex classes, but the codebase convention is `render Button.new(...)` (bare constant, no `Components::` prefix).
 - Autoloading: `Views` module loads from `app/views/`, `Components` from `app/components/` (configured in `config/initializers/phlex.rb`).
-- Format yen with the `MoneyDisplay` component (or `ActiveSupport::NumberHelper`). Don't add `helpers.` calls: phlex-rails 2.4 deprecates `helpers` and its next minor release removes it (the Gemfile's `~> 2.4` allows that release). The existing `helpers.number_to_currency` calls in index views predate this.
+- Format yen with the `MoneyDisplay` component or `yen(amount)` (`Components::Base`, from `Freemon::Yen.format`): `¥1,234`, `-¥1,234`, the same in every language. Not `number_to_currency`, which follows the locale. Don't add `helpers.` calls: phlex-rails 2.4 deprecates `helpers` and its next minor release removes it (the Gemfile's `~> 2.4` allows that release).
 - Charts are server-rendered with no JS library: `Components::Charts::MonthlyCashflow` is a `Phlex::SVG` (not a `Components::Base`; the dashboard draws a short one with `height:`, `cumulative: false` and `current_month:`), `Components::Charts::ProportionBars` is plain HTML bars.
+
+### Languages (i18n)
+
+The interface speaks one language at a time: Japanese (`ja`, the default) and English (`en`), from `config.i18n.available_locales`. Everything that isn't the interface stays Japanese whatever its author reads: 請求書・領収書 PDFs, journal descriptions, account names, document numbers, sample data, CSV formats.
+
+**Which language a request gets** (`Localization` concern, first thing in `ApplicationController`; `Freemon::Locale` lists the languages and reads Accept-Language):
+
+| Who | Language |
+|---|---|
+| signed in (hosted, personal) | `users.locale` |
+| signed out, and every visitor of the demo | the `locale` cookie, else Accept-Language, else Japanese |
+| the personal instance before its owner is signed in | the owner's `users.locale`, never the browser's |
+| password-reset mail | the recipient's `users.locale` (`PasswordsMailer` sets it itself) |
+| PDFs (`DocumentPdf`), rake tasks, jobs | Japanese |
+
+- Sign-up stores the language its page was showing. The switcher (`Components::LanguageSwitcher`, in the sidebar and under the sign-in cards) posts to `LocalesController` (`PATCH /locale`), which writes the user when there is one (never the demo's shared user) and the cookie always.
+- `<html lang>` follows. The stylesheet picks fonts with `:lang()`: Japanese and Chinese share code points but not glyph shapes, so each language names its own fonts first.
+- `Freemon::JapaneseMarkup` (an `after_action`) wraps the Japanese inside an English page in `<span lang="ja">`: glossary originals and any run of text with kana. Views don't do this themselves.
+- `Views::Base#low_level_cache` puts the locale in every fragment cache key.
+
+**Where text lives.** No user-facing string is written in a view, component, controller, model, template or Stimulus controller. It is in `config/locales/<locale>/<area>.yml` (`common`, `layout`, `auth`, `books`, `models`, `receipts`, and one per area of the app), and the same key exists in every language with the same `%{variables}`.
+
+- **Views and components** (`Components::Translating`): `t(".title")` in `Views::Expenses::Index` is `views.expenses.index.title`; in `Components::Sidebar` it is `components.sidebar.title`. Shared words are `t("common.cancel")`. `l(date, format: :year_month)` for dates (`month_day`, `year_month`, `month`, `month_name`, `full` are defined per language); `t("common.year", year: 2026)` for a year. Amounts are always `yen(amount)`: `¥1,234`, the same in every language.
+- **Controllers**: `t("flash.<controller>.<event>")`, written out in full.
+- **Models**: an enum's labels are `enums.<model>.<attribute>.<value>`, read with `Model.enum_label(:attribute, value)` / `enum_choices(:attribute)` (or `record.kind_label`). Validations use Rails' keys: `errors.add(:amount, :too_small)` with the sentence under `activerecord.errors.models.<model>.attributes.<attribute>.<type>`. A message is shown alone under its field, so it is a whole sentence that doesn't need the field's name. Never keep text in a constant: it would be read once, at load, in one language.
+- **Templates** (layout, mailer): `t(".intro")` in `passwords_mailer/reset.html.erb` is `passwords_mailer.reset.intro`.
+- **JavaScript** has no text. A Stimulus controller is handed what it shows through `data-<controller>-<name>-value` attributes rendered by the view.
+- A sentence with a component in the middle is split in the locale file (`.before` / `.after`) or written so the component comes last; don't build sentences from fragments that only work in Japanese word order.
+- **What a document prints** is Japanese and kept apart from what the interface calls it: `Document#printed_kind` vs `#kind_label`, `Client#printed_honorific`, `BusinessProfile#printed_bank_account_type`.
+
+**Official terms and the glossary.** A user matches what they read here against tax office forms, so outside Japanese an official term is its translation followed by the original: "Blue return (青色申告)". Japanese shows the original alone. `config/glossary.yml` is the one place a term is translated (tax and filing terms, the standard accounts and account types, report titles; not ordinary interface words).
+
+- A label that *is* a term: `term(:blue_return)` (`Freemon::Glossary.term` outside views).
+- A sentence that *mentions* a term is written out in the locale file, in the glossary's wording: `"… is only available with a blue return (青色申告)"`. Lower case and plurals are fine.
+- A standard account (still at its default code and name) shows through the glossary by its stored Japanese name (`Account#label`, `#display_name`); an account the user named shows as written. An expense category is followed by the account it posts to: "Rent & office (地代家賃)" (`Expense.category_label`).
+- Add a term to the glossary when a new official term appears; mark it `everyday: true` only if the word turns up inside ordinary words (資産).
+- Stored reasons that aren't shown anywhere yet are still Japanese: `ReceiptExtraction::Checker`'s check reasons and the model's `suggestion.reason` (the prompt asks for Japanese). When the review screen shows them, the checker needs reason codes and the prompt should ask for the reason in the user's language; the `description` stays Japanese, because it becomes bookkeeping data.
+
+**The tests that hold this** (all read the source or the locale files, so they fail the day a rule is broken):
+- `LocaleFilesTest`: the same files, keys, plural forms and variables in every language; every key the code asks for exists; every key is asked for.
+- `HardCodedTextTest`: no user-facing string in `app/` or `lib/freemon`. What is Japanese on purpose is listed there with its reason.
+- `GlossaryTest`: outside Japanese, Japanese text in a locale file is only ever a term's original after the glossary's translation of it; and where the Japanese names a term, the translation names it too. Keys ending in `example` (examples of what a user types) are exempt.
+- `LocalePagesTest`: every page of the route table renders in every language. `LocaleTest`: which language each mode answers in.
+- Translations missing raise in development and test (`config.i18n.raise_on_missing_translations`); production falls back to Japanese.
 
 ### Asset Pipeline
 
@@ -83,7 +127,7 @@ Views and components are Ruby classes using Phlex, not ERB templates. ERB is onl
   - text `text-ink`, `text-muted`, `text-subtle`;
   - brand `primary` (petrol teal), with `-hover`, `-soft`, `-line` and `text-on-primary`;
   - status `positive`, `negative`, `warning`, `info`, each with `-soft` (background) and `-line` (border). Income and refunds are positive, expenses and tax to pay negative, and expense flags (要領収書, 非インボイス, 資産？) warning.
-  - `font-display` (Mincho) is for page titles and headline figures; everything else is `font-sans` (Hiragino). Both are system fonts, so the app makes no outside requests. Amounts get `tabular-nums`.
+  - `font-display` (Mincho) is for page titles and headline figures; everything else is `font-sans` (Gothic). The stacks are per language (`--sans` / `--display`, chosen by `:lang()`: Hiragino for Japanese, the system's Latin font first for English) and all system fonts, so the app makes no outside requests. Amounts get `tabular-nums`.
   - Cards have a border and no shadow. The SVG chart colours with `fill-*` / `stroke-*` role classes, because `var()` doesn't work in SVG presentation attributes.
   - `Components::Base` holds the class strings for hand-built controls (`INPUT`, `LABEL`, `LINK`, `CHECKBOX`), and `Button.classes(variant:, size:)` styles `f.submit` and `button_to`.
 - **JavaScript** via import maps only (`importmap-rails`). Controllers in `app/javascript/controllers/`. No webpack/esbuild/bundler.
@@ -240,4 +284,5 @@ Kamal 2 with Docker, deploying the public demo above (`DEMO_MODE: true` in `conf
 
 - Linting: `rubocop-rails-omakase` (no custom overrides)
 - Use `# frozen_string_literal: true` in new Ruby files (matches existing convention in app and test code)
-- UI copy is Japanese with an English gloss in parentheses (`"経費 (Expenses)"`); flash notices are Japanese only.
+- UI copy is never written in code: it goes in `config/locales/<locale>/<area>.yml`, in every language at once (see Languages above). Japanese is written without an English gloss (`経費`, not `経費 (Expenses)`); English and other languages give an official term as its translation followed by the Japanese original, in the wording of `config/glossary.yml`, and translate ordinary words plainly.
+- Tests run in Japanese and assert on the Japanese text.
