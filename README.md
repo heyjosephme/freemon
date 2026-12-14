@@ -1,6 +1,6 @@
 # Freemon
 
-A personal tax and bookkeeping app for a Japanese freelancer (個人事業主), built around the yearly 確定申告: income and consumption tax calculations, double-entry bookkeeping (複式簿記), cashflow, and tax planning.
+A tax and bookkeeping app for Japanese freelancers (個人事業主), built around the yearly 確定申告: income and consumption tax calculations, double-entry bookkeeping (複式簿記), cashflow, and tax planning. It runs as a private instance on your own machine with no login, or hosted for several people who each sign in to their own books.
 
 > これは税務シミュレーションツールです。参考用としてご利用ください。正式な申告には税理士にご相談ください。
 
@@ -19,6 +19,7 @@ A personal tax and bookkeeping app for a Japanese freelancer (個人事業主), 
 - **Invoices and receipts** (請求書・領収書): enter your business details (事業者情報) and clients (取引先) once, then write a 請求書 or 領収書 with line items (quantity, an optional unit such as 時間, and unit price) at 10%, 8% (軽減) or 対象外, priced before or after tax, with optional 源泉徴収. On a wide screen the finished PDF sits beside the form and follows what you type. A client's 支払条件 (当月末, 翌月末, …) fills in the 支払期限 for you. For monthly billing, 複製 opens next month's copy of any document: the next number, dates a month later, and "11月分" in the subject and lines turned into "12月分", with the cursor on the first quantity so you type the hours and press Enter. Issuing one generates an A4 PDF on the server, keeps it as your issued copy and locks the content; with an インボイス登録番号 it carries everything a 適格請求書 needs (消費税 worked out once per rate, rounded down). An issued 請求書 becomes a sale with one click (売上として登録), with the PDF attached and its 源泉徴収税額 carried over, so 所得税 counts it as already paid, the books post it to 事業主貸 and the cashflow shows what the client actually pays; and a 領収書 can be made from it. Nothing reaches the books until you click.
 - **Analysis and planning**: monthly cashflow, how much to set aside for 所得税・消費税・住民税・国保, and what 小規模企業共済 / iDeCo / 経営セーフティ共済 contributions would save.
 - **Expense-first dashboard**: opens on this year, with 経費 front and centre (a quick-add row for everyday entries) beside 事業収入, and the once-a-year sections tucked below. Revenue that repeats is one 複製 away: it opens a filled-in row right under the entry (same client and amount, a month later), and Enter saves it. From January to March it links to last year's open 確定申告 and its deadlines.
+- **Accounts and books** (帳簿): people sign in with an email address and a password, and everything they enter belongs to a book that only they can open, uploaded files included. Most people have one book; someone who keeps a second set of records adds another and switches between them from the sidebar. Each book has its own years, chart of accounts, clients, document numbers and business details.
 - **Bulk import** of revenues and expenses from CSV ([below](#importing-revenues-and-expenses-from-csv)).
 - **Receipt extraction** (experimental, off by default, no screen yet): a photo or PDF of a 領収書 is read into a date, vendor, 登録番号, total and per-rate amounts by a vision model, and plain rules then mark each field as fine, doubtful or missing so that only those need a look. For now it's a service and an accuracy test ([below](#receipt-extraction-experimental)).
 
@@ -35,7 +36,7 @@ bin/setup   # installs gems, creates the database, starts the app
 bin/dev     # afterwards: starts Rails and the Tailwind watcher
 ```
 
-Then open http://localhost:3000. The development database (`storage/development.sqlite3`, ignored by git) is seeded with the chart of accounts (勘定科目) and a sample 2025 fiscal year. It's for working on the code and safe to reset; keep your real books in the personal instance below.
+Then open http://localhost:3000 and sign in as `dev@example.com` with the password `password-for-development`. The development database (`storage/development.sqlite3`, ignored by git) is seeded with that user and a book of sample data: last year complete and this year up to last month. It's for working on the code and safe to reset (`bin/rails db:reset`); keep your real books in the personal instance below. No email is sent in development; http://localhost:3000/rails/mailers/passwords_mailer/reset shows the password reset email, with a link that works, for the first user.
 
 ## Using it for your own books
 
@@ -47,10 +48,27 @@ bin/freemon setup                        # once: data folder, secret key, certif
 bin/freemon                              # start, then open https://freemon.localhost:4443
 ```
 
+- **No login screen:** the instance has one user, you, and the app signs you in by itself, only for requests from this Mac.
 - **Other commands** go through `bin/freemon` too, so they reach your data instead of the development database: `bin/freemon expenses:import FILE=expenses.csv`, `bin/freemon console`.
 - **Backups:** `bin/freemon backup [DIR]` snapshots the database and receipts, safely even while the app runs. `bin/freemon restore DIR` puts one back, after first backing up the current state. Keep copies off this Mac (an external disk, say), but don't put the live data folder itself in iCloud or Dropbox, where syncing can corrupt SQLite.
-- **Updates:** after a `git pull`, the next `bin/freemon` applies any migrations.
-- **Safety:** Rails refuses destructive database tasks (`db:reset`, `db:drop`, …) against this instance. There's no login, so it only listens on 127.0.0.1 and only answers to `freemon.localhost`; don't expose it to a network.
+- **Updates:** after a `git pull`, the next `bin/freemon` installs any new gems and applies any migrations. When there are migrations to run, it first snapshots your data into `backups/<time>-before-update` in the data folder, and it doesn't start if the snapshot or a migration fails (a failed migration is rolled back, so nothing is half-changed; the message says how to go back). `bin/freemon update` does the same without starting, and `FREEMON_HOME=/path/to/a/copy bin/freemon update` tries an update on a copy first.
+- **Safety:** Rails refuses destructive database tasks (`db:reset`, `db:drop`, …) against this instance. It has no login screen, so it only listens on 127.0.0.1 and only answers to `freemon.localhost`; don't expose it to a network. To let other people in, host it as below instead.
+
+## Hosting it for other people
+
+Started in production without `bin/freemon` (and without `DEMO_MODE`), Freemon is a hosted instance: everyone signs in, and each person sees only their own books.
+
+| Variable | What it does |
+|---|---|
+| `OPEN_SIGNUP=1` | Lets anyone create an account at `/sign_up`. Without it sign-up is closed and the page doesn't exist. |
+| `APP_HOST` | The public hostname, used in the links of password reset emails. |
+| `MAILER_FROM` | The From address of those emails. |
+
+- **Adding users with sign-up closed:** `bin/rails users:create EMAIL=taro@example.com` asks for a password and makes the user with their first book.
+- **TLS:** the app expects a proxy in front that terminates TLS (Kamal's does), and only sends its session cookie over HTTPS.
+- **Email isn't set up yet.** Password reset is built and sends its mail through Action Mailer, but no delivery method is configured for production: until SMTP settings are added to `config/environments/production.rb`, nobody can reset a forgotten password.
+- **Limits:** sign-in and password reset allow 10 attempts in 3 minutes per IP address, sign-up 5 an hour.
+- **Files** people upload are served only to the signed-in owner of the book they belong to. There are no shareable file links.
 
 ## Receipt extraction (experimental)
 
@@ -79,7 +97,7 @@ bin/rails revenues:import FILE=sales.csv COMMIT=1   # saves
 bin/rails expenses:import FILE=expenses.csv         # the same for expenses
 ```
 
-For your real books, run them through `bin/freemon` instead of `bin/rails`.
+For your real books, run them through `bin/freemon` instead of `bin/rails`. The rows go into the database's book when it has only one, as a personal instance does. With several books, the command lists them and asks for `BOOK=<id>`.
 
 Revenues need 日付, 取引先 and 金額; 源泉徴収 (the tax the client withheld) is optional:
 
@@ -98,7 +116,7 @@ Expenses need 日付, 内容 and 金額; カテゴリ, 按分率, インボイ�
 ```
 
 - Amounts are tax-included yen (税込); `¥`, `円`, commas and full-width digits are all accepted.
-- Dates can be written `2026-07-31`, `2026/7/31` or `2026年7月31日`. Each row is filed under the fiscal year of its date, which must already exist.
+- Dates can be written `2026-07-31`, `2026/7/31` or `2026年7月31日`. Each row is filed under the book's fiscal year of its date, which must already exist.
 - カテゴリ takes any part of a category's name (`備品`, `器具`, `家賃`, `Equipment`, …), plus `光熱費`, `地代家賃` and `交際費`. Blank カテゴリ and 按分率 cells mean その他 and 100%.
 - インボイス is `y` (あり) or `n` (なし); `○` / `×` and `yes` / `no` work too. If you don't track invoices, leave it blank, write `null`, or leave the column out. That leaves the status 未設定, which is also where new expenses in the form start. Only 本則課税 uses it, and it never credits an unset expense; under 簡易課税 and 2割特例 it doesn't matter.
 - 購入方法 is `オンライン` or `店頭`; blank means 店頭・対面. Online purchases get an e-receipt by email, so only in-person ones are flagged (要領収書) in the expense list until a receipt photo is attached.
@@ -124,11 +142,15 @@ GitHub Actions runs the same checks on every branch push. Architecture notes for
 - 住民税 and 国保 are estimates. 国保 uses 東京23区 rates from around 2024 and doesn't model 軽減.
 - The 少額減価償却資産の特例 limit is ¥400,000, following the 2026 rules; it was ¥300,000 before, and like the other rules it applies to every year.
 - 定期経費 are dated on their payment day, so a bill paid in January for December's usage counts in the new year. That's a common simplification if you stick to it every year; strictly accrual-based books would put it in December as 未払金.
+- Only 個人事業主 books exist. A book records which kind of taxpayer it is for, so that 法人 can be added, but nothing corporate is implemented.
+- A book can't be shared with an accountant or anyone else, and there's no deleting a book or an account from the app.
+- Sign-up doesn't confirm email addresses. It never says an address is already registered, but since signing up signs you straight in, a refusal with nothing else wrong still gives that away; the hourly limit is what bounds it. Signed-in browsers stay signed in until they sign out or the password is reset.
+- The book you're looking at is remembered per browser, not per tab. A form left open in one tab while another tab switches books is refused rather than saved into the wrong book (this check needs JavaScript).
 - The balance sheet carries balances from year to year, but there are no opening balances or 売掛金 collections yet. 普通預金 can therefore go negative and 売掛金 only grows; record those with manual journal entries.
 
 ## Deployment
 
-The app is set up for Kamal 2 on a single server with SQLite; the databases and uploads live in the `freemon_storage` volume. `config/deploy.yml` still has placeholder server and registry values, so it hasn't been deployed yet. The app has no login: for personal use, prefer the local instance above, and add authentication before ever deploying it.
+The app is set up for Kamal 2 on a single server with SQLite; the databases and uploads live in the `freemon_storage` volume. `config/deploy.yml` still has placeholder server and registry values, so it hasn't been deployed yet. As written it deploys the public demo (`DEMO_MODE: true`): sample data that every visitor shares, with no accounts, wiped and rebuilt every night. Remove `DEMO_MODE` to deploy a hosted instance (see [above](#hosting-it-for-other-people)); it still needs outgoing email configured.
 
 ## License
 

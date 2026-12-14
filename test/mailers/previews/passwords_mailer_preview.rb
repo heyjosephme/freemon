@@ -1,6 +1,8 @@
-# Preview all emails at http://localhost:3000/rails/mailers/passwords_mailer
+# frozen_string_literal: true
+
+# http://localhost:3000/rails/mailers/passwords_mailer/reset (development only):
+# the reset email for the first user, with a link that works.
 class PasswordsMailerPreview < ActionMailer::Preview
-  # Preview this email at http://localhost:3000/rails/mailers/passwords_mailer/reset
   def reset
     PasswordsMailer.reset(User.take)
   end

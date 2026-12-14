@@ -21,7 +21,7 @@ class ApplicationController < ActionController::Base
   private
 
   def refuse_form_from_another_book
-    return if request.get? || request.head? || Current.book.nil?
+    return if request.get? || request.head? || Current.book.nil? || Freemon::Mode.demo? # the demo has one book
     return if params[:_book].blank? || params[:_book].to_s == Current.book.id.to_s
 
     redirect_to root_path, status: :see_other,
