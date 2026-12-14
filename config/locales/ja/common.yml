@@ -6,6 +6,16 @@ ja:
     cancel: キャンセル
     create: 作成
     update: 更新
+    register: 登録
+    add: 追加
+    edit: 編集
+    delete: 削除
+    total: 合計
+    date: 日付
+    description: 内容
+    amount: 金額
+    category: カテゴリ
+    client: 取引先
     # A year by itself.
     year: "%{year}年"
   date:

@@ -22,20 +22,20 @@ class Views::Revenues::CopyRow < Views::Base
                 class: "my-1 flex flex-wrap items-center gap-2 rounded-md bg-primary-soft px-2 py-2",
                 data: { turbo_frame: "_top", controller: "inline-form", action: "keydown.esc->inline-form#cancel" }) do |f|
         input(type: "hidden", name: "return_to", value: @return_to) if @return_to
-        f.label :date, "日付", class: "sr-only"
+        f.label :date, t("common.date"), class: "sr-only"
         f.date_field :date, required: true, class: "#{INPUT} w-36"
-        f.label :client_name, "取引先", class: "sr-only"
+        f.label :client_name, t("common.client"), class: "sr-only"
         f.text_field :client_name, required: true, class: "#{INPUT} min-w-0 flex-1 basis-32"
-        f.label :amount, "金額（税込）", class: "sr-only"
+        f.label :amount, t(".amount"), class: "sr-only"
         # Focused, so checking the amount and pressing Enter is all it takes.
         f.number_field :amount, required: true, min: 1, autofocus: true, class: "#{INPUT} w-28 text-right"
         # Only for a sale the client withholds from, where it changes with the amount.
         if @revenue.withholding_tax.to_i.positive?
-          f.label :withholding_tax, "源泉徴収", class: "text-xs text-muted"
+          f.label :withholding_tax, term(:withholding), class: "text-xs text-muted"
           f.number_field :withholding_tax, min: 0, class: "#{INPUT} w-24 text-right"
         end
-        f.submit "登録", class: Button.classes(size: :sm)
-        button(type: "button", data: { action: "inline-form#cancel" }, class: "text-xs text-muted hover:text-ink cursor-pointer") { "キャンセル" }
+        f.submit t("common.register"), class: Button.classes(size: :sm)
+        button(type: "button", data: { action: "inline-form#cancel" }, class: "text-xs text-muted hover:text-ink cursor-pointer") { t("common.cancel") }
       end
     end
   end

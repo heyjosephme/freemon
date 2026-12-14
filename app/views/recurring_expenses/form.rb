@@ -8,29 +8,29 @@ class Views::RecurringExpenses::Form < Views::Base
   def view_template
     form_with(model: @recurring_expense, class: "max-w-2xl space-y-6") do |f|
       render Card.new do
-        field(f, :description, "内容 (Description)", type: :text_field, placeholder: "例: 家賃、インターネット、電気代")
-        field(f, :amount, "金額 税込 (Amount, tax included)", type: :number_field, min: 1, placeholder: "¥",
-          hint: "毎回同じ金額なら入力します。電気代・携帯代など毎回変わるなら空欄にして、登録のときに入力します。")
-        select_field(f, :category, "カテゴリ (Category)", Expense.category_choices)
-        field(f, :business_ratio, "家事按分率 (Business Use %)", type: :number_field, min: 1, max: 100,
-          hint: "事業で使用している割合 (1-100%)。毎回この割合で登録されます。")
+        field(f, :description, t("common.description"), type: :text_field, placeholder: t(".description_example"))
+        field(f, :amount, t(".amount"), type: :number_field, min: 1, placeholder: "¥",
+          hint: t(".amount_hint"))
+        select_field(f, :category, t("common.category"), Expense.category_choices)
+        field(f, :business_ratio, term(:business_use_ratio), type: :number_field, min: 1, max: 100,
+          hint: t(".business_ratio_hint"))
         # A select rather than a checkbox so the status can stay unset: "" saves nil.
-        select_field(f, :invoice_eligible, "インボイス (Invoice)", [ [ "未設定（管理しない）", "" ], [ "あり（適格請求書あり）", true ], [ "なし", false ] ],
-          hint: "住宅の家賃は消費税が非課税なので「なし」か「未設定」にします。本則課税では「あり」の経費だけが仕入税額控除の対象です。")
-        select_field(f, :purchase_channel, "購入方法 (Purchased)", Expense.enum_choices(:purchase_channel),
-          hint: "口座振替・振込・カード払いや電子明細の請求は「オンライン」に。要領収書の対象になりません。")
-        select_field(f, :interval_months, "間隔 (Repeats)", RecurringExpense.interval_choices,
-          hint: "水道は2か月ごとの請求が多いです。")
-        field(f, :starts_on, "初回の支払日 (First payment)", type: :date_field,
-          hint: "この日の分からダッシュボードに出て、以後も同じ日（短い月は月末）の日付で登録します。手入力済みの月より後の日付にしてください。")
-        field(f, :ends_on, "終了日 (Ends)", type: :date_field, hint: "解約や引っ越しで終わったら入力します。空欄なら続きます。")
+        select_field(f, :invoice_eligible, term(:invoice_system), [ [ t(".invoice_unset"), "" ], [ t(".invoice_yes"), true ], [ t(".invoice_no"), false ] ],
+          hint: t(".invoice_hint"))
+        select_field(f, :purchase_channel, t(".purchase_channel"), Expense.enum_choices(:purchase_channel),
+          hint: t(".purchase_channel_hint"))
+        select_field(f, :interval_months, t(".interval"), RecurringExpense.interval_choices,
+          hint: t(".interval_hint"))
+        field(f, :starts_on, t(".starts_on"), type: :date_field,
+          hint: t(".starts_on_hint"))
+        field(f, :ends_on, t(".ends_on"), type: :date_field, hint: t(".ends_on_hint"))
         skipped_months if @recurring_expense.skipped_months.any?
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@recurring_expense.persisted? ? "更新" : "追加",
+          f.submit(@recurring_expense.persisted? ? t("common.update") : t("common.add"),
             class: Button.classes)
           a(href: recurring_expenses_path,
-            class: Button.classes(variant: :secondary)) { "キャンセル" }
+            class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end
@@ -42,7 +42,7 @@ class Views::RecurringExpenses::Form < Views::Base
   # The blank value submits the list even with every box unchecked.
   def skipped_months
     fieldset(class: "mb-4") do
-      legend(class: LABEL) { "スキップした月 (Skipped)" }
+      legend(class: LABEL) { t(".skipped_months") }
       input(type: "hidden", name: "recurring_expense[skipped_months][]", value: "")
       div(class: "flex flex-wrap gap-x-4 gap-y-1") do
         @recurring_expense.skipped_months.each do |month|
@@ -50,11 +50,11 @@ class Views::RecurringExpenses::Form < Views::Base
           label(class: "inline-flex items-center gap-1.5 text-sm text-ink") do
             input(type: "checkbox", name: "recurring_expense[skipped_months][]", value: month, checked: true,
                   class: CHECKBOX)
-            plain "#{date.year}年#{date.month}月"
+            plain l(date, format: :year_month)
           end
         end
       end
-      p(class: "mt-1 text-sm text-muted") { "チェックを外して更新すると、その月がまたダッシュボードに出ます。" }
+      p(class: "mt-1 text-sm text-muted") { t(".skipped_months_hint") }
     end
   end
 

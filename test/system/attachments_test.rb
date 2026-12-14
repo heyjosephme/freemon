@@ -16,7 +16,7 @@ class AttachmentsTest < ApplicationSystemTestCase
   test "saving a revenue without choosing a file keeps its invoices" do
     revenue = create_revenue
     visit edit_fiscal_year_revenue_path(@fiscal_year, revenue)
-    fill_in "取引先名 (Client Name)", with: "改名社"
+    fill_in "取引先名", with: "改名社"
     click_on "更新"
 
     assert_text "売上を更新しました。"
@@ -27,7 +27,7 @@ class AttachmentsTest < ApplicationSystemTestCase
   test "choosing a file adds it alongside a revenue's existing invoices" do
     revenue = create_revenue
     visit edit_fiscal_year_revenue_path(@fiscal_year, revenue)
-    attach_file "請求書・証憑 (Invoices/Documents)", file_fixture("document.pdf")
+    attach_file "請求書・証憑", file_fixture("document.pdf")
     click_on "更新"
 
     assert_equal [ "document.pdf", "first.pdf" ], filenames(revenue.reload.invoices)
@@ -45,8 +45,8 @@ class AttachmentsTest < ApplicationSystemTestCase
   test "a failed revenue update re-renders the saved invoices" do
     revenue = create_revenue
     visit edit_fiscal_year_revenue_path(@fiscal_year, revenue)
-    fill_in "金額 (税込) (Amount, tax included)", with: ""
-    attach_file "請求書・証憑 (Invoices/Documents)", file_fixture("document.pdf")
+    fill_in "金額 (税込)", with: ""
+    attach_file "請求書・証憑", file_fixture("document.pdf")
     click_on "更新"
 
     assert_checked_field "first.pdf"
@@ -56,7 +56,7 @@ class AttachmentsTest < ApplicationSystemTestCase
   test "saving an expense without choosing a file keeps its receipts" do
     expense = create_expense
     visit edit_fiscal_year_expense_path(@fiscal_year, expense)
-    fill_in "内容 (Description)", with: "名称変更"
+    fill_in "内容", with: "名称変更"
     click_on "更新"
 
     assert_equal "名称変更", expense.reload.description
@@ -66,7 +66,7 @@ class AttachmentsTest < ApplicationSystemTestCase
   test "choosing a file adds it alongside an expense's existing receipts" do
     expense = create_expense
     visit edit_fiscal_year_expense_path(@fiscal_year, expense)
-    attach_file "領収書・請求書 (Receipts/Invoices)", file_fixture("document.pdf")
+    attach_file "領収書・請求書", file_fixture("document.pdf")
     click_on "更新"
 
     assert_equal [ "document.pdf", "first.pdf" ], filenames(expense.reload.receipts)

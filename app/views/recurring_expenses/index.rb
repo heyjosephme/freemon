@@ -7,14 +7,14 @@ class Views::RecurringExpenses::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "定期経費 (Recurring Expenses)", back_path: root_path) do
-      render Button.new(href: new_recurring_expense_path, size: :sm) { "＋ 定期経費を追加" }
+    render PageHeader.new(title: t(".title"), back_path: root_path) do
+      render Button.new(href: new_recurring_expense_path, size: :sm) { t(".add") }
     end
 
     if @recurring_expenses.empty?
       render EmptyState.new(
-        message: "家賃・通信費・光熱費など毎回の支払いを登録しておくと、ダッシュボードに未登録の月が並びます。",
-        action_text: "定期経費を追加",
+        message: t(".empty"),
+        action_text: t(".empty_action"),
         action_path: new_recurring_expense_path
       )
       return
@@ -25,12 +25,12 @@ class Views::RecurringExpenses::Index < Views::Base
         table(class: "min-w-full divide-y divide-line") do
           thead do
             tr do
-              th(class: th_classes) { "内容" }
-              th(class: th_classes) { "カテゴリ" }
-              th(class: "#{th_classes} text-right") { "金額" }
-              th(class: "#{th_classes} text-right") { "按分率" }
-              th(class: th_classes) { "支払日" }
-              th(class: th_classes) { "期間" }
+              th(class: th_classes) { t("common.description") }
+              th(class: th_classes) { t("common.category") }
+              th(class: "#{th_classes} text-right") { t("common.amount") }
+              th(class: "#{th_classes} text-right") { t(".business_ratio") }
+              th(class: th_classes) { t(".payment_day") }
+              th(class: th_classes) { t(".period") }
               th(class: th_classes) { "" }
             end
           end
@@ -40,7 +40,7 @@ class Views::RecurringExpenses::Index < Views::Base
         end
       end
       p(class: "mt-4 text-xs text-muted") do
-        "支払日が今月までで未登録の月は、その年のダッシュボードの経費欄に出ます。登録すると通常の経費になり、あとで定期経費を変えても登録済みの経費は変わりません。"
+        t(".note")
       end
     end
   end
@@ -51,20 +51,20 @@ class Views::RecurringExpenses::Index < Views::Base
     tr do
       td(class: td_classes) do
         plain template.description
-        span(class: "ml-2") { render Badge.new(text: "終了", color: :gray) } if template.ended?
+        span(class: "ml-2") { render Badge.new(text: t(".ended"), color: :gray) } if template.ended?
       end
       td(class: td_classes) { render Badge.new(text: Expense.category_label(template.category), color: :gray) }
-      td(class: "#{td_classes} text-right") { template.fixed_amount? ? yen(template.amount) : "毎回入力" }
+      td(class: "#{td_classes} text-right") { template.fixed_amount? ? yen(template.amount) : t(".amount_varies") }
       td(class: "#{td_classes} text-right") { "#{template.business_ratio}%" }
       td(class: td_classes) { template.schedule_label }
       td(class: td_classes) { template.period_label }
       td(class: "#{td_classes} text-right") do
         div(class: "flex gap-3 justify-end") do
-          a(href: edit_recurring_expense_path(template), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
-          button_to "削除", recurring_expense_path(template),
+          a(href: edit_recurring_expense_path(template), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
+          button_to t("common.delete"), recurring_expense_path(template),
             method: :delete,
             class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-            data: { turbo_confirm: "定期経費「#{template.description}」を削除しますか？登録済みの経費は残ります。" }
+            data: { turbo_confirm: t(".confirm_delete", name: template.description) }
         end
       end
     end

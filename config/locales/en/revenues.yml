@@ -1,0 +1,31 @@
+# 売上: entering sales.
+en:
+  views:
+    revenues:
+      index:
+        add: ＋ Add a sale
+        amount: Amount (tax included)
+        withheld: Withholding (源泉徴収) %{amount}
+        duplicate: Duplicate
+        duplicate_title: Duplicate for next month
+        confirm_delete: Delete the sale to “%{name}” (%{amount})?
+        empty: No sales have been recorded yet.
+        empty_action: Add a sale
+      new:
+        title: Add a sale
+      edit:
+        title: Edit sale
+      form:
+        client_name: Client name
+        amount: Amount (tax included)
+        withholding_tax_hint: Enter any income tax (所得税) the client kept back and paid to the tax office. Leave the amount (tax included) as it was before that came off. It is taken off on your final tax return (確定申告) as tax already paid.
+        no_files_in_demo: Files can't be attached in the demo.
+        invoices: Invoices and supporting documents
+        file_types: PDF, PNG or JPG (you can choose several)
+      copy_row:
+        amount: Amount (tax included)
+  flash:
+    revenues:
+      created: The sale has been recorded.
+      updated: The sale has been updated.
+      deleted: The sale has been deleted.

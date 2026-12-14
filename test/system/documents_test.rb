@@ -67,7 +67,7 @@ class DocumentsTest < ApplicationSystemTestCase
     assert_no_button "売上として登録"
     assert_no_button "無効にする"
     click_on "売上として登録済み (2099年)"
-    assert_field "取引先名 (Client Name)", with: "株式会社テックコープ"
+    assert_field "取引先名", with: "株式会社テックコープ"
 
     # Issued documents don't open for editing.
     visit edit_document_path(document)

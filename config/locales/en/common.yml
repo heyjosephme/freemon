@@ -6,6 +6,16 @@ en:
     cancel: Cancel
     create: Create
     update: Update
+    register: Record
+    add: Add
+    edit: Edit
+    delete: Delete
+    total: Total
+    date: Date
+    description: Description
+    amount: Amount
+    category: Category
+    client: Client
     # A year by itself.
     year: "%{year}"
   date:

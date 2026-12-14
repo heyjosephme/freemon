@@ -1,0 +1,31 @@
+# 売上: entering sales.
+ja:
+  views:
+    revenues:
+      index:
+        add: ＋ 売上を追加
+        amount: 金額 (税込)
+        withheld: 源泉徴収 %{amount}
+        duplicate: 複製
+        duplicate_title: 翌月分として複製
+        confirm_delete: 「%{name}」の売上 %{amount} を削除しますか？
+        empty: 売上がまだ登録されていません。
+        empty_action: 売上を追加
+      new:
+        title: 売上の追加
+      edit:
+        title: 売上の編集
+      form:
+        client_name: 取引先名
+        amount: 金額 (税込)
+        withholding_tax_hint: 取引先が差し引いて納めた所得税があれば入力します。金額（税込）は差し引く前のままにします。確定申告で納付済みの税額として差し引かれます。
+        no_files_in_demo: デモではファイルを添付できません。
+        invoices: 請求書・証憑
+        file_types: PDF, PNG, JPG (複数選択可)
+      copy_row:
+        amount: 金額（税込）
+  flash:
+    revenues:
+      created: 売上を登録しました。
+      updated: 売上を更新しました。
+      deleted: 売上を削除しました。

@@ -1,0 +1,102 @@
+# 経費 and 定期経費: entering expenses and the bills that come back.
+en:
+  views:
+    expenses:
+      index:
+        title: Expenses
+        add: ＋ Add an expense
+        business_ratio: Business use
+        deductible: Deductible
+        # Notes beside an expense's description, each shown in brackets.
+        high_value: "¥100,000 or more: an asset?"
+        no_invoice: No qualified invoice (インボイス)
+        recurring: Recurring
+        receipt_needed: Receipt needed
+        confirm_delete: Delete “%{name}” (%{amount})?
+        carried_depreciation: Depreciation (減価償却) of assets acquired in earlier years
+        empty: No expenses have been recorded yet.
+        empty_action: Add an expense
+      new:
+        title: Add an expense
+      edit:
+        title: Edit expense
+        make_recurring: Make this a recurring expense
+      form:
+        description_example: "e.g. Coworking space fee"
+        amount: Amount, tax included
+        business_ratio_hint: The share used for the business (1–100%)
+        invoice_unset: Not set (not tracked)
+        invoice_yes: Yes, with a qualified invoice (適格請求書)
+        invoice_no: "No"
+        invoice_hint: Under the standard method (本則課税), only expenses marked “Yes” count towards the input tax credit (仕入税額控除). Under the simplified method (簡易課税) or the 20% special measure (2割特例) you can leave this unset.
+        purchase_channel: Purchased
+        purchase_channel_hint: An online purchase comes with an e-receipt by email, so there is nothing to photograph. For an in-person purchase, photograph the paper receipt and attach it.
+        no_files_in_demo: Files can't be attached in the demo.
+        receipts: Receipts and invoices
+        file_types: PDF, PNG or JPG (you can choose several)
+        kind: Type
+        kind_hint: Choose “Equipment or asset” for a computer, camera, piece of furniture or similar costing ¥100,000 or more, and it is written off according to its depreciation method.
+        asset_legend: For equipment and assets
+        accounting_method: Depreciation method
+        accounting_method_auto: Automatic (decided from the amount)
+        accounting_method_hint: "Automatic: under ¥100,000 is expensed in full; under ¥400,000 (under ¥300,000 if acquired by March 2026) uses the special measure for small depreciable assets (少額減価償却資産の特例), which needs a blue return (青色申告); anything above that uses the straight-line method (定額法)."
+        useful_life_hint: "Required for the straight-line method (定額法). Optional for the special measure for small depreciable assets (少額減価償却資産の特例), where it is used to value the asset for fixed asset tax on depreciable assets (償却資産税). For example: a computer, 4 years; a server, camera or software, 5 years; an ordinary car, 6 years."
+    recurring_expenses:
+      index:
+        title: Recurring expenses
+        add: ＋ Add a recurring expense
+        empty: Set up the payments that come back every time, such as rent, communication expenses (通信費) and utilities, and the dashboard will list the months not yet recorded.
+        empty_action: Add a recurring expense
+        business_ratio: Business use
+        payment_day: Payment day
+        period: Period
+        note: A month whose payment day has come (up to the end of this month) and that isn't recorded yet appears among the expenses on that year's dashboard. Once recorded it is an ordinary expense, and changing the recurring expense later doesn't change expenses already recorded.
+        ended: Ended
+        amount_varies: Entered each time
+        confirm_delete: Delete the recurring expense “%{name}”? Expenses already recorded will stay.
+      new:
+        title: Add a recurring expense
+      edit:
+        title: Edit recurring expense
+      form:
+        description_example: "e.g. rent, internet, electricity"
+        amount: Amount, tax included
+        amount_hint: Enter it if the amount is the same every time. If it changes every time, like electricity or a mobile phone bill, leave it blank and enter it when you record the bill.
+        business_ratio_hint: The share used for the business (1–100%). Every bill is recorded with this ratio.
+        invoice_unset: Not set (not tracked)
+        invoice_yes: Yes, with a qualified invoice (適格請求書)
+        invoice_no: "No"
+        invoice_hint: Rent on a home is exempt from consumption tax (消費税), so choose “No” or “Not set”. Under the standard method (本則課税), only expenses marked “Yes” count towards the input tax credit (仕入税額控除).
+        purchase_channel: Purchased
+        purchase_channel_hint: Choose “Online” for bills paid by direct debit, bank transfer or card, or billed with an electronic statement. They are never flagged “Receipt needed”.
+        interval: Repeats
+        interval_hint: Water is often billed every 2 months.
+        starts_on: First payment
+        starts_on_hint: Bills appear on the dashboard from this date on, and each is recorded on the same day of its month (the last day in a shorter month). Choose a date after the months you have already entered by hand.
+        ends_on: Ends
+        ends_on_hint: Enter it once the bill has stopped, for example after cancelling or moving. Left blank, it continues.
+        skipped_months: Skipped months
+        skipped_months_hint: Untick a month and update, and it will be back on the dashboard.
+  flash:
+    expenses:
+      created: The expense has been recorded.
+      updated: The expense has been updated.
+      deleted: The expense has been deleted.
+    recurring_expenses:
+      created: The recurring expense has been added.
+      updated: The recurring expense has been updated.
+      deleted: The recurring expense has been deleted. Expenses already recorded stay as they are.
+      # One month's bill, as the messages below name it: "Rent (June)".
+      bill: "%{name} (%{month})"
+      not_due: "%{bill} isn't due in that month."
+      recorded: "%{bill} has been recorded as an expense."
+      not_recorded: "%{bill} couldn't be recorded: %{problems}"
+      skipped: "%{bill} has been skipped. You can bring it back by editing the recurring expense."
+      recorded_all:
+        one: Recorded %{count} recurring expense.
+        other: Recorded %{count} recurring expenses.
+      none_recorded: "Couldn't record them (nothing has been saved): %{name}: %{problems}"
+      # Why a bill couldn't be recorded: the amount, or else the expense's own
+      # messages with this between them.
+      amount_needed: Please enter an amount of ¥1 or more
+      problem_separator: "; "

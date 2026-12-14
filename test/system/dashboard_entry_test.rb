@@ -66,7 +66,7 @@ class DashboardEntryTest < ApplicationSystemTestCase
     end
 
     assert_selector "h1", text: "経費の追加"
-    fill_in "内容 (Description)", with: "文房具"
+    fill_in "内容", with: "文房具"
     click_on "登録"
 
     assert_current_path fiscal_year_path(@fiscal_year)
@@ -76,20 +76,20 @@ class DashboardEntryTest < ApplicationSystemTestCase
   test "full forms and edits opened from the dashboard come back to it" do
     visit fiscal_year_path(@fiscal_year)
     click_on "詳細入力"
-    fill_in "内容 (Description)", with: "MacBook Pro"
-    fill_in "金額 税込 (Amount, tax included)", with: "298000"
+    fill_in "内容", with: "MacBook Pro"
+    fill_in "金額 税込", with: "298000"
     click_on "登録"
     assert_current_path fiscal_year_path(@fiscal_year)
 
     click_on "MacBook Pro"
-    fill_in "金額 税込 (Amount, tax included)", with: "280000"
+    fill_in "金額 税込", with: "280000"
     click_on "更新"
     assert_current_path fiscal_year_path(@fiscal_year)
     assert_equal 280_000, @fiscal_year.expenses.sole.amount
 
     click_on "＋ 売上を追加"
-    fill_in "取引先名 (Client Name)", with: "テスト社"
-    fill_in "金額 (税込) (Amount, tax included)", with: "550000"
+    fill_in "取引先名", with: "テスト社"
+    fill_in "金額 (税込)", with: "550000"
     click_on "登録"
     assert_current_path fiscal_year_path(@fiscal_year)
     assert_text "売上を登録しました。"
@@ -101,8 +101,8 @@ class DashboardEntryTest < ApplicationSystemTestCase
 
     visit fiscal_year_path(@fiscal_year)
     within("#recent-revenues") { click_on "複製" }
-    assert_field "取引先名 (Client Name)", with: "株式会社テックコープ"
-    assert_field "日付 (Date)", with: "2031-06-30"
+    assert_field "取引先名", with: "株式会社テックコープ"
+    assert_field "日付", with: "2031-06-30"
     click_on "登録"
 
     assert_current_path fiscal_year_path(@fiscal_year)

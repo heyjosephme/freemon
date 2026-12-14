@@ -9,7 +9,7 @@ class Views::Expenses::New < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "経費の追加", back_path: @back_path)
+    render PageHeader.new(title: t(".title"), back_path: @back_path)
     render Views::Expenses::Form.new(fiscal_year: @fiscal_year, expense: @expense, back_path: @back_path, return_to: @return_to)
   end
 end

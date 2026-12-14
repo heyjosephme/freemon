@@ -27,7 +27,7 @@ class RevenuesController < ApplicationController
   def create
     @revenue = @fiscal_year.revenues.build(revenue_params)
     if @revenue.save
-      redirect_to back_path, notice: "売上を登録しました。"
+      redirect_to back_path, notice: t("flash.revenues.created")
     else
       render Views::Revenues::New.new(fiscal_year: @fiscal_year, revenue: @revenue, back_path: back_path, return_to: return_to),
              status: :unprocessable_entity
@@ -40,7 +40,7 @@ class RevenuesController < ApplicationController
 
   def update
     if @revenue.update(revenue_params)
-      redirect_to back_path, notice: "売上を更新しました。"
+      redirect_to back_path, notice: t("flash.revenues.updated")
     else
       render Views::Revenues::Edit.new(fiscal_year: @fiscal_year, revenue: @revenue, back_path: back_path, return_to: return_to),
              status: :unprocessable_entity
@@ -49,7 +49,7 @@ class RevenuesController < ApplicationController
 
   def destroy
     @revenue.destroy
-    redirect_to fiscal_year_revenues_path(@fiscal_year), notice: "売上を削除しました。"
+    redirect_to fiscal_year_revenues_path(@fiscal_year), notice: t("flash.revenues.deleted")
   end
 
   private

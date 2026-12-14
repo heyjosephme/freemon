@@ -9,7 +9,7 @@ class Views::Revenues::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "売上の編集", back_path: @back_path)
+    render PageHeader.new(title: t(".title"), back_path: @back_path)
     render Views::Revenues::Form.new(fiscal_year: @fiscal_year, revenue: @revenue, back_path: @back_path, return_to: @return_to)
   end
 end

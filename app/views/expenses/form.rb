@@ -14,12 +14,12 @@ class Views::Expenses::Form < Views::Base
     form_with(model: @expense, url: url, class: "max-w-2xl space-y-6") do |f|
       input(type: "hidden", name: "return_to", value: @return_to) if @return_to
       render Card.new do
-        field(f, :description, "内容 (Description)", type: :text_field, placeholder: "例: コワーキングスペース利用料")
-        field(f, :amount, "金額 税込 (Amount, tax included)", type: :number_field, min: 1, placeholder: "¥")
-        field(f, :date, "日付 (Date)", type: :date_field)
+        field(f, :description, t("common.description"), type: :text_field, placeholder: t(".description_example"))
+        field(f, :amount, t(".amount"), type: :number_field, min: 1, placeholder: "¥")
+        field(f, :date, t("common.date"), type: :date_field)
 
         div(class: "mb-4") do
-          f.label :category, "カテゴリ (Category)", class: LABEL
+          f.label :category, t("common.category"), class: LABEL
           f.select :category, Expense.category_choices, {}, class: input_classes
           @expense.errors[:category].each do |error|
             p(class: "mt-1 text-sm text-negative") { error }
@@ -28,30 +28,30 @@ class Views::Expenses::Form < Views::Base
 
         asset_fields(f)
 
-        field(f, :business_ratio, "家事按分率 (Business Use %)", type: :number_field, min: 1, max: 100,
-          hint: "事業で使用している割合 (1-100%)")
+        field(f, :business_ratio, term(:business_use_ratio), type: :number_field, min: 1, max: 100,
+          hint: t(".business_ratio_hint"))
 
         div(class: "mb-4") do
-          f.label :invoice_eligible, "インボイス (Invoice)", class: LABEL
+          f.label :invoice_eligible, term(:invoice_system), class: LABEL
           # A select rather than a checkbox so the status can stay unset: "" saves nil.
-          f.select :invoice_eligible, [ [ "未設定（管理しない）", "" ], [ "あり（適格請求書あり）", true ], [ "なし", false ] ], {}, class: input_classes
-          p(class: "mt-1 text-sm text-muted") { "本則課税では「あり」の経費だけが仕入税額控除の対象です。簡易課税・2割特例なら未設定で構いません。" }
+          f.select :invoice_eligible, [ [ t(".invoice_unset"), "" ], [ t(".invoice_yes"), true ], [ t(".invoice_no"), false ] ], {}, class: input_classes
+          p(class: "mt-1 text-sm text-muted") { t(".invoice_hint") }
         end
 
         div(class: "mb-4") do
-          f.label :purchase_channel, "購入方法 (Purchased)", class: LABEL
+          f.label :purchase_channel, t(".purchase_channel"), class: LABEL
           f.select :purchase_channel, Expense.enum_choices(:purchase_channel), {}, class: input_classes
-          p(class: "mt-1 text-sm text-muted") { "オンラインは電子領収書がメールで届くので撮影は不要です。店頭・対面は紙の領収書を撮影して添付しましょう。" }
+          p(class: "mt-1 text-sm text-muted") { t(".purchase_channel_hint") }
         end
 
         if Freemon::Demo.enabled?
-          p(class: "mb-4 text-sm text-muted") { "デモではファイルを添付できません。" }
+          p(class: "mb-4 text-sm text-muted") { t(".no_files_in_demo") }
         else
           div(class: "mb-4") do
-            f.label :receipts, "領収書・請求書 (Receipts/Invoices)", class: LABEL
+            f.label :receipts, t(".receipts"), class: LABEL
             f.file_field :receipts, multiple: true, accept: ".pdf,.png,.jpg,.jpeg",
               class: "block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:cursor-pointer file:bg-primary-soft file:text-primary hover:file:bg-primary-line"
-            p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
+            p(class: "mt-1 text-sm text-muted") { t(".file_types") }
           end
 
           render AttachedFiles.new(attachments: @expense.receipts, field_name: "expense[receipts][]",
@@ -59,10 +59,10 @@ class Views::Expenses::Form < Views::Base
         end
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@expense.persisted? ? "更新" : "登録",
+          f.submit(@expense.persisted? ? t("common.update") : t("common.register"),
             class: Button.classes)
           a(href: @back_path,
-            class: Button.classes(variant: :secondary)) { "キャンセル" }
+            class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end
@@ -73,24 +73,24 @@ class Views::Expenses::Form < Views::Base
   # 区分, plus the 設備・資産 fields, which only show while 区分 is 設備・資産.
   def asset_fields(f)
     div(class: "mb-4", data: { controller: "asset-fields" }) do
-      f.label :kind, "区分 (Type)", class: LABEL
+      f.label :kind, t(".kind"), class: LABEL
       f.select :kind, Expense.enum_choices(:kind), {},
         class: input_classes, data: { asset_fields_target: "kind", action: "asset-fields#toggle" }
-      p(class: "mt-1 text-sm text-muted") { "10万円以上のパソコン・カメラ・家具などは「設備・資産」にすると、償却方法に沿って計上されます。" }
+      p(class: "mt-1 text-sm text-muted") { t(".kind_hint") }
 
       fieldset(class: "mt-3 rounded-md border border-line p-4", data: { asset_fields_target: "fields" }) do
-        legend(class: "px-1 text-sm font-medium text-ink") { "設備・資産の場合" }
+        legend(class: "px-1 text-sm font-medium text-ink") { t(".asset_legend") }
         div(class: "mb-4") do
-          f.label :accounting_method, "償却方法 (Accounting method)", class: LABEL
-          f.select :accounting_method, [ [ "自動（金額から判定）", "" ], *Expense.enum_choices(:accounting_method) ], {},
+          f.label :accounting_method, t(".accounting_method"), class: LABEL
+          f.select :accounting_method, [ [ t(".accounting_method_auto"), "" ], *Expense.enum_choices(:accounting_method) ], {},
             class: input_classes
-          p(class: "mt-1 text-sm text-muted") { "自動: 10万円未満は全額経費、40万円未満（2026年3月までの取得は30万円未満）は少額減価償却資産の特例（青色申告）、それ以上は定額法。" }
+          p(class: "mt-1 text-sm text-muted") { t(".accounting_method_hint") }
           @expense.errors[:accounting_method].each do |error|
             p(class: "mt-1 text-sm text-negative") { error }
           end
         end
-        field(f, :useful_life, "耐用年数 (Useful life, years)", type: :number_field, min: 2, max: 50,
-          hint: "定額法では必須。少額減価償却資産の特例では任意で、償却資産税の評価に使います。例: パソコン 4年、サーバー・カメラ・ソフトウェア 5年、普通自動車 6年")
+        field(f, :useful_life, term(:useful_life), type: :number_field, min: 2, max: 50,
+          hint: t(".useful_life_hint"))
       end
     end
   end

@@ -9,13 +9,13 @@ class AssetFieldsTest < ApplicationSystemTestCase
   test "the asset fields appear only once 区分 is 設備・資産" do
     fiscal_year = book.fiscal_years.create!(year: 2099)
     visit new_fiscal_year_expense_path(fiscal_year)
-    assert_no_field "償却方法 (Accounting method)"
+    assert_no_field "償却方法"
 
-    select "設備・資産", from: "区分 (Type)"
-    assert_field "償却方法 (Accounting method)"
-    assert_field "耐用年数 (Useful life, years)"
+    select "設備・資産", from: "区分"
+    assert_field "償却方法"
+    assert_field "耐用年数"
 
-    select "経費", from: "区分 (Type)"
-    assert_no_field "償却方法 (Accounting method)"
+    select "経費", from: "区分"
+    assert_no_field "償却方法"
   end
 end

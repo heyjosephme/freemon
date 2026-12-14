@@ -7,8 +7,8 @@ class Views::Expenses::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "経費一覧 (Expenses)", back_path: fiscal_year_path(@fiscal_year)) do
-      render Button.new(href: new_fiscal_year_expense_path(@fiscal_year), size: :sm) { "＋ 経費を追加" }
+    render PageHeader.new(title: t(".title"), back_path: fiscal_year_path(@fiscal_year)) do
+      render Button.new(href: new_fiscal_year_expense_path(@fiscal_year), size: :sm) { t(".add") }
     end
 
     if @expenses.any?
@@ -16,12 +16,12 @@ class Views::Expenses::Index < Views::Base
         table(class: "min-w-full divide-y divide-line") do
           thead do
             tr do
-              th(class: th_classes) { "日付" }
-              th(class: th_classes) { "内容" }
-              th(class: th_classes) { "カテゴリ" }
-              th(class: "#{th_classes} text-right") { "金額" }
-              th(class: "#{th_classes} text-right") { "按分率" }
-              th(class: "#{th_classes} text-right") { "控除額" }
+              th(class: th_classes) { t("common.date") }
+              th(class: th_classes) { t("common.description") }
+              th(class: th_classes) { t("common.category") }
+              th(class: "#{th_classes} text-right") { t("common.amount") }
+              th(class: "#{th_classes} text-right") { t(".business_ratio") }
+              th(class: "#{th_classes} text-right") { t(".deductible") }
               th(class: th_classes) { "" }
             end
           end
@@ -34,16 +34,16 @@ class Views::Expenses::Index < Views::Base
                   if expense.asset?
                     span(class: "ml-2 text-xs text-primary") { "(#{expense.asset_summary})" }
                   elsif expense.high_value?
-                    span(class: "ml-2 text-xs text-warning") { "(10万円以上: 資産？)" }
+                    span(class: "ml-2 text-xs text-warning") { "(#{t(".high_value")})" }
                   end
                   if expense.invoice_eligible == false # unset (nil) isn't flagged
-                    span(class: "ml-2 text-xs text-warning") { "(非インボイス)" }
+                    span(class: "ml-2 text-xs text-warning") { "(#{t(".no_invoice")})" }
                   end
-                  span(class: "ml-2 text-xs text-subtle") { "(定期)" } if expense.recurring_expense_id
+                  span(class: "ml-2 text-xs text-subtle") { "(#{t(".recurring")})" } if expense.recurring_expense_id
                   if expense.online?
-                    span(class: "ml-2 text-xs text-subtle") { "(オンライン)" }
+                    span(class: "ml-2 text-xs text-subtle") { "(#{expense.purchase_channel_label})" }
                   elsif expense.receipt_missing?
-                    span(class: "ml-2 text-xs text-warning") { "(要領収書)" }
+                    span(class: "ml-2 text-xs text-warning") { "(#{t(".receipt_needed")})" }
                   end
                 end
                 td(class: td_classes) do
@@ -54,11 +54,11 @@ class Views::Expenses::Index < Views::Base
                 td(class: "#{td_classes} text-right") { yen(expense.deduction_this_year) }
                 td(class: "#{td_classes} text-right") do
                   div(class: "flex gap-3 justify-end") do
-                    a(href: edit_fiscal_year_expense_path(@fiscal_year, expense), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
-                    button_to "削除", fiscal_year_expense_path(@fiscal_year, expense),
+                    a(href: edit_fiscal_year_expense_path(@fiscal_year, expense), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
+                    button_to t("common.delete"), fiscal_year_expense_path(@fiscal_year, expense),
                       method: :delete,
                       class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-                      data: { turbo_confirm: "「#{expense.description}」#{yen(expense.amount)} を削除しますか？" }
+                      data: { turbo_confirm: t(".confirm_delete", name: expense.description, amount: yen(expense.amount)) }
                   end
                 end
               end
@@ -70,14 +70,14 @@ class Views::Expenses::Index < Views::Base
             if carried.positive?
               tr do
                 td(class: "#{td_classes} text-muted", colspan: 5) do
-                  a(href: depreciation_fiscal_year_path(@fiscal_year), class: "hover:text-primary") { "前年以前に取得した資産の減価償却" }
+                  a(href: depreciation_fiscal_year_path(@fiscal_year), class: "hover:text-primary") { t(".carried_depreciation") }
                 end
                 td(class: "#{td_classes} text-right") { yen(carried) }
                 td { "" }
               end
             end
             tr(class: "bg-sunken") do
-              td(class: "#{td_classes} font-medium", colspan: 3) { "合計" }
+              td(class: "#{td_classes} font-medium", colspan: 3) { t("common.total") }
               td(class: "#{td_classes} text-right font-bold") { yen(@expenses.sum(:amount)) }
               td { "" }
               td(class: "#{td_classes} text-right font-bold") { yen(@fiscal_year.total_expenses) }
@@ -88,8 +88,8 @@ class Views::Expenses::Index < Views::Base
       end
     else
       render EmptyState.new(
-        message: "経費がまだ登録されていません。",
-        action_text: "経費を追加",
+        message: t(".empty"),
+        action_text: t(".empty_action"),
         action_path: new_fiscal_year_expense_path(@fiscal_year)
       )
     end

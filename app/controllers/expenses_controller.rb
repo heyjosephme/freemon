@@ -21,7 +21,7 @@ class ExpensesController < ApplicationController
     @expense = @fiscal_year.expenses.build(expense_params)
     if @expense.save
       flash[:entry_date] = @expense.date.iso8601 if return_to # the dashboard's next quick-add starts on this day
-      redirect_to back_path, notice: "経費を登録しました。"
+      redirect_to back_path, notice: t("flash.expenses.created")
     else
       render Views::Expenses::New.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to),
              status: :unprocessable_entity
@@ -34,7 +34,7 @@ class ExpensesController < ApplicationController
 
   def update
     if @expense.update(expense_params)
-      redirect_to back_path, notice: "経費を更新しました。"
+      redirect_to back_path, notice: t("flash.expenses.updated")
     else
       render Views::Expenses::Edit.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to),
              status: :unprocessable_entity
@@ -43,7 +43,7 @@ class ExpensesController < ApplicationController
 
   def destroy
     @expense.destroy
-    redirect_to fiscal_year_expenses_path(@fiscal_year), notice: "経費を削除しました。"
+    redirect_to fiscal_year_expenses_path(@fiscal_year), notice: t("flash.expenses.deleted")
   end
 
   private

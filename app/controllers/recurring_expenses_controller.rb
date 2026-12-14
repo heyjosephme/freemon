@@ -18,7 +18,7 @@ class RecurringExpensesController < ApplicationController
   def create
     @recurring_expense = recurring_expenses.new(recurring_expense_params)
     if @recurring_expense.save
-      redirect_to recurring_expenses_path, notice: "定期経費を追加しました。"
+      redirect_to recurring_expenses_path, notice: t("flash.recurring_expenses.created")
     else
       render Views::RecurringExpenses::New.new(recurring_expense: @recurring_expense), status: :unprocessable_entity
     end
@@ -30,7 +30,7 @@ class RecurringExpensesController < ApplicationController
 
   def update
     if @recurring_expense.update(recurring_expense_params)
-      redirect_to recurring_expenses_path, notice: "定期経費を更新しました。"
+      redirect_to recurring_expenses_path, notice: t("flash.recurring_expenses.updated")
     else
       render Views::RecurringExpenses::Edit.new(recurring_expense: @recurring_expense), status: :unprocessable_entity
     end
@@ -38,28 +38,28 @@ class RecurringExpensesController < ApplicationController
 
   def destroy
     @recurring_expense.destroy
-    redirect_to recurring_expenses_path, notice: "定期経費を削除しました。登録済みの経費はそのまま残ります。"
+    redirect_to recurring_expenses_path, notice: t("flash.recurring_expenses.deleted")
   end
 
   # 登録: saves one month's bill as an expense and goes back to that year's dashboard.
   def record
     expense = @recurring_expense.expense_for(@month, amount: params[:amount].presence || @recurring_expense.amount)
-    return redirect_to(recurring_expenses_path, alert: "#{bill_name}は支払月ではありません。") unless expense
+    return redirect_to(recurring_expenses_path, alert: t("flash.recurring_expenses.not_due", bill: bill_name)) unless expense
 
     if expense.save
-      redirect_to fiscal_year_path(expense.fiscal_year), notice: "#{bill_name}を経費に登録しました。"
+      redirect_to fiscal_year_path(expense.fiscal_year), notice: t("flash.recurring_expenses.recorded", bill: bill_name)
     else
-      redirect_to fiscal_year_path(expense.fiscal_year), alert: "#{bill_name}を登録できませんでした: #{problems(expense)}"
+      redirect_to fiscal_year_path(expense.fiscal_year), alert: t("flash.recurring_expenses.not_recorded", bill: bill_name, problems: problems(expense))
     end
   end
 
   # スキップ: a month without a bill leaves the dashboard; editing the template brings it back.
   def skip
     fiscal_year = Current.book.fiscal_years.find_by!(year: @month.year)
-    return redirect_to(recurring_expenses_path, alert: "#{bill_name}は支払月ではありません。") unless @recurring_expense.date_in(@month)
+    return redirect_to(recurring_expenses_path, alert: t("flash.recurring_expenses.not_due", bill: bill_name)) unless @recurring_expense.date_in(@month)
 
     @recurring_expense.skip!(@month)
-    redirect_to fiscal_year_path(fiscal_year), notice: "#{bill_name}をスキップしました。定期経費の編集から戻せます。"
+    redirect_to fiscal_year_path(fiscal_year), notice: t("flash.recurring_expenses.skipped", bill: bill_name)
   end
 
   # まとめて登録: every fixed-amount bill still open on the year's dashboard.
@@ -67,9 +67,9 @@ class RecurringExpensesController < ApplicationController
     fiscal_year = Current.book.fiscal_years.find(params.expect(:fiscal_year_id))
     bills = recurring_expenses.pending_in(fiscal_year.year).select { |bill| bill.recurring_expense.fixed_amount? }
     Expense.transaction { bills.each { |bill| bill.recurring_expense.expense_for(bill.month).save! } }
-    redirect_to fiscal_year_path(fiscal_year), notice: "定期経費を#{bills.size}件登録しました。"
+    redirect_to fiscal_year_path(fiscal_year), notice: t("flash.recurring_expenses.recorded_all", count: bills.size)
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to fiscal_year_path(fiscal_year), alert: "登録できませんでした（何も保存していません）: #{e.record.description} #{problems(e.record)}"
+    redirect_to fiscal_year_path(fiscal_year), alert: t("flash.recurring_expenses.none_recorded", name: e.record.description, problems: problems(e.record))
   end
 
   private
@@ -86,11 +86,14 @@ class RecurringExpensesController < ApplicationController
     head :bad_request
   end
 
-  def bill_name = "#{@recurring_expense.description}（#{@month.month}月分）"
+  # Only ever shown in a message: the expense itself is saved with the template's description.
+  def bill_name = t("flash.recurring_expenses.bill", name: @recurring_expense.description, month: l(@month, format: :month_name))
 
-  # Expense's own messages for amount are Rails' English defaults.
+  # Expense's own messages for amount are written to stand under the field, and don't name it.
   def problems(expense)
-    expense.errors.include?(:amount) ? "金額を1円以上で入力してください" : expense.errors.map(&:message).join("、")
+    return t("flash.recurring_expenses.amount_needed") if expense.errors.include?(:amount)
+
+    expense.errors.map(&:message).join(t("flash.recurring_expenses.problem_separator"))
   end
 
   def recurring_expense_params
