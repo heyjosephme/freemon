@@ -36,4 +36,54 @@ class LanguageTest < ApplicationSystemTestCase
     sign_in
     assert_selector "html[lang=en]"
   end
+
+  # Japanese and Chinese share code points but not glyph shapes, and a font
+  # draws only its own country's. So each language asks for its own fonts
+  # first, and Japanese inside another language's page asks for Japanese ones.
+  test "each language's text asks for that language's fonts" do
+    book.fiscal_years.create!(year: 2099)
+    sign_in
+
+    visit accounts_path
+    assert_match(/\A"?Hiragino Sans/, font_family("body"))
+    assert_match(/\A"?Hiragino Mincho/, font_family("h1"))
+
+    within("#language-switcher") { click_on "English" }
+    assert_selector "html[lang=en]"
+    assert_match(/\Asystem-ui/, font_family("body"))
+    # An official term's original, marked lang="ja" on the way out.
+    assert_selector "h2 span[lang=ja]", text: "資産"
+    assert_match(/\A"?Hiragino Sans/, font_family("h2 span[lang=ja]"))
+    assert_match(/\A"?Hiragino Sans/, font_family("#language-switcher [lang=ja]"))
+  end
+
+  # Which font the browser really drew with, where the fonts are installed
+  # (a Mac): the check above only says what was asked for.
+  test "on a Mac, Japanese inside an English page is drawn with a Japanese font" do
+    skip "needs macOS's fonts" unless RUBY_PLATFORM.include?("darwin")
+
+    user.update!(locale: "en")
+    book.fiscal_years.create!(year: 2099)
+    sign_in
+    visit accounts_path
+
+    assert_includes drawn_with("h2 span[lang=ja]"), "Hiragino Sans"
+    assert_empty drawn_with("h1") & [ "PingFang SC", "Songti SC", "Heiti SC" ]
+  end
+
+  private
+
+  def font_family(selector)
+    evaluate_script("getComputedStyle(document.querySelector(#{selector.to_json})).fontFamily")
+  end
+
+  # The fonts the browser used for an element's text (Chrome DevTools Protocol).
+  def drawn_with(selector)
+    browser = page.driver.browser
+    browser.execute_cdp("DOM.enable")
+    browser.execute_cdp("CSS.enable")
+    root = browser.execute_cdp("DOM.getDocument", depth: 0).dig("root", "nodeId")
+    node = browser.execute_cdp("DOM.querySelector", nodeId: root, selector: selector).fetch("nodeId")
+    browser.execute_cdp("CSS.getPlatformFontsForNode", nodeId: node).fetch("fonts").map { |font| font["familyName"] }
+  end
 end
