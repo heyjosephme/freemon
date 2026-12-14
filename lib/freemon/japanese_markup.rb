@@ -5,8 +5,10 @@ module Freemon
   # chooses the shapes by language. So on a page in another language, the
   # Japanese in it (an official term's original, a standard account's name,
   # anything written with kana: Freemon::Glossary.japanese_pattern) is wrapped
-  # in <span lang="ja">: it is drawn with Japanese glyphs (the stylesheet's
-  # :lang(ja) fonts) and read aloud as Japanese.
+  # in <span lang="ja" class="ja">: it is drawn with Japanese glyphs (the
+  # stylesheet's :lang(ja) fonts) and read aloud as Japanese. The span has no
+  # box of its own (.ja is display: contents), so inside a flex row it stays
+  # part of the text around it instead of becoming an item by itself.
   #
   # It works on the finished page, so views just write their text. Only text
   # between tags is touched: never a tag or an attribute, nor the text of
@@ -41,7 +43,7 @@ module Freemon
         elsif inside
           token
         else
-          token.gsub(pattern) { |japanese| %(<span lang="ja">#{japanese}</span>) }
+          token.gsub(pattern) { |japanese| %(<span lang="ja" class="ja">#{japanese}</span>) }
         end
       end
     end

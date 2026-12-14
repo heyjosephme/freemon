@@ -4,6 +4,8 @@ require "application_system_test_case"
 
 # In a real browser: the language switcher, with Turbo replacing the page.
 class LanguageTest < ApplicationSystemTestCase
+  CHINESE_FONTS = [ "PingFang SC", "Songti SC", "Heiti SC", "STSong", "Hiragino Sans GB" ].freeze
+
   test "choosing a language in the sidebar changes the page in place, and <html lang> with it" do
     book.fiscal_years.create!(year: 2099)
     sign_in
@@ -67,8 +69,12 @@ class LanguageTest < ApplicationSystemTestCase
     sign_in
     visit accounts_path
 
-    assert_includes drawn_with("h2 span[lang=ja]"), "Hiragino Sans"
-    assert_empty drawn_with("h1") & [ "PingFang SC", "Songti SC", "Heiti SC" ]
+    # The marked span has no box of its own, so ask about the heading around it:
+    # its Latin from the system's font, its Japanese from a Japanese one.
+    assert_selector "h2 span[lang=ja]", text: "資産"
+    assert_includes drawn_with("h2"), "Hiragino Sans"
+    assert_empty drawn_with("h2") & CHINESE_FONTS
+    assert_empty drawn_with("h1") & CHINESE_FONTS
   end
 
   private

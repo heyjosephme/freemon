@@ -125,6 +125,12 @@
   .font-display [lang] {
     font-family: var(--display);
   }
+
+  /* What Freemon::JapaneseMarkup wraps. No box of its own: in a flex row the
+     text stays one item with what is around it, and wraps as one sentence. */
+  .ja {
+    display: contents;
+  }
 }
 
 @layer base {

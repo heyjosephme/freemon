@@ -117,7 +117,7 @@ en:
         timing: By March 31 of the following year
       resident_tax:
         label: Resident tax (住民税), estimate
-        timing: From June of the following year, in 4 instalments (ordinary collection (普通徴収))
+        timing: From June of the following year, in 4 instalments by ordinary collection (普通徴収)
       health_insurance:
         label: National Health Insurance (国民健康保険), estimate
         timing: June of the following year to March of the year after

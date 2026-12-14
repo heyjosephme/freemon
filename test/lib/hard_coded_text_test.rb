@@ -56,7 +56,7 @@ class HardCodedTextTest < ActiveSupport::TestCase
   # Single strings: "path: the literal" => why.
   ALLOWED = {
     "app/components/base.rb: Before " => "an HTML comment naming the component, in development only",
-    "lib/freemon/japanese_markup.rb: <span lang=\"ja\">" => "markup, not text",
+    "lib/freemon/japanese_markup.rb: <span lang=\"ja\" class=\"ja\">" => "markup, not text",
     "lib/freemon/japanese_markup.rb: </span>" => "markup, not text",
     "lib/freemon/locale.rb: 日本語" => "a language's name is written in that language",
     "lib/freemon/locale.rb: 简体中文" => "a language's name is written in that language",
