@@ -40,7 +40,7 @@ en:
         accounting_method: Depreciation method
         accounting_method_auto: Automatic (decided from the amount)
         accounting_method_hint: "Automatic: under ¥100,000 is expensed in full; under ¥400,000 (under ¥300,000 if acquired by March 2026) uses the special measure for small depreciable assets (少額減価償却資産の特例), which needs a blue return (青色申告); anything above that uses the straight-line method (定額法)."
-        useful_life_hint: "Required for the straight-line method (定額法). Optional for the special measure for small depreciable assets (少額減価償却資産の特例), where it is used to value the asset for fixed asset tax on depreciable assets (償却資産税). For example: a computer, 4 years; a server, camera or software, 5 years; an ordinary car, 6 years."
+        useful_life_hint: "Required for the straight-line method (定額法). Optional for the special measure for small depreciable assets (少額減価償却資産の特例), where it is used to value the asset for depreciable asset tax (償却資産税). For example: a computer, 4 years; a server, camera or software, 5 years; an ordinary car, 6 years."
     recurring_expenses:
       index:
         title: Recurring expenses

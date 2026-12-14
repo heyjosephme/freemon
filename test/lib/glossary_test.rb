@@ -15,9 +15,16 @@ class GlossaryTest < ActionDispatch::IntegrationTest
   # a user would type. Keys ending in "example" are these by convention.
   EXAMPLE = /example\z/
 
+  YEAR_OF_BOOKS = "確定申告年度 is the app's own name for a year of books, which the other languages just call a year"
+
   # "locale key" => why its Japanese names a term that its translations don't spell out.
   UNGLOSSED = {
-    "views.fiscal_years.tax_reserve.timing" => "納付時期 (when a tax is paid) only contains 納付時, the 消費税 timing"
+    "views.fiscal_years.tax_reserve.timing" => "納付時期 (when a tax is paid) only contains 納付時, the 消費税 timing",
+    "views.fiscal_years.index.empty" => YEAR_OF_BOOKS,
+    "views.fiscal_years.new.title" => YEAR_OF_BOOKS,
+    "flash.fiscal_years.created" => YEAR_OF_BOOKS,
+    "flash.fiscal_years.updated" => YEAR_OF_BOOKS,
+    "flash.fiscal_years.destroyed" => YEAR_OF_BOOKS
   }.freeze
 
   # --- the file
@@ -63,9 +70,18 @@ class GlossaryTest < ActionDispatch::IntegrationTest
     assert_raises(Freemon::Glossary::UnknownTerm) { Freemon::Glossary.term(:no_such_term) }
   end
 
-  test "every term the code asks for is in the glossary" do
+  test "every term the code asks for is in the glossary, and every term is used" do
     asked = SOURCES.flat_map { |file| File.read(file).scan(/(?<![\w.])(?:Freemon::Glossary\.)?term\(:([a-z0-9_]+)/).flatten }.map(&:to_sym).uniq
     assert_empty asked - Freemon::Glossary.entries.keys, "not in config/glossary.yml"
+
+    # Used: named in the code, a standard account's name, or written in a sentence.
+    code = SOURCES.map { |file| File.read(file) }.join
+    sentences = translations.values.flat_map(&:values).join("\n")
+    unused = Freemon::Glossary.entries.values.reject do |entry|
+      code.include?(":#{entry.key}") || ChartOfAccounts::DEFAULTS.any? { |attributes| attributes[:name] == entry.original } ||
+        sentences.include?(entry.original)
+    end
+    assert_empty unused.map(&:key), "Nothing shows these terms. Remove them from the glossary, or use them."
   end
 
   # --- accounts and their types

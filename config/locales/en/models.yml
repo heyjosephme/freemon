@@ -111,16 +111,16 @@ en:
     tax_reserve_estimator:
       income_tax:
         label: Income tax (所得税)
-        timing: By March 15 of the following year
+        timing: by March 15 of the following year
       consumption_tax:
         label: Consumption tax (消費税)
-        timing: By March 31 of the following year
+        timing: by March 31 of the following year
       resident_tax:
         label: Resident tax (住民税), estimate
-        timing: From June of the following year, in 4 instalments by ordinary collection (普通徴収)
+        timing: from June of the following year, in 4 instalments by ordinary collection (普通徴収)
       health_insurance:
         label: National Health Insurance (国民健康保険), estimate
-        timing: June of the following year to March of the year after
+        timing: from June of the following year to March of the year after
     tax_saving_simulator:
       shokibo:
         name: Small Enterprise Mutual Aid (小規模企業共済)

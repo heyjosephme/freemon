@@ -75,24 +75,12 @@ class HardCodedTextTest < ActiveSupport::TestCase
     "app/models/document_line.rb: 個" => "単位 as printed on a document"
   }.freeze
 
-  # Not yet moved into config/locales. Each area's commit takes its files off
-  # this list; a file that no longer has anything to report must come off too.
-  PENDING = Rails.root.join("test/lib/hard_coded_text_pending.txt").then { |file| file.exist? ? file.readlines(chomp: true).reject(&:blank?) : [] }.freeze
-
   test "no text is written into the code" do
-    offenses = findings.reject { |finding| PENDING.include?(finding.path) }
-
-    assert_empty offenses.map(&:to_s), <<~MESSAGE
+    assert_empty findings.map(&:to_s), <<~MESSAGE
       These strings would be shown as they are, in every language. Move the text to config/locales/<locale>/
       and ask for it with t("…") (or term(:…) for an official term). If it is deliberately Japanese
       (a PDF, bookkeeping data), list it in HardCodedTextTest with the reason.
     MESSAGE
-  end
-
-  test "the list of files still to be translated only gets shorter" do
-    done = PENDING - findings.map(&:path)
-
-    assert_empty done, "Nothing is left to report in these files: remove them from test/lib/hard_coded_text_pending.txt."
   end
 
   test "every listed exception still matches something" do

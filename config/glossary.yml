@@ -108,9 +108,6 @@ life_insurance_deduction:
 medical_expense_deduction:
   ja: 医療費控除
   en: Medical expense deduction
-donation_deduction:
-  ja: 寄附金控除
-  en: Donation deduction
 furusato_nozei:
   ja: ふるさと納税
   en: Hometown tax donation
@@ -184,9 +181,9 @@ invoice_system:
 invoice_registration_number:
   ja: 登録番号
   en: Registration number
-reduced_rate:
-  ja: 軽減税率
-  en: Reduced rate
+qualified_invoice_registration_number:
+  ja: インボイス登録番号
+  en: Invoice registration number
 tax_inclusive_accounting:
   ja: 税込経理方式
   en: Tax-inclusive accounting
@@ -216,7 +213,7 @@ useful_life:
   en: Useful life
 depreciable_asset_tax:
   ja: 償却資産税
-  en: Fixed asset tax on depreciable assets
+  en: Depreciable asset tax
 tax_exempt_threshold:
   ja: 免税点
   en: Tax-exempt threshold
@@ -255,7 +252,7 @@ net_income:
   en: Net income
 opening_capital:
   ja: 元入金
-  en: Opening capital
+  en: Owner's capital
 
 # Account types
 assets:

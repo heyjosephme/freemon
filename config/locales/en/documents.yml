@@ -154,7 +154,7 @@ en:
         address: Address
         phone: Phone
         email: Email
-        registration_number: Registration number (登録番号) for qualified invoices (インボイス)
+        registration_number: Invoice registration number (インボイス登録番号)
         registration_number_hint: Your registration number (登録番号) as an issuer of qualified invoices (適格請求書). If you leave it blank, your invoices carry no number.
         bank_account: Bank account for payment
         bank_account_hint: Printed on invoices. Left out when the bank name or the account number is blank.
@@ -172,7 +172,7 @@ en:
         address: Address
         phone: Phone
         email: Email
-        registration_number: Registration number (登録番号) for qualified invoices (インボイス)
+        registration_number: Invoice registration number (インボイス登録番号)
         no_registration_number: There is no registration number (登録番号), so your invoices are issued without one.
         bank_account: Bank account for payment
         bank_name: Bank

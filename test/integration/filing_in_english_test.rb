@@ -46,7 +46,7 @@ class FilingInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "2099 Tax reserve"
     assert_select "h2", text: "Recommended tax reserve"
     assert_select "p", text: "Resident tax (住民税), estimate"
-    assert_select "p", text: "When to pay: By March 15 of the following year"
+    assert_select "p", text: "When to pay: by March 15 of the following year"
     assert_select "p", text: "* Consumption tax (消費税) is calculated by the 20% special measure (2割特例), the one that costs you least."
     assert_select "li", text: /an income-based levy \(所得割\) of 10% plus a per-capita levy \(均等割\) of ¥5,000/
     assert_select "li", text: /\AEstimated tax prepayments \(予定納税\)/

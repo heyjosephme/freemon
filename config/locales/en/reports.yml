@@ -26,7 +26,7 @@ en:
         total_assets: Total assets
         liabilities_and_equity_section: Liabilities & equity
         total_liabilities: Total liabilities
-        opening_capital: Opening capital (元入金), start of year
+        opening_capital: Owner's capital (元入金), start of year
         total_liabilities_and_equity: Total liabilities & equity
         balanced: Assets = liabilities + equity ✓
         unbalanced: "Assets (%{assets}) ≠ liabilities + equity (%{liabilities_and_equity})"
@@ -61,7 +61,7 @@ en:
           remaining: Remaining
           # One sentence around a link: before, the link's text, after.
           note_before: "With a blue return (青色申告), an asset costing at least ¥100,000 and less than ¥400,000 (less than ¥300,000 if acquired by March 2026) can be expensed in full in the year you acquire it. On the blue return financial statement (青色申告決算書), write “%{citation}” in the description column of the “Depreciation expense (減価償却費) calculation” table. Assets that used this measure have to be declared for the "
-          note_link: fixed asset tax on depreciable assets (償却資産税)
+          note_link: depreciable asset tax (償却資産税)
           note_after: "."
           # What is written on the form, as it is written there.
           citation_example: 措法28の2
@@ -79,7 +79,7 @@ en:
         deductible_this_year: Deductible expenses (必要経費) this year
         closing_book_value: Undepreciated balance (year-end)
       fixed_asset_tax:
-        title: "FY%{year} Fixed asset tax on depreciable assets (償却資産税)"
+        title: "FY%{year} Depreciable asset tax (償却資産税)"
         empty: "No assets need to be declared as of %{date}. Assets under ¥100,000, lump-sum depreciable assets (一括償却資産) and software are exempt."
         to_expenses: Go to expenses
         estimated_tax: "Estimated tax for FY%{year}"
@@ -113,7 +113,7 @@ en:
         notes:
           title: Assumptions and notes
           scope: What is declared is “Equipment & assets” under the special measure for small depreciable assets (少額減価償却資産の特例) or the straight-line method (定額法). Assets under ¥100,000 expensed in full, lump-sum depreciable assets (一括償却資産) and software are exempt.
-          small_assets: An asset expensed in full under the special measure for small depreciable assets (少額減価償却資産の特例) is still valued over its useful life (耐用年数) for the fixed asset tax on depreciable assets (償却資産税). From ¥100,000 to under ¥200,000, treating it as a lump-sum depreciable asset (一括償却資産) makes it exempt.
+          small_assets: An asset expensed in full under the special measure for small depreciable assets (少額減価償却資産の特例) is still valued over its useful life (耐用年数) for the depreciable asset tax (償却資産税). From ¥100,000 to under ¥200,000, treating it as a lump-sum depreciable asset (一括償却資産) makes it exempt.
           valuation: Assessed value = cost × (1 − reduction rate ÷ 2); from the following fiscal year, the previous year's assessed value × (1 − reduction rate). The floor is 5% of the cost. The cost used is the tax-inclusive amount, before business-use apportionment (家事按分).
           threshold: The tax-exempt threshold (免税点) is ¥1,800,000 from FY2027 (¥1,500,000 up to FY2026). The rate is the standard 1.4%.
           one_municipality: All assets are assumed to be in the same municipality. Assets you have sold or scrapped, and vehicles subject to automobile tax, are exempt, so subtract any that apply.

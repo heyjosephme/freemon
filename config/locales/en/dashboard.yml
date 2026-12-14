@@ -87,13 +87,13 @@ en:
       index:
         title: Years
         new: ＋ New year
-        empty: There are no years for a final tax return (確定申告) yet.
+        empty: No years have been started yet.
         create_first: Create your first year
         this_year: This year
         revenue: "Sales: %{amount}"
         expenses: "Expenses: %{amount}"
       new:
-        title: New year for a final tax return (確定申告)
+        title: Start a year
       edit:
         title: Settings
       form:
@@ -111,6 +111,6 @@ en:
         business_profit_target_hint: Optional. The year's target for sales − expenses after business-use apportionment (家事按分), in yen. Leave it blank for no target.
   flash:
     fiscal_years:
-      created: The year for your final tax return (確定申告) has been created.
-      updated: The year for your final tax return (確定申告) has been updated.
-      destroyed: The year for your final tax return (確定申告) has been deleted.
+      created: The year has been created.
+      updated: The year has been updated.
+      destroyed: The year has been deleted.

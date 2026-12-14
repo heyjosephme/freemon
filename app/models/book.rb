@@ -39,7 +39,9 @@ class Book < ApplicationRecord
   after_create { ChartOfAccounts.seed(self) }
 
   # 個人事業主 / 法人: the glossary's terms.
-  def entity_type_label = Freemon::Glossary.term(entity_type.to_sym)
+  ENTITY_TYPE_TERMS = { "sole_proprietor" => :sole_proprietor, "corporation" => :corporation }.freeze
+
+  def entity_type_label = Freemon::Glossary.term(ENTITY_TYPE_TERMS.fetch(entity_type))
 
   # 事業者情報: the saved one, or a new one for this book until it has been saved.
   def profile = business_profile || BusinessProfile.new(book: self)

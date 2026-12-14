@@ -36,7 +36,7 @@ class ReportsInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "span", text: "103 Accounts receivable (売掛金)"
     assert_select "span span[lang=ja]", text: "売掛金"
     assert_select "h4", text: "Liabilities (負債)"
-    assert_select "span", text: "Opening capital (元入金), start of year"
+    assert_select "span", text: "Owner's capital (元入金), start of year"
     assert_select "p", text: "Assets = liabilities + equity ✓"
   end
 
@@ -69,7 +69,7 @@ class ReportsInEnglishTest < ActionDispatch::IntegrationTest
   test "the 償却資産税 and 減価償却 pages" do
     get fixed_asset_tax_fiscal_year_url(@fiscal_year)
 
-    assert_select "h1", text: "FY2100 Fixed asset tax on depreciable assets (償却資産税)"
+    assert_select "h1", text: "FY2100 Depreciable asset tax (償却資産税)"
     assert_select "h1 span[lang=ja]", text: "償却資産税"
     assert_equal [ "カメラ", "Jul 2099", "¥350,000", "Small-asset special measure", "5 years", "0.369", "¥285,250" ],
                  css_select("tbody tr td").map { |cell| cell.text.strip }
@@ -79,7 +79,7 @@ class ReportsInEnglishTest < ActionDispatch::IntegrationTest
     get depreciation_fiscal_year_url(@fiscal_year)
     assert_select "h1", text: "2099 Depreciation expense (減価償却費) calculation"
     assert_select "h2", text: "Special measure for small depreciable assets (少額減価償却資産の特例)"
-    assert_select "a[href=?]", fixed_asset_tax_fiscal_year_path(@fiscal_year), text: "fixed asset tax on depreciable assets (償却資産税)"
+    assert_select "a[href=?]", fixed_asset_tax_fiscal_year_path(@fiscal_year), text: "depreciable asset tax (償却資産税)"
   end
 
   test "an asset without a useful life is listed in English, with a count of years for the ones that have one" do

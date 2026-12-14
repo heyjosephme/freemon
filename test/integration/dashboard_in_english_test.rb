@@ -120,7 +120,7 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
 
       post fiscal_years_url, params: { fiscal_year: { year: 2031, filing_type: "blue_65" } }
       follow_redirect!
-      assert_select "p", text: "The year for your final tax return (確定申告) has been created."
+      assert_select "p", text: "The year has been created."
       assert_select "p", text: /No sales yet\. You can duplicate a monthly sale from the 2030 list\./ do
         assert_select "a[href='#{fiscal_year_revenues_path(previous)}']", text: "the 2030 list"
       end
@@ -130,11 +130,11 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
   test "the list of years and a year's settings" do
     get fiscal_years_url
     assert_select "h1", text: "Years"
-    assert_select "p", text: "There are no years for a final tax return (確定申告) yet."
+    assert_select "p", text: "No years have been started yet."
     assert_select "a", text: "Create your first year"
 
     get new_fiscal_year_url
-    assert_select "h1", text: "New year for a final tax return (確定申告)"
+    assert_select "h1", text: "Start a year"
     assert_select "label", text: "Type of tax return"
     assert_select "label", text: /Blue return \(青色申告\), ¥650,000 deduction\s*e-Tax and double-entry bookkeeping/
     assert_select "label", text: "When consumption tax (消費税) is deducted as an expense"
@@ -157,11 +157,11 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
 
       patch fiscal_year_url(fiscal_year), params: { fiscal_year: { business_profit_target: 300_000 } }
       follow_redirect!
-      assert_select "p", text: "The year for your final tax return (確定申告) has been updated."
+      assert_select "p", text: "The year has been updated."
 
       delete fiscal_year_url(fiscal_year)
       follow_redirect!
-      assert_select "p", text: "The year for your final tax return (確定申告) has been deleted."
+      assert_select "p", text: "The year has been deleted."
     end
   end
 end
