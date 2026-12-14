@@ -10,7 +10,7 @@ require "support/book_world"
 class IsolationTest < ActionDispatch::IntegrationTest
   # Areas whose queries don't go through the book yet. Each scoping commit
   # takes one out; the list is gone when the last one lands.
-  PENDING = %i[recurring billing scans].freeze
+  PENDING = %i[billing scans].freeze
 
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
@@ -164,6 +164,43 @@ class IsolationTest < ActionDispatch::IntegrationTest
     assert_difference -> { @mine.fiscal_year.journal_entries.count }, 1 do
       post fiscal_year_journal_entries_url(@mine.fiscal_year),
            params: { journal_entry: { date: "2099-06-01", description: "自分の科目へ", lines_attributes: lines.(@mine.account) } }
+    end
+  end
+
+  test "定期経費にする can't start from another person's expense" do
+    sign_in @mine.user
+
+    get new_recurring_expense_url(from_expense: @theirs.expense.id)
+
+    assert_response :success
+    assert_no_match(/他人/, response.body)
+  end
+
+  test "まとめて登録 and スキップ only work in one's own years" do
+    sign_in @mine.user
+
+    travel_to Time.zone.local(BookWorld::YEAR, 3, 10) do
+      assert_no_difference -> { Expense.count } do
+        post record_all_recurring_expenses_url, params: { fiscal_year_id: @theirs.fiscal_year.id }
+      end
+      assert_response :not_found
+
+      # Mine has January to March waiting, and recording them leaves theirs waiting.
+      assert_difference -> { @mine.book.expenses.count } => 3, -> { @theirs.book.expenses.count } => 0 do
+        post record_all_recurring_expenses_url, params: { fiscal_year_id: @mine.fiscal_year.id }
+      end
+      assert_equal 3, @theirs.book.recurring_expenses.pending_in(BookWorld::YEAR).size
+    end
+  end
+
+  test "the dashboard lists one's own bills that are due, not other people's" do
+    sign_in @mine.user
+
+    travel_to Time.zone.local(BookWorld::YEAR, 1, 28) do
+      get fiscal_year_url(@mine.fiscal_year)
+
+      assert_select "#catch-up", text: /自分の家賃/
+      assert_no_match(/他人の家賃/, response.body)
     end
   end
 

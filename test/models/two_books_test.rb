@@ -187,4 +187,38 @@ class TwoBooksTest < ActiveSupport::TestCase
     assert_equal alone, reports.(mine.reload)
     assert_includes reports.(theirs).first, "¥9,900,000"
   end
+
+  # --- 定期経費
+
+  test "a 定期経費 is recorded in its own book's year, and waits only on its own book's dashboard" do
+    template = @mine.recurring_expenses.create!(description: "家賃", amount: 80_000, starts_on: Date.new(2099, 1, 27))
+    @theirs.fiscal_years.create!(year: 2099)
+
+    # Theirs has a 2099, mine doesn't: there is nowhere to record it yet.
+    assert_raises(ActiveRecord::RecordNotFound) { template.expense_for(Date.new(2099, 1, 1)) }
+
+    mine = @mine.fiscal_years.create!(year: 2099)
+    expense = template.expense_for(Date.new(2099, 1, 1))
+    assert_equal mine, expense.fiscal_year
+    assert expense.save
+
+    through = { through: Date.new(2099, 2, 28) }
+    assert_equal [ Date.new(2099, 2, 27) ], @mine.recurring_expenses.pending_in(2099, **through).map(&:date)
+    assert_empty @theirs.recurring_expenses.pending_in(2099, **through)
+  end
+
+  test "an expense can't be linked to another book's 定期経費" do
+    template = @theirs.recurring_expenses.create!(description: "他人の家賃", amount: 80_000, starts_on: Date.new(2099, 1, 27))
+    expense = @mine.fiscal_years.create!(year: 2099).expenses.build(description: "家賃", amount: 80_000, date: Date.new(2099, 1, 27),
+                                                                    recurring_expense: template, recurring_month: Date.new(2099, 1, 1))
+
+    assert_not expense.valid?
+    assert_equal [ "この帳簿の定期経費ではありません" ], expense.errors[:recurring_expense]
+  end
+
+  test "定期経費にする keeps the template in the expense's book" do
+    expense = @mine.fiscal_years.create!(year: 2099).expenses.create!(description: "回線", amount: 6_000, date: Date.new(2099, 1, 27))
+
+    assert_equal @mine, RecurringExpense.from_expense(expense, today: Date.new(2099, 2, 1)).book
+  end
 end

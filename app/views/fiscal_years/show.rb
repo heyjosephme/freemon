@@ -175,7 +175,7 @@ class Views::FiscalYears::Show < Views::Base
             ul(class: "divide-y divide-line text-sm") do
               notes.each { |note| li(class: "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2", &note) }
             end
-          elsif @recurring_bills.empty? && !RecurringExpense.exists?
+          elsif @recurring_bills.empty? && !@fiscal_year.book.recurring_expenses.exists?
             p(class: "text-sm text-muted") { "確認が必要なものはありません ✓" }
           end
         end
@@ -275,7 +275,7 @@ class Views::FiscalYears::Show < Views::Base
   # pressed, never on page load.
   def recurring_bills
     if @recurring_bills.empty?
-      return unless RecurringExpense.exists?
+      return unless @fiscal_year.book.recurring_expenses.exists?
 
       p(id: "recurring-bills", class: "mb-2 text-sm text-muted") do
         plain "定期経費: 未登録はありません ✓ "

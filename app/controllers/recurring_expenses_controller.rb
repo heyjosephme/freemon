@@ -5,18 +5,18 @@ class RecurringExpensesController < ApplicationController
   before_action :set_month, only: [ :record, :skip ]
 
   def index
-    render Views::RecurringExpenses::Index.new(recurring_expenses: RecurringExpense.order(:id))
+    render Views::RecurringExpenses::Index.new(recurring_expenses: recurring_expenses.order(:id))
   end
 
   # From scratch, or 定期経費にする from an existing expense (?from_expense=ID).
   def new
-    expense = Expense.find_by(id: params[:from_expense])
-    @recurring_expense = expense ? RecurringExpense.from_expense(expense) : Current.book.recurring_expenses.new(starts_on: Date.current)
+    expense = Current.book.expenses.find_by(id: params[:from_expense])
+    @recurring_expense = expense ? RecurringExpense.from_expense(expense) : recurring_expenses.new(starts_on: Date.current)
     render Views::RecurringExpenses::New.new(recurring_expense: @recurring_expense)
   end
 
   def create
-    @recurring_expense = Current.book.recurring_expenses.new(recurring_expense_params)
+    @recurring_expense = recurring_expenses.new(recurring_expense_params)
     if @recurring_expense.save
       redirect_to recurring_expenses_path, notice: "定期経費を追加しました。"
     else
@@ -55,7 +55,7 @@ class RecurringExpensesController < ApplicationController
 
   # スキップ: a month without a bill leaves the dashboard; editing the template brings it back.
   def skip
-    fiscal_year = FiscalYear.find_by!(year: @month.year)
+    fiscal_year = Current.book.fiscal_years.find_by!(year: @month.year)
     return redirect_to(recurring_expenses_path, alert: "#{bill_name}は支払月ではありません。") unless @recurring_expense.date_in(@month)
 
     @recurring_expense.skip!(@month)
@@ -64,8 +64,8 @@ class RecurringExpensesController < ApplicationController
 
   # まとめて登録: every fixed-amount bill still open on the year's dashboard.
   def record_all
-    fiscal_year = FiscalYear.find(params.expect(:fiscal_year_id))
-    bills = RecurringExpense.pending_in(fiscal_year.year).select { |bill| bill.recurring_expense.fixed_amount? }
+    fiscal_year = Current.book.fiscal_years.find(params.expect(:fiscal_year_id))
+    bills = recurring_expenses.pending_in(fiscal_year.year).select { |bill| bill.recurring_expense.fixed_amount? }
     Expense.transaction { bills.each { |bill| bill.recurring_expense.expense_for(bill.month).save! } }
     redirect_to fiscal_year_path(fiscal_year), notice: "定期経費を#{bills.size}件登録しました。"
   rescue ActiveRecord::RecordInvalid => e
@@ -74,8 +74,10 @@ class RecurringExpensesController < ApplicationController
 
   private
 
+  def recurring_expenses = Current.book.recurring_expenses
+
   def set_recurring_expense
-    @recurring_expense = RecurringExpense.find(params[:id])
+    @recurring_expense = recurring_expenses.find(params[:id])
   end
 
   def set_month

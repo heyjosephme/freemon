@@ -34,7 +34,8 @@ class RecurringExpense < ApplicationRecord
   validate :ends_after_it_starts
 
   # Every template's bills due in the year up to the end of this month that are
-  # neither recorded nor skipped, oldest first.
+  # neither recorded nor skipped, oldest first. Asked of one book's templates:
+  # book.recurring_expenses.pending_in(year).
   def self.pending_in(year, through: Date.current.end_of_month)
     all.flat_map { |template| template.pending_in(year, through:) }.sort_by { |bill| [ bill.date, bill.recurring_expense.description ] }
   end
@@ -67,12 +68,12 @@ class RecurringExpense < ApplicationRecord
   # The payment date in the given month, or nil when nothing is due then.
   def date_in(month) = dates_in(month.year).find { |date| date.beginning_of_month == month.beginning_of_month }
 
-  # The month's bill as a new expense in its fiscal year: this template's details, the
+  # The month's bill as a new expense in its fiscal year, in this template's book: this template's details, the
   # payment date, and the amount (the template's own unless given). Nil when nothing's due.
   def expense_for(month, amount: self.amount)
     date = date_in(month) or return
 
-    FiscalYear.find_by!(year: date.year).expenses.build(
+    book.fiscal_years.find_by!(year: date.year).expenses.build(
       description:, category:, business_ratio:, invoice_eligible:, purchase_channel:, amount:, date:,
       recurring_expense: self, recurring_month: date.beginning_of_month
     )

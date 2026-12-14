@@ -95,6 +95,7 @@ class Expense < ApplicationRecord
   validate :accounting_method_fits, if: :asset?
   validates :recurring_month, uniqueness: { scope: :recurring_expense_id, message: "この月の分はもう登録されています" },
                               if: :recurring_expense_id?
+  validate :recurring_expense_in_the_same_book, if: :recurring_expense
 
   # Deductible amount after applying business use ratio (家事按分)
   def deductible_amount
@@ -170,6 +171,10 @@ class Expense < ApplicationRecord
   def months_in_service(year) = year == date.year ? 13 - date.month : 12
 
   private
+
+  def recurring_expense_in_the_same_book
+    errors.add(:recurring_expense, "この帳簿の定期経費ではありません") if fiscal_year && recurring_expense.book_id != fiscal_year.book_id
+  end
 
   def settle_asset_fields
     if ordinary?

@@ -20,7 +20,7 @@ class FiscalYearsController < ApplicationController
       months: CashflowReport.new(@fiscal_year).months,
       filing_year: open_filing_year,
       start_current_year: start_current_year?,
-      recurring_bills: RecurringExpense.pending_in(@fiscal_year.year),
+      recurring_bills: Current.book.recurring_expenses.pending_in(@fiscal_year.year),
       entry_date: entry_date
     )
   end
