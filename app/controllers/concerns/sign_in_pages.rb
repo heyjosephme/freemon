@@ -6,8 +6,6 @@
 module SignInPages
   extend ActiveSupport::Concern
 
-  TRY_LATER = "試行回数が多すぎます。しばらくしてからもう一度お試しください。"
-
   included do
     before_action { @bare_layout = true }
   end

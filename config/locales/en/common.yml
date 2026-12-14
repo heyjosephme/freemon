@@ -1,0 +1,16 @@
+# Words and formats every area uses. A phrase that belongs to one page goes
+# in that page's own file instead.
+en:
+  common:
+    back: ← Back
+    cancel: Cancel
+    create: Create
+    update: Update
+    # A year by itself.
+    year: "%{year}"
+  date:
+    formats:
+      month_day: "%b %-d"
+      year_month: "%b %Y"
+      month: "%b"
+      full: "%B %-d, %Y"

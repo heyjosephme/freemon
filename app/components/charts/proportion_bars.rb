@@ -11,7 +11,7 @@ class Components::Charts::ProportionBars < Components::Base
 
   def view_template
     if @slices.empty?
-      p(class: "text-sm text-subtle py-4") { "データがありません。" }
+      p(class: "text-sm text-subtle py-4") { t(".empty") }
       return
     end
 

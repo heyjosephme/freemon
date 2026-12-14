@@ -1,5 +1,49 @@
 # The frame every page sits in: sidebar, switchers, banners, shared components.
 ja:
+  layouts:
+    application:
+      demo_banner: "デモ: サンプルデータです。自由に入力・編集できますが、毎日午前4時にリセットされます。実際の数字は入力しないでください。"
+  flash:
+    application:
+      book_switched_elsewhere: 別のタブで帳簿を切り替えたため、この操作は行いませんでした。いま表示しているのは「%{book}」です。
   components:
     language_switcher:
       label: 表示言語
+    sidebar:
+      home: ホーム
+      expenses: 経費
+      revenues: 売上
+      filing: 申告
+      tax_summary: 税額計算
+      tax_reserve: 納税準備
+      tax_saving: 節税シミュレーション
+      reports: レポート
+      cashflow: キャッシュフロー
+      bookkeeping: 帳簿
+      settings: 設定
+      billing: 請求
+      documents: 請求書・領収書
+      clients: 取引先
+      business_profile: 事業者情報
+      shared: 共通
+      recurring_expenses: 定期経費
+      accounts: 勘定科目
+      books: 帳簿
+      manage_books: 帳簿の管理
+      source_code: ソースコード
+      sign_out: ログアウト
+      choose_year: 年度
+      all_years: すべての年度
+    alert:
+      close: 閉じる
+    attached_files:
+      heading: "添付済みファイル:"
+      hint: チェックを外して保存すると削除されます。
+    disclaimer:
+      heading: "注意: "
+      body: これは税務シミュレーションツールです。参考用としてご利用ください。正式な申告には税理士にご相談ください。
+    charts:
+      monthly_cashflow:
+        label: 月次キャッシュフロー
+      proportion_bars:
+        empty: データがありません。

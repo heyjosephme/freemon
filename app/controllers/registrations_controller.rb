@@ -6,13 +6,11 @@
 class RegistrationsController < ApplicationController
   include SignInPages
 
-  REFUSED = "登録できませんでした。入力内容を確かめて、もう一度お試しください。"
-
   allow_unauthenticated_access
   before_action :redirect_signed_in
   before_action :require_open_signup
   rate_limit to: 5, within: 1.hour, only: :create, name: "sign-up", store: Freemon::RateLimit,
-             with: -> { redirect_to sign_up_path, alert: TRY_LATER }
+             with: -> { redirect_to sign_up_path, alert: t("flash.sign_in_pages.try_later") }
 
   def new
     render Views::Registrations::New.new(user: User.new)
@@ -25,7 +23,7 @@ class RegistrationsController < ApplicationController
     if user.persisted?
       year = user.books.sole.fiscal_years.create!(year: FiscalYear.current_year)
       start_new_session_for user
-      redirect_to root_path, notice: "ようこそ。#{year.year}年の帳簿を用意しました。申告の種類は「設定」で変更できます。"
+      redirect_to root_path, notice: t("flash.registrations.welcome", year: year.year)
     else
       hide_whether_registered(user)
       render Views::Registrations::New.new(user: user), status: :unprocessable_entity
@@ -48,6 +46,6 @@ class RegistrationsController < ApplicationController
     return if taken.empty?
 
     taken.each { |error| user.errors.delete(:email_address, error.type) }
-    flash.now[:alert] = REFUSED if user.errors.empty?
+    flash.now[:alert] = t("flash.registrations.refused") if user.errors.empty?
   end
 end

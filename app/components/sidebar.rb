@@ -6,7 +6,9 @@
 # the links point into the year being viewed, or the home year on pages that
 # have none.
 class Components::Sidebar < Components::Base
-  ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
+  # One scrolling row on narrow screens; in the column a long label ("Income
+  # statement (損益計算書)") wraps instead of being cut off.
+  ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm lg:whitespace-normal lg:leading-snug"
   HEADING = "hidden lg:block px-3 pt-5 pb-1 text-xs font-medium text-subtle"
 
   # `fiscal_years` are the current book's, newest first. `books` are the
@@ -34,15 +36,15 @@ class Components::Sidebar < Components::Base
 
       div(class: "flex gap-1 overflow-x-auto px-2 py-3 lg:block lg:px-2 lg:pb-6") do
         year_links if @year
-        heading "請求 (Billing)"
-        item "請求書・領収書", "file-text", documents_path
-        item "取引先", "users", clients_path
-        item "事業者情報", "store", business_profile_path
-        heading "共通 (Shared)"
-        item "定期経費", "repeat", recurring_expenses_path
-        item "勘定科目", "list-tree", accounts_path
-        item "帳簿", "library", books_path if @books.any?
-        item "ソースコード", "code", Rails.configuration.x.source_url
+        heading t(".billing")
+        item t(".documents"), "file-text", documents_path
+        item t(".clients"), "users", clients_path
+        item t(".business_profile"), "store", business_profile_path
+        heading t(".shared")
+        item t(".recurring_expenses"), "repeat", recurring_expenses_path
+        item t(".accounts"), "list-tree", accounts_path
+        item t(".books"), "library", books_path if @books.any?
+        item t(".source_code"), "code", Rails.configuration.x.source_url
         render Components::LanguageSwitcher.new(class: "px-3 py-1.5 lg:mt-3")
         account if @user
       end
@@ -58,37 +60,37 @@ class Components::Sidebar < Components::Base
   end
 
   def year_links
-    item "ホーム", "house", fiscal_year_path(@year), exact: true
-    item "経費", "receipt-japanese-yen", fiscal_year_expenses_path(@year)
-    item "売上", "banknote", fiscal_year_revenues_path(@year)
+    item t(".home"), "house", fiscal_year_path(@year), exact: true
+    item t(".expenses"), "receipt-japanese-yen", fiscal_year_expenses_path(@year)
+    item t(".revenues"), "banknote", fiscal_year_revenues_path(@year)
 
-    heading "申告 (Filing)"
-    item "給与所得", "briefcase", @year.salary_income ? fiscal_year_salary_income_path(@year) : new_fiscal_year_salary_income_path(@year)
-    item "所得控除", "circle-minus", fiscal_year_deductions_path(@year)
-    item "税額計算", "calculator", tax_summary_fiscal_year_path(@year)
-    item "納税準備", "piggy-bank", tax_reserve_fiscal_year_path(@year)
-    item "節税シミュレーション", "lightbulb", tax_saving_fiscal_year_path(@year)
+    heading t(".filing")
+    item term(:salary_income), "briefcase", @year.salary_income ? fiscal_year_salary_income_path(@year) : new_fiscal_year_salary_income_path(@year)
+    item term(:income_deductions), "circle-minus", fiscal_year_deductions_path(@year)
+    item t(".tax_summary"), "calculator", tax_summary_fiscal_year_path(@year)
+    item t(".tax_reserve"), "piggy-bank", tax_reserve_fiscal_year_path(@year)
+    item t(".tax_saving"), "lightbulb", tax_saving_fiscal_year_path(@year)
 
-    heading "レポート (Reports)"
-    item "キャッシュフロー", "chart-column", cashflow_fiscal_year_path(@year)
-    item "損益計算書", "trending-up", income_statement_fiscal_year_path(@year)
-    item "貸借対照表", "scale", balance_sheet_fiscal_year_path(@year)
+    heading t(".reports")
+    item t(".cashflow"), "chart-column", cashflow_fiscal_year_path(@year)
+    item term(:income_statement), "trending-up", income_statement_fiscal_year_path(@year)
+    item term(:balance_sheet), "scale", balance_sheet_fiscal_year_path(@year)
 
-    heading "帳簿 (Books)"
-    item "仕訳帳", "book-open", fiscal_year_journal_entries_path(@year)
-    item "総勘定元帳", "book-text", general_ledger_fiscal_year_path(@year)
-    item "減価償却", "trending-down", depreciation_fiscal_year_path(@year)
-    item "償却資産税", "landmark", fixed_asset_tax_fiscal_year_path(@year)
+    heading t(".bookkeeping")
+    item term(:journal), "book-open", fiscal_year_journal_entries_path(@year)
+    item term(:general_ledger), "book-text", general_ledger_fiscal_year_path(@year)
+    item term(:depreciation), "trending-down", depreciation_fiscal_year_path(@year)
+    item term(:depreciable_asset_tax), "landmark", fixed_asset_tax_fiscal_year_path(@year)
 
-    heading "#{@year.year}年"
-    item "設定", "settings", edit_fiscal_year_path(@year)
+    heading t("common.year", year: @year.year)
+    item t(".settings"), "settings", edit_fiscal_year_path(@year)
   end
 
   # Who is signed in, and the way out.
   def account
     heading @user.email_address
     button_to(session_path, method: :delete, class: "#{ITEM} w-full cursor-pointer text-muted hover:bg-sunken hover:text-ink") do
-      icon_and_label("log-out", "ログアウト")
+      icon_and_label("log-out", t(".sign_out"))
     end
   end
 
@@ -112,7 +114,7 @@ class Components::Sidebar < Components::Base
   def book_switcher
     details(class: "relative", id: "book-switcher", data: { controller: "dropdown" }) do
       summary(class: "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken [&::-webkit-details-marker]:hidden") do
-        span(class: "max-w-32 truncate lg:max-w-none") { @book&.name || "帳簿" }
+        span(class: "max-w-32 truncate lg:max-w-none") { @book&.name || t(".books") }
         span(class: "text-xs text-subtle", aria_hidden: "true") { "▾" }
       end
       div(class: "absolute right-0 z-20 mt-2 w-56 rounded-md bg-surface py-1 shadow-lg ring-1 ring-line lg:left-0 lg:right-auto") do
@@ -124,7 +126,7 @@ class Components::Sidebar < Components::Base
           end
         end
         div(class: "my-1 border-t border-line")
-        a(href: books_path, class: menu_item_classes) { "帳簿の管理" }
+        a(href: books_path, class: menu_item_classes) { t(".manage_books") }
       end
     end
   end
@@ -132,15 +134,15 @@ class Components::Sidebar < Components::Base
   def year_switcher
     details(class: "relative", data: { controller: "dropdown" }) do
       summary(class: "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken [&::-webkit-details-marker]:hidden") do
-        plain(@year ? "#{@year.year}年" : "年度")
+        plain(@year ? t("common.year", year: @year.year) : t(".choose_year"))
         span(class: "text-xs text-subtle", aria_hidden: "true") { "▾" }
       end
       div(class: "absolute right-0 z-10 mt-2 w-40 rounded-md bg-surface py-1 shadow-lg ring-1 ring-line lg:left-0 lg:right-auto") do
         @fiscal_years.each do |fiscal_year|
-          a(href: fiscal_year_path(fiscal_year), class: menu_item_classes(active: fiscal_year == @year)) { "#{fiscal_year.year}年" }
+          a(href: fiscal_year_path(fiscal_year), class: menu_item_classes(active: fiscal_year == @year)) { t("common.year", year: fiscal_year.year) }
         end
         div(class: "my-1 border-t border-line") if @fiscal_years.any?
-        a(href: fiscal_years_path, class: menu_item_classes) { "すべての年度" }
+        a(href: fiscal_years_path, class: menu_item_classes) { t(".all_years") }
       end
     end
   end

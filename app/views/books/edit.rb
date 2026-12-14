@@ -6,7 +6,7 @@ class Views::Books::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "帳簿の名前を変更", back_path: books_path)
+    render PageHeader.new(title: t(".title"), back_path: books_path)
     render Views::Books::Form.new(book: @book)
   end
 end

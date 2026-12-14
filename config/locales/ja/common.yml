@@ -1,0 +1,16 @@
+# Words and formats every area uses. A phrase that belongs to one page goes
+# in that page's own file instead.
+ja:
+  common:
+    back: ← 戻る
+    cancel: キャンセル
+    create: 作成
+    update: 更新
+    # A year by itself.
+    year: "%{year}年"
+  date:
+    formats:
+      month_day: "%m/%d"
+      year_month: "%Y年%-m月"
+      month: "%-m月"
+      full: "%Y年%-m月%-d日"

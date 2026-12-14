@@ -1,0 +1,36 @@
+# 帳簿: a user's books.
+ja:
+  views:
+    books:
+      index:
+        title: 帳簿
+        add: ＋ 帳簿を追加
+        intro: 帳簿は、一人の納税者の記録一式です（年度、売上・経費、仕訳、勘定科目、取引先、請求書）。ほかの帳簿とは混ざりません。
+        current: 表示中
+        switch: 切り替え
+        rename: 名前を変更
+      new:
+        title: 帳簿の追加
+      edit:
+        title: 帳簿の名前を変更
+      form:
+        name: 帳簿の名前
+        name_example: "例: 山田デザイン事務所"
+        name_hint: 自分でわかる名前で構いません。書類には印字しません。
+        new_book_note: 個人事業主の帳簿として、標準の勘定科目とともに作成します。作成後はこの帳簿に切り替わります。
+  flash:
+    books:
+      created: 帳簿「%{name}」を作成しました。
+      renamed: 帳簿の名前を変更しました。
+      switched: 帳簿「%{name}」に切り替えました。
+  models:
+    book:
+      # What a user's first book is called until they rename it.
+      default_name: 帳簿
+  activerecord:
+    errors:
+      models:
+        book:
+          attributes:
+            name:
+              blank: 帳簿の名前を入力してください

@@ -26,7 +26,7 @@ module Freemon
 
       User.transaction do
         User.create!(email_address: OWNER_EMAIL, password: SecureRandom.base58(32)).tap do |user|
-          user.books.create!(name: Book::DEFAULT_NAME)
+          user.books.create!(name: Book.default_name)
         end
       end
     end

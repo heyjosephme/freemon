@@ -1,0 +1,68 @@
+# Signing in, signing up and password reset, with the mail it sends.
+ja:
+  views:
+    sessions:
+      new:
+        title: ログイン
+        email_address: メールアドレス
+        password: パスワード
+        submit: ログイン
+        forgot_password: パスワードをお忘れですか？
+        sign_up: アカウントを作成
+    registrations:
+      new:
+        title: アカウント作成
+        email_address: メールアドレス
+        password: パスワード
+        password_hint: "%{count}文字以上"
+        password_confirmation: もう一度入力
+        submit: アカウントを作成
+        sign_in: すでにアカウントをお持ちの方はログイン
+    passwords:
+      new:
+        title: パスワードの再設定
+        intro: 登録したメールアドレスに、再設定用のリンクを送ります。
+        email_address: メールアドレス
+        submit: 再設定用のリンクを送る
+        back_to_sign_in: ログインに戻る
+      edit:
+        title: 新しいパスワード
+        password: 新しいパスワード
+        password_hint: "%{count}文字以上"
+        password_confirmation: もう一度入力
+        submit: パスワードを変更
+  flash:
+    sessions:
+      invalid: メールアドレスまたはパスワードが正しくありません。
+    sign_in_pages:
+      try_later: 試行回数が多すぎます。しばらくしてからもう一度お試しください。
+    registrations:
+      welcome: ようこそ。%{year}年の帳簿を用意しました。申告の種類は「設定」で変更できます。
+      refused: 登録できませんでした。入力内容を確かめて、もう一度お試しください。
+    passwords:
+      sent: 登録済みのメールアドレスであれば、パスワード再設定の案内を送信しました。
+      changed: パスワードを変更しました。新しいパスワードでログインしてください。
+      invalid_link: 再設定用のリンクが無効か、期限が切れています。もう一度お試しください。
+  passwords_mailer:
+    reset:
+      subject: Freemon パスワードの再設定
+      intro: Freemon のパスワード再設定のご案内です。
+      link: パスワードを再設定する
+      link_follows: "次のページでパスワードを再設定できます:"
+      expiry: このリンクは%{minutes}分間有効です。
+      ignore: 心当たりがない場合は、このメールを破棄してください。パスワードは変更されません。
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            email_address:
+              blank: メールアドレスを入力してください
+              invalid: メールアドレスの形式が正しくありません
+              taken: このメールアドレスは使えません
+            password:
+              blank: パスワードを入力してください
+              too_short: パスワードは%{count}文字以上で入力してください
+              too_many_bytes: パスワードが長すぎます（%{count}バイトまで）
+            password_confirmation:
+              confirmation: 確認用のパスワードが一致しません

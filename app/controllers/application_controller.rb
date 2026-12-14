@@ -26,7 +26,7 @@ class ApplicationController < ActionController::Base
     return if params[:_book].blank? || params[:_book].to_s == Current.book.id.to_s
 
     redirect_to root_path, status: :see_other,
-                           alert: "別のタブで帳簿を切り替えたため、この操作は行いませんでした。いま表示しているのは「#{Current.book.name}」です。"
+                           alert: t("flash.application.book_switched_elsewhere", book: Current.book.name)
   end
 
   # The signed-in user's books, for the sidebar's switcher. One book, or the

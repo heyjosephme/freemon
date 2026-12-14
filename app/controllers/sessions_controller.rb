@@ -6,7 +6,7 @@ class SessionsController < ApplicationController
   allow_unauthenticated_access only: %i[new create]
   before_action :redirect_signed_in, only: %i[new create]
   rate_limit to: 10, within: 3.minutes, only: :create, name: "sign-in", store: Freemon::RateLimit,
-             with: -> { redirect_to new_session_path, alert: TRY_LATER }
+             with: -> { redirect_to new_session_path, alert: t("flash.sign_in_pages.try_later") }
 
   def new
     render Views::Sessions::New.new(email_address: params[:email_address])
@@ -19,7 +19,7 @@ class SessionsController < ApplicationController
       start_new_session_for user
       redirect_to after_authentication_url
     else
-      redirect_to new_session_path(email_address: params[:email_address].to_s.first(254)), alert: "メールアドレスまたはパスワードが正しくありません。"
+      redirect_to new_session_path(email_address: params[:email_address].to_s.first(254)), alert: t("flash.sessions.invalid")
     end
   end
 

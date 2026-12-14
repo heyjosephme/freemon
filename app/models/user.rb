@@ -5,7 +5,7 @@
 class User < ApplicationRecord
   PASSWORD_LENGTH = 12..72 # bcrypt reads no further than 72 bytes
 
-  # The validations are written out below, for Japanese messages.
+  # The validations are written out below; their messages are in config/locales (auth.yml).
   has_secure_password validations: false
   has_many :sessions, dependent: :destroy
   # The books this user keeps. Read through here wherever "which books may
@@ -14,19 +14,16 @@ class User < ApplicationRecord
 
   normalizes :email_address, with: ->(email) { email.strip.downcase }
 
-  validates :email_address, presence: { message: "メールアドレスを入力してください" },
-                            format: { with: URI::MailTo::EMAIL_REGEXP, message: "メールアドレスの形式が正しくありません", allow_blank: true },
-                            uniqueness: { message: "このメールアドレスは使えません" }
-  validates :password, presence: { message: "パスワードを入力してください" }, if: -> { password_digest.blank? }
-  validates :password, length: { minimum: PASSWORD_LENGTH.min, message: "パスワードは#{PASSWORD_LENGTH.min}文字以上で入力してください" },
-                       confirmation: { message: "確認用のパスワードが一致しません" }, allow_blank: true
+  validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }, uniqueness: true
+  validates :password, presence: true, if: -> { password_digest.blank? }
+  validates :password, length: { minimum: PASSWORD_LENGTH.min }, confirmation: true, allow_blank: true
   validate :password_fits_bcrypt
   # The language of the interface and of mail to this person (Freemon::Locale).
   validates :locale, inclusion: { in: ->(_user) { Freemon::Locale.available } }
 
   # A new user with their first book: a sole proprietor's, with its chart of
   # accounts. Returns the user, saved, or unsaved with errors and no book.
-  def self.register(attributes, book_name: Book::DEFAULT_NAME)
+  def self.register(attributes, book_name: Book.default_name)
     new(attributes).tap do |user|
       transaction { user.books.create!(name: book_name) if user.save }
     end
@@ -35,6 +32,6 @@ class User < ApplicationRecord
   private
 
   def password_fits_bcrypt
-    errors.add(:password, "パスワードが長すぎます（#{PASSWORD_LENGTH.max}バイトまで）") if password.present? && password.bytesize > PASSWORD_LENGTH.max
+    errors.add(:password, :too_many_bytes, count: PASSWORD_LENGTH.max) if password.present? && password.bytesize > PASSWORD_LENGTH.max
   end
 end

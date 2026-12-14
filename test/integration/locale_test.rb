@@ -53,6 +53,40 @@ class LocaleTest < ActionDispatch::IntegrationTest
     assert_language "ja"
   end
 
+  test "the pages before signing in are written in the language they are shown in" do
+    get new_session_url, headers: ENGLISH_BROWSER
+    assert_select "h1", text: "Sign in"
+    assert_select "label", text: "Email"
+    assert_select "a", text: "Forgot your password?"
+
+    get new_session_url, headers: JAPANESE_BROWSER
+    assert_select "h1", text: "ログイン"
+
+    post session_url, params: { email_address: "nobody@example.com", password: "wrong" }, headers: ENGLISH_BROWSER
+    follow_redirect!(headers: ENGLISH_BROWSER.dup)
+    assert_select "p", text: "The email address or password is incorrect."
+  end
+
+  test "a sign-up in English gets its mistakes and its welcome in English, and books named in English" do
+    post sign_up_url, headers: ENGLISH_BROWSER, params: { email_address: "hanako@example.com", password: "short", password_confirmation: "shor" }
+    assert_response :unprocessable_entity
+    assert_select "p", text: "The password must be at least 12 characters"
+    assert_select "p", text: "The two passwords don't match"
+
+    travel_to Time.zone.local(2031, 5, 10) do
+      post sign_up_url, headers: ENGLISH_BROWSER, params: { email_address: "hanako@example.com", password: PASSWORD, password_confirmation: PASSWORD }
+      follow_redirect!(headers: ENGLISH_BROWSER.dup) while response.redirect?
+    end
+    assert_select "p", text: "Welcome. Your books for 2031 are ready. You can change the type of tax return under Settings."
+    assert_equal "My books", User.find_by!(email_address: "hanako@example.com").books.sole.name
+  end
+
+  test "a sign-up in Japanese names the first book in Japanese" do
+    post sign_up_url, headers: JAPANESE_BROWSER, params: { email_address: "taro@example.com", password: PASSWORD, password_confirmation: PASSWORD }
+
+    assert_equal "帳簿", User.find_by!(email_address: "taro@example.com").books.sole.name
+  end
+
   # --- signing up and in
 
   test "a new user gets the language the sign-up page was showing" do

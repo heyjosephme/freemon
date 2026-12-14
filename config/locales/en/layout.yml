@@ -1,5 +1,49 @@
 # The frame every page sits in: sidebar, switchers, banners, shared components.
 en:
+  layouts:
+    application:
+      demo_banner: "Demo: this is sample data. Enter and edit anything you like; it is reset every day at 4 a.m. (Japan time). Don't enter real figures."
+  flash:
+    application:
+      book_switched_elsewhere: You switched books in another tab, so this wasn't done. You are now looking at “%{book}”.
   components:
     language_switcher:
       label: Display language
+    sidebar:
+      home: Home
+      expenses: Expenses
+      revenues: Sales
+      filing: Filing
+      tax_summary: Tax calculation
+      tax_reserve: Tax reserve
+      tax_saving: Tax-saving simulator
+      reports: Reports
+      cashflow: Cash flow
+      bookkeeping: Bookkeeping
+      settings: Settings
+      billing: Billing
+      documents: Invoices & receipts
+      clients: Clients
+      business_profile: Business profile
+      shared: Shared
+      recurring_expenses: Recurring expenses
+      accounts: Accounts (勘定科目)
+      books: Books
+      manage_books: Manage books
+      source_code: Source code
+      sign_out: Sign out
+      choose_year: Year
+      all_years: All years
+    alert:
+      close: Close
+    attached_files:
+      heading: "Attached files:"
+      hint: Untick a file and save to delete it.
+    disclaimer:
+      heading: "Note: "
+      body: This is a tax simulation tool, for reference only. Please consult a tax accountant for your actual filing.
+    charts:
+      monthly_cashflow:
+        label: Monthly cash flow
+      proportion_bars:
+        empty: No data yet.

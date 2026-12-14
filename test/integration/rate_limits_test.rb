@@ -19,7 +19,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
       post session_url, params: { email_address: user.email_address, password: PASSWORD }
       assert_redirected_to new_session_url
       follow_redirect!
-      assert_select "p", text: SignInPages::TRY_LATER
+      assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
       assert_empty Session.all
 
       post session_url, params: { email_address: user.email_address, password: PASSWORD }, headers: { "REMOTE_ADDR" => "203.0.113.7" }
@@ -49,7 +49,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
       post passwords_url, params: { email_address: user.email_address }
       assert_redirected_to new_password_url
       follow_redirect!
-      assert_select "p", text: SignInPages::TRY_LATER
+      assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
     end
     assert_no_enqueued_emails
   end
@@ -66,7 +66,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
       end
       assert_redirected_to sign_up_url
       follow_redirect!
-      assert_select "p", text: SignInPages::TRY_LATER
+      assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
 
       travel 1.hour + 1.second do
         assert_difference -> { User.count }, 1 do

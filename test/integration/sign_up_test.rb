@@ -66,7 +66,7 @@ class SignUpTest < ActionDispatch::IntegrationTest
       post sign_up_url, params: NEW
     end
     assert_response :unprocessable_entity
-    assert_select "p", text: RegistrationsController::REFUSED
+    assert_select "p", text: I18n.t("flash.registrations.refused")
     assert_no_match(/使えません|登録済み/, response.body)
 
     # With another mistake as well, only the other mistake is reported, as for anyone.

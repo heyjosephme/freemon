@@ -10,6 +10,8 @@
 # The dashboard draws a shorter one without the line (height:, cumulative: false)
 # and marks the month in progress (current_month:, 1–12).
 class Components::Charts::MonthlyCashflow < Phlex::SVG
+  include Components::Translating
+
   VB_W = 720.0
   PAD_L = 10.0
   PAD_R = 10.0
@@ -30,7 +32,7 @@ class Components::Charts::MonthlyCashflow < Phlex::SVG
 
   def view_template
     svg(viewBox: "0 0 #{VB_W.to_i} #{@height.to_i}", class: "w-full h-auto", role: "img",
-        aria_label: "月次キャッシュフロー") do
+        aria_label: t(".label")) do
       @months.each_with_index do |m, i|
         c = center_x(i)
         current = m.month == @current_month

@@ -18,7 +18,7 @@ class Components::AttachedFiles < Components::Base
     return if @attachments.empty?
 
     div(class: "mb-4") do
-      p(class: "text-sm font-medium text-ink mb-2") { "添付済みファイル:" }
+      p(class: "text-sm font-medium text-ink mb-2") { t(".heading") }
       @attachments.each do |attachment|
         label(class: "flex items-center gap-2 text-sm text-muted mb-1") do
           input(type: "checkbox", name: @field_name, value: attachment.signed_id, checked: true,
@@ -27,7 +27,7 @@ class Components::AttachedFiles < Components::Base
           span(class: "text-subtle") { "(#{ActiveSupport::NumberHelper.number_to_human_size(attachment.byte_size)})" }
         end
       end
-      p(class: "mt-1 text-sm text-muted") { "チェックを外して保存すると削除されます。" }
+      p(class: "mt-1 text-sm text-muted") { t(".hint") }
     end
   end
 end

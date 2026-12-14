@@ -11,12 +11,12 @@ class AccountsTest < ApplicationSystemTestCase
   test "a new person signs up, lands on this year's dashboard, signs out and back in" do
     travel_to Time.zone.local(2031, 5, 10) do
       visit root_path
-      assert_selector "h1", text: "ログイン (Sign in)"
+      assert_selector "h1", text: "ログイン"
 
       click_on "アカウントを作成"
-      fill_in "メールアドレス (Email)", with: "hanako@example.com"
-      fill_in "パスワード (Password)", with: PASSWORD
-      fill_in "もう一度入力 (Confirm)", with: PASSWORD
+      fill_in "メールアドレス", with: "hanako@example.com"
+      fill_in "パスワード", with: PASSWORD
+      fill_in "もう一度入力", with: PASSWORD
       click_on "アカウントを作成"
 
       assert_text "ようこそ。2031年の帳簿を用意しました。"
@@ -24,12 +24,12 @@ class AccountsTest < ApplicationSystemTestCase
       assert_selector "nav", text: "hanako@example.com"
 
       click_on "ログアウト"
-      assert_selector "h1", text: "ログイン (Sign in)"
+      assert_selector "h1", text: "ログイン"
       visit fiscal_years_path
-      assert_selector "h1", text: "ログイン (Sign in)" # signed out for real
+      assert_selector "h1", text: "ログイン" # signed out for real
 
-      fill_in "メールアドレス (Email)", with: "hanako@example.com"
-      fill_in "パスワード (Password)", with: PASSWORD
+      fill_in "メールアドレス", with: "hanako@example.com"
+      fill_in "パスワード", with: PASSWORD
       click_on "ログイン"
       assert_selector "h1", text: "年度一覧 (Fiscal Years)" # where they were going
     end
@@ -39,20 +39,20 @@ class AccountsTest < ApplicationSystemTestCase
     mailbox = ActionMailer::Base.deliveries
     visit new_session_path
     click_on "パスワードをお忘れですか？"
-    fill_in "メールアドレス (Email)", with: user.email_address
+    fill_in "メールアドレス", with: user.email_address
     perform_enqueued_jobs { click_on "再設定用のリンクを送る" }
     assert_text "パスワード再設定の案内を送信しました"
 
     link = mailbox.last.text_part.body.decoded[%r{https?://\S+/passwords/\S+/edit}]
     visit URI(link).request_uri
-    fill_in "新しいパスワード (New password)", with: "a brand new password"
-    fill_in "もう一度入力 (Confirm)", with: "a brand new password"
+    fill_in "新しいパスワード", with: "a brand new password"
+    fill_in "もう一度入力", with: "a brand new password"
     click_on "パスワードを変更"
     assert_text "パスワードを変更しました。"
 
-    fill_in "メールアドレス (Email)", with: user.email_address
-    fill_in "パスワード (Password)", with: "a brand new password"
+    fill_in "メールアドレス", with: user.email_address
+    fill_in "パスワード", with: "a brand new password"
     click_on "ログイン"
-    assert_no_selector "h1", text: "ログイン (Sign in)"
+    assert_no_selector "h1", text: "ログイン"
   end
 end

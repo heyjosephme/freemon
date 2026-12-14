@@ -151,7 +151,8 @@ class LocaleFilesTest < ActiveSupport::TestCase
   def references
     @references ||= SOURCES.flat_map do |file|
       path = relative(Pathname(file))
-      scope = path[%r{\Aapp/((?:views|components)/.+)\.rb\z}, 1]&.tr("/", ".")
+      # Phlex classes ask as views.expenses.index.…; a template, as Rails does, as expenses.index.…
+      scope = (path[%r{\Aapp/((?:views|components)/.+)\.rb\z}, 1] || path[%r{\Aapp/views/(.+?)\.\w+\.erb\z}, 1])&.tr("/", ".")
       File.readlines(file).each_with_index.flat_map do |line, index|
         next [] if line.strip.start_with?("#")
 

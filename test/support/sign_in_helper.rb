@@ -23,10 +23,10 @@ module SignInHelper
   module System
     def sign_in(user = self.user, password: ActiveSupport::TestCase::PASSWORD)
       visit new_session_path
-      fill_in "メールアドレス (Email)", with: user.email_address
-      fill_in "パスワード (Password)", with: password
+      fill_in "メールアドレス", with: user.email_address
+      fill_in "パスワード", with: password
       click_on "ログイン"
-      assert_no_field "パスワード (Password)" # the redirect has landed
+      assert_no_field "パスワード" # the redirect has landed
     end
   end
 end

@@ -10,7 +10,7 @@ class SignInTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
-    assert_select "h1", text: "ログイン (Sign in)"
+    assert_select "h1", text: "ログイン"
     assert_select "nav", count: 0 # no sidebar before signing in
 
     post session_url, params: { email_address: user.email_address, password: PASSWORD }

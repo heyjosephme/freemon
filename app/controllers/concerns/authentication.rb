@@ -56,7 +56,7 @@ module Authentication
   # one here is only a backstop.
   def book_of(session)
     books = session.user.books
-    books.find_by(id: session.book_id) || books.order(:id).first || books.create!(name: Book::DEFAULT_NAME)
+    books.find_by(id: session.book_id) || books.order(:id).first || books.create!(name: Book.default_name)
   end
 
   # bin/freemon's instance: no login screen for its one user, on this machine.

@@ -8,11 +8,11 @@ class Views::Books::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "帳簿 (Books)") do
-      render Button.new(href: new_book_path, size: :sm) { "＋ 帳簿を追加" }
+    render PageHeader.new(title: t(".title")) do
+      render Button.new(href: new_book_path, size: :sm) { t(".add") }
     end
     p(class: "mb-6 text-sm text-muted") do
-      "帳簿は、一人の納税者の記録一式です（年度、売上・経費、仕訳、勘定科目、取引先、請求書）。ほかの帳簿とは混ざりません。"
+      t(".intro")
     end
 
     render Card.new do
@@ -30,11 +30,11 @@ class Views::Books::Index < Views::Base
       end
       div(class: "flex items-center gap-3") do
         if book == @current
-          render Badge.new(text: "表示中", color: :green)
+          render Badge.new(text: t(".current"), color: :green)
         else
-          button_to "切り替え", switch_book_path(book), class: Button.classes(variant: :secondary, size: :sm)
+          button_to t(".switch"), switch_book_path(book), class: Button.classes(variant: :secondary, size: :sm)
         end
-        a(href: edit_book_path(book), class: "text-sm #{LINK}") { "名前を変更" }
+        a(href: edit_book_path(book), class: "text-sm #{LINK}") { t(".rename") }
       end
     end
   end

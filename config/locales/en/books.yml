@@ -1,0 +1,36 @@
+# 帳簿: a user's books.
+en:
+  views:
+    books:
+      index:
+        title: Books
+        add: ＋ Add a set of books
+        intro: A set of books is the complete records of one taxpayer (years, sales and expenses, journal, accounts (勘定科目), clients, invoices). It never mixes with another.
+        current: Viewing
+        switch: Switch
+        rename: Rename
+      new:
+        title: Add a set of books
+      edit:
+        title: Rename books
+      form:
+        name: Name
+        name_example: "e.g. Yamada Design Office"
+        name_hint: Any name you'll recognise. It isn't printed on documents.
+        new_book_note: These will be the books of a sole proprietor (個人事業主), created with the standard accounts (勘定科目). You'll be switched to them once they are created.
+  flash:
+    books:
+      created: Created the books “%{name}”.
+      renamed: The books have been renamed.
+      switched: Switched to the books “%{name}”.
+  models:
+    book:
+      # What a user's first book is called until they rename it.
+      default_name: My books
+  activerecord:
+    errors:
+      models:
+        book:
+          attributes:
+            name:
+              blank: Please give the books a name

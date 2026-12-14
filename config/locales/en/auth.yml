@@ -1,0 +1,68 @@
+# Signing in, signing up and password reset, with the mail it sends.
+en:
+  views:
+    sessions:
+      new:
+        title: Sign in
+        email_address: Email
+        password: Password
+        submit: Sign in
+        forgot_password: Forgot your password?
+        sign_up: Create an account
+    registrations:
+      new:
+        title: Create an account
+        email_address: Email
+        password: Password
+        password_hint: "At least %{count} characters"
+        password_confirmation: Password again
+        submit: Create account
+        sign_in: Already have an account? Sign in
+    passwords:
+      new:
+        title: Reset your password
+        intro: We'll send a reset link to the email address you registered.
+        email_address: Email
+        submit: Send reset link
+        back_to_sign_in: Back to sign in
+      edit:
+        title: New password
+        password: New password
+        password_hint: "At least %{count} characters"
+        password_confirmation: Password again
+        submit: Change password
+  flash:
+    sessions:
+      invalid: The email address or password is incorrect.
+    sign_in_pages:
+      try_later: Too many attempts. Please wait a while and try again.
+    registrations:
+      welcome: Welcome. Your books for %{year} are ready. You can change the type of tax return under Settings.
+      refused: We couldn't create the account. Please check what you entered and try again.
+    passwords:
+      sent: If that email address is registered, we've sent it instructions for resetting the password.
+      changed: Your password has been changed. Please sign in with the new one.
+      invalid_link: The reset link is invalid or has expired. Please try again.
+  passwords_mailer:
+    reset:
+      subject: Reset your Freemon password
+      intro: Here is how to reset your Freemon password.
+      link: Reset my password
+      link_follows: "You can reset your password on this page:"
+      expiry: This link is valid for %{minutes} minutes.
+      ignore: If you didn't ask for this, you can ignore this email. Your password won't change.
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            email_address:
+              blank: Please enter your email address
+              invalid: This doesn't look like an email address
+              taken: This email address can't be used
+            password:
+              blank: Please enter a password
+              too_short: The password must be at least %{count} characters
+              too_many_bytes: The password is too long (at most %{count} bytes)
+            password_confirmation:
+              confirmation: The two passwords don't match

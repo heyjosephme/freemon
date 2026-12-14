@@ -24,7 +24,7 @@ class BooksController < ApplicationController
     @book = books.new(book_params)
     if @book.save
       Current.session.update!(book: @book)
-      redirect_to root_path, notice: "帳簿「#{@book.name}」を作成しました。"
+      redirect_to root_path, notice: t("flash.books.created", name: @book.name)
     else
       render Views::Books::New.new(book: @book), status: :unprocessable_entity
     end
@@ -36,7 +36,7 @@ class BooksController < ApplicationController
 
   def update
     if @book.update(book_params)
-      redirect_to books_path, notice: "帳簿の名前を変更しました。"
+      redirect_to books_path, notice: t("flash.books.renamed")
     else
       render Views::Books::Edit.new(book: @book), status: :unprocessable_entity
     end
@@ -44,7 +44,7 @@ class BooksController < ApplicationController
 
   def switch
     Current.session.update!(book: @book)
-    redirect_to root_path, notice: "帳簿「#{@book.name}」に切り替えました。", status: :see_other
+    redirect_to root_path, notice: t("flash.books.switched", name: @book.name), status: :see_other
   end
 
   private
