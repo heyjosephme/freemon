@@ -9,9 +9,9 @@
 # gain a book_id, and their unique indexes become per book. SQLite rebuilds a
 # table to add a foreign key or a NOT NULL, so before finishing the migration
 # reads back every row of every table that existed and compares it with what
-# was there when it started. Any difference, or any broken foreign key, raises,
-# which rolls the whole migration back (it runs in one transaction) and leaves
-# the database exactly as it was.
+# was there when it started. Any difference, or any foreign key that wasn't
+# already broken, raises, which rolls the whole migration back (it runs in one
+# transaction) and leaves the database exactly as it was.
 #
 # It uses no application models, so it keeps working as they change.
 class MoveEverythingIntoBooks < ActiveRecord::Migration[8.1]
@@ -28,6 +28,8 @@ class MoveEverythingIntoBooks < ActiveRecord::Migration[8.1]
 
   def up
     before = snapshot
+    already_broken = broken_foreign_keys
+    healthy = integrity
 
     create_table :books do |t|
       t.references :user, null: false, foreign_key: true
@@ -55,7 +57,7 @@ class MoveEverythingIntoBooks < ActiveRecord::Migration[8.1]
     remove_index :receipt_scans, :sha256
     add_index :receipt_scans, [ :book_id, :sha256 ]
 
-    verify_unchanged(before)
+    verify_unchanged(before, already_broken, healthy)
   end
 
   def down
@@ -95,7 +97,12 @@ class MoveEverythingIntoBooks < ActiveRecord::Migration[8.1]
     select_rows("SELECT #{names.map { |name| quote_column_name(name) }.join(", ")} FROM #{quote_table_name(table)} ORDER BY #{quote_column_name(names.first)}")
   end
 
-  def verify_unchanged(before)
+  # [table, rowid, parent table] of each row pointing at a parent that isn't there.
+  def broken_foreign_keys = select_rows("PRAGMA foreign_key_check").map { |row| row.first(3) }
+
+  def integrity = select_values("PRAGMA integrity_check")
+
+  def verify_unchanged(before, already_broken, healthy)
     before.each do |table, was|
       now = rows_of(table, was[:columns])
       next if now == was[:rows]
@@ -109,12 +116,15 @@ class MoveEverythingIntoBooks < ActiveRecord::Migration[8.1]
       raise Unchanged, "#{orphans} rows of #{table} were left without a book. Nothing has been saved." unless orphans.zero?
     end
 
-    broken = select_rows("PRAGMA foreign_key_check")
+    # Only what this migration did: a database that came with a dangling row
+    # (or a complaint from SQLite) keeps it, and is told so, rather than being
+    # stuck on the old version.
+    broken = broken_foreign_keys - already_broken
     raise Unchanged, "The migration broke #{broken.size} foreign keys (#{broken.first(5).inspect}). Nothing has been saved." if broken.any?
+    raise Unchanged, "SQLite's integrity check changed: #{integrity.first(5).inspect}. Nothing has been saved." unless integrity == healthy
 
-    health = select_values("PRAGMA integrity_check")
-    raise Unchanged, "SQLite's integrity check failed: #{health.first(5).inspect}. Nothing has been saved." unless health == [ "ok" ]
-
+    say "Note: #{already_broken.size} rows already pointed at a record that doesn't exist (#{already_broken.first(5).inspect}); left as they were" if already_broken.any?
+    say "Note: SQLite's integrity check already reported #{healthy.first(3).inspect} before this migration" unless healthy == [ "ok" ]
     say "Checked #{before.sum { |_, was| was[:rows].size }} rows in #{before.size} tables: all as they were"
   end
 end

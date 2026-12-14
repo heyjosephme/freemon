@@ -53,6 +53,19 @@ class BooksMigrationTest < ActiveSupport::TestCase
     end
   end
 
+  test "a row that already pointed at nothing doesn't stop the migration, and is left as it was" do
+    Dir.mktmpdir do |dir|
+      dump = File.join(dir, "orphan.sql")
+      orphan = "INSERT INTO deductions (fiscal_year_id, deduction_type, amount, created_at, updated_at) VALUES (9999, 0, 1, '2026-01-01', '2026-01-01');"
+      File.write(dump, file_fixture("books_migration/before_20261121024040.sql").read.sub(/^COMMIT;\s*\z/, "#{orphan}\nCOMMIT;\n"))
+      result = run_probe(PROBE, dump: dump)
+
+      assert_equal 6, result["counts"]["deductions"] # the five real ones and the orphan
+      assert_equal 1, result["books"]["foreign_key_violations"] # the one it came with, no more
+      assert_equal 1, result["books"]["books"].size
+    end
+  end
+
   # The safety net: the migration reads everything back before it finishes.
   test "if a row goes missing on the way, the migration refuses and the database is as it was" do
     result = run_probe(TAMPER_PROBE, "20261121024040")
