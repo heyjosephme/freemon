@@ -1,0 +1,155 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "support/book_world"
+
+# Nobody reaches another person's book. Two people each have a book with one
+# of everything in it (BookWorld); the tests walk the app's own route table,
+# so a new route is checked the day it is drawn, and a route this file doesn't
+# know how to check fails "every route is accounted for".
+class IsolationTest < ActionDispatch::IntegrationTest
+  # Areas whose queries don't go through the book yet. Each scoping commit
+  # takes one out; the list is gone when the last one lands.
+  PENDING = %i[journal recurring billing scans].freeze
+
+  # Controllers that show or change a book's records, and which part of the book.
+  AREA = {
+    "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
+    "journal_entries" => :journal, "accounts" => :journal,
+    "recurring_expenses" => :recurring,
+    "clients" => :billing, "business_profiles" => :billing, "documents" => :billing
+  }.freeze
+
+  # Pages for someone who isn't signed in.
+  PUBLIC = %w[sessions#new sessions#create passwords#new passwords#create passwords#edit passwords#update
+              registrations#new registrations#create].freeze
+  # Needs a sign-in, but touches no book.
+  ACCOUNT = %w[sessions#destroy].freeze
+  # Not the app's own: Rails' health check and Turbo's static pages. Action
+  # Mailbox's and Active Storage's are still drawn; they go with the files commit.
+  FRAMEWORK = [ %r{\Arails/health\z}, %r{\Aturbo/native/navigation\z},
+                %r{\Aaction_mailbox/}, %r{\Arails/conductor/}, %r{\Aactive_storage/} ].freeze
+
+  Route = Data.define(:verb, :controller, :action, :parts) do
+    def name = "#{controller}##{action}"
+    def to_s = "#{verb} #{name}"
+  end
+
+  ROUTES = Rails.application.routes.routes.flat_map do |route|
+    controller, action = route.defaults.values_at(:controller, :action)
+    next [] unless controller
+
+    route.verb.split("|").map { |verb| Route.new(verb:, controller:, action:, parts: route.required_parts) }
+  end.uniq.freeze
+
+  BOOK_ROUTES = ROUTES.select { |route| AREA.key?(route.controller) }.freeze
+
+  setup do
+    @areas = BookWorld::AREAS - PENDING
+    @mine = BookWorld.new(self, marker: "自分", areas: @areas)
+    @theirs = BookWorld.new(self, marker: "他人", areas: @areas)
+  end
+
+  test "every route is accounted for" do
+    unknown = ROUTES.reject do |route|
+      AREA.key?(route.controller) || PUBLIC.include?(route.name) || ACCOUNT.include?(route.name) ||
+        FRAMEWORK.any? { |pattern| pattern.match?(route.controller) }
+    end
+
+    assert_empty unknown.map(&:to_s), <<~MESSAGE
+      These routes aren't covered by the isolation tests. For a page of book data, add its controller to
+      IsolationTest::AREA and a record for its :id to BookWorld#record_for; then every check here applies to it.
+    MESSAGE
+  end
+
+  test "signed out, every page and action of a book leads to the sign-in page" do
+    world = BookWorld.new(self, marker: "全部") # every area: the login wall doesn't wait for scoping
+    before = world.fingerprint
+
+    problems = (BOOK_ROUTES + ROUTES.select { |route| ACCOUNT.include?(route.name) }).filter_map do |route|
+      request_route(route, ids(route) { world })
+      "#{route} answered #{response.status}" unless response.redirect? && response.location == new_session_url
+    end
+
+    assert_empty problems
+    assert_equal before, world.fingerprint
+  end
+
+  test "another person's ids are a 404, in every route that takes one, and their book is untouched" do
+    sign_in @mine.user
+    before = @theirs.fingerprint
+
+    problems = scoped_routes.reject { |route| route.parts.empty? }.flat_map do |route|
+      foreign_ids(route).filter_map do |label, params|
+        request_route(route, params)
+        "#{route} with #{label} answered #{response.status}" unless response.not_found?
+      end
+    end
+
+    assert_empty problems
+    assert_equal before, @theirs.fingerprint
+  end
+
+  test "no page shows another person's records" do
+    sign_in @mine.user
+
+    problems = scoped_routes.select { |route| route.verb == "GET" }.filter_map do |route|
+      request_route(route, ids(route) { @mine })
+      if response.status >= 400
+        "#{route} answered #{response.status} for its owner"
+      elsif response.media_type == "text/html" && response.body.include?(@theirs.marker)
+        "#{route} shows #{response.body[/[^<>]*#{@theirs.marker}[^<>]*/]}"
+      end
+    end
+
+    assert_empty problems
+  end
+
+  test "each person's own pages show their own records" do
+    sign_in @mine.user
+
+    get fiscal_year_expenses_url(@mine.fiscal_year)
+    assert_select "td", text: /自分の文房具/
+
+    sign_in @theirs.user
+    get fiscal_year_expenses_url(@theirs.fiscal_year)
+    assert_select "td", text: /他人の文房具/
+    assert_no_match(/自分/, response.body)
+  end
+
+  # --- ids passed as parameters rather than in the path
+
+  test "複製 can't copy another person's revenue" do
+    sign_in @mine.user
+
+    get new_fiscal_year_revenue_url(@mine.fiscal_year, from_revenue: @theirs.revenue.id)
+
+    assert_response :success
+    assert_no_match(/他人/, response.body)
+    assert_select "input[name='revenue[client_name]']:not([value])" # a blank form, as without the parameter
+  end
+
+  private
+
+  def scoped_routes = BOOK_ROUTES.reject { |route| PENDING.include?(AREA.fetch(route.controller)) }
+
+  def request_route(route, params)
+    path = Rails.application.routes.url_for(controller: route.controller, action: route.action, only_path: true, **params)
+    process(route.verb.downcase.to_sym, path)
+  end
+
+  # The route's path parameters, each from the world the block picks for it.
+  def ids(route)
+    route.parts.to_h { |part| [ part, yield(part).record_for(route.controller, part).id ] }
+  end
+
+  # Theirs throughout, and for a nested route each mix of mine and theirs.
+  def foreign_ids(route)
+    combinations = { "their ids" => ids(route) { @theirs } }
+    if route.parts.size > 1
+      combinations["my year and their record"] = ids(route) { |part| part == :fiscal_year_id ? @mine : @theirs }
+      combinations["their year and my record"] = ids(route) { |part| part == :fiscal_year_id ? @theirs : @mine }
+    end
+    combinations
+  end
+end

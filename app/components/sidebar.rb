@@ -9,12 +9,13 @@ class Components::Sidebar < Components::Base
   ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
   HEADING = "hidden lg:block px-3 pt-5 pb-1 text-xs font-medium text-subtle"
 
-  # `user` is whoever signed in; nil where there is no login screen.
+  # `fiscal_years` are the current book's, newest first. `user` is whoever
+  # signed in; nil where there is no login screen.
   def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, user: nil)
     @user = user
     @fiscal_years = fiscal_years
     @active = active_fiscal_year if active_fiscal_year&.persisted?
-    @year = @active || FiscalYear.home
+    @year = @active || home_year
     @current_path = current_path
   end
 
@@ -41,6 +42,12 @@ class Components::Sidebar < Components::Base
   end
 
   private
+
+  # As FiscalYear.home: this year, else the most recent earlier one, else the latest.
+  def home_year
+    this_year = FiscalYear.current_year
+    @fiscal_years.find { |fiscal_year| fiscal_year.year <= this_year } || @fiscal_years.first
+  end
 
   def year_links
     item "ホーム", "house", fiscal_year_path(@year), exact: true

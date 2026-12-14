@@ -34,7 +34,7 @@ class Revenue < ApplicationRecord
   # The fiscal year the copy belongs in, or nil until that year has been started.
   def next_month_fiscal_year
     year = next_month_date.year
-    year == fiscal_year.year ? fiscal_year : FiscalYear.find_by(year:)
+    year == fiscal_year.year ? fiscal_year : book.fiscal_years.find_by(year:)
   end
 
   private

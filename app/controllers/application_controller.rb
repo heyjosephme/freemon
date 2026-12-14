@@ -19,7 +19,8 @@ class ApplicationController < ActionController::Base
   # read-only POST doesn't use up the demo's allowance for writes.
   def own_rate_limit? = false
 
+  # The current book's years, for the sidebar's menu. Nothing before signing in.
   def navbar_fiscal_years
-    @navbar_fiscal_years ||= FiscalYear.order(year: :desc).to_a
+    @navbar_fiscal_years ||= Current.book ? Current.book.fiscal_years.order(year: :desc).to_a : []
   end
 end

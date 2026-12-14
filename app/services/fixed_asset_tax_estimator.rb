@@ -56,7 +56,7 @@ class FixedAssetTaxEstimator
   end
 
   def calculate
-    assets = Expense.fixed_asset_taxable.where(date: ..Date.new(@fiscal_year.year, 12, 31)).order(:date, :id).to_a
+    assets = @fiscal_year.book.expenses.fixed_asset_taxable.where(date: ..Date.new(@fiscal_year.year, 12, 31)).order(:date, :id).to_a
     valued, unvalued = assets.partition(&:useful_life)
     rows = valued.map { |asset| row(asset) }
     total_value = rows.sum(&:value)

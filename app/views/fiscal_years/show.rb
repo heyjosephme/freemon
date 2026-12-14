@@ -419,7 +419,7 @@ class Views::FiscalYears::Show < Views::Base
   end
 
   def previous_year_to_copy_from
-    previous = FiscalYear.find_by(year: @fiscal_year.year - 1)
+    previous = @fiscal_year.previous_year
     previous if previous&.revenues&.exists?
   end
 

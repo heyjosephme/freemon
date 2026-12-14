@@ -43,7 +43,7 @@ class DeductionsController < ApplicationController
   private
 
   def set_fiscal_year
-    @fiscal_year = FiscalYear.find(params[:fiscal_year_id])
+    @fiscal_year = Current.book.fiscal_years.find(params[:fiscal_year_id])
   end
 
   def set_deduction

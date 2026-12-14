@@ -27,10 +27,11 @@ module ActiveSupport
       user.books.create!(name: name)
     end
 
-    # The person most tests act as, and the book their records go in. Request
-    # and system tests sign them in with `sign_in`.
-    def user = @user ||= create_user
+    # The book most tests keep their records in, and the person it belongs to.
+    # Request and system tests sign that person in with `sign_in`. The book is
+    # made with the user, so it is the one they see when they sign in.
+    def book = @book ||= create_book
 
-    def book = @book ||= create_book(user: user)
+    def user = book.user
   end
 end

@@ -14,7 +14,7 @@ class RevenuesController < ApplicationController
   # 複製 (?from_revenue=ID) fills the form from another revenue. Loaded into the
   # frame under that revenue, it's just an inline row; otherwise the full form.
   def new
-    source = Revenue.find_by(id: params[:from_revenue])
+    source = Current.book.revenues.find_by(id: params[:from_revenue])
     @revenue = @fiscal_year.revenues.build(source ? copied_attributes(source) : { date: @fiscal_year.default_entry_date })
     if source && turbo_frame_request?
       render Views::Revenues::CopyRow.new(fiscal_year: @fiscal_year, revenue: @revenue, source: source, return_to: return_to)
@@ -54,7 +54,7 @@ class RevenuesController < ApplicationController
   private
 
   def set_fiscal_year
-    @fiscal_year = FiscalYear.find(params[:fiscal_year_id])
+    @fiscal_year = Current.book.fiscal_years.find(params[:fiscal_year_id])
   end
 
   def set_revenue

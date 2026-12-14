@@ -10,9 +10,9 @@ Rails.application.routes.draw do
 
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
-    resources :revenues
-    resources :expenses
-    resources :deductions
+    resources :revenues, except: :show
+    resources :expenses, except: :show
+    resources :deductions, except: :show
     resources :journal_entries, only: [ :index, :new, :create, :edit, :update, :destroy ]
 
     member do
