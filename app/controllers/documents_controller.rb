@@ -3,6 +3,8 @@
 # 請求書・領収書. A draft is edited freely; 発行 locks it and stores its PDF;
 # an issued 請求書 becomes a Revenue only through 売上として登録.
 class DocumentsController < ApplicationController
+  include ServesStoredFiles
+
   BLANK_ROWS = 3
 
   PREVIEW_HINTS = {
@@ -107,7 +109,7 @@ class DocumentsController < ApplicationController
     missing = preview_blocker(document)
     return render(plain: PREVIEW_HINTS.fetch(missing), status: :unprocessable_entity) if missing
 
-    send_data DocumentPdf.new(document).render, filename: "preview.pdf", type: "application/pdf", disposition: "inline"
+    send_private_data DocumentPdf.new(document).render, filename: "preview.pdf", type: "application/pdf", disposition: "inline"
   rescue ArgumentError, ActiveRecord::RecordNotFound # an enum value or id the form doesn't offer
     render plain: PREVIEW_HINTS.fetch(:invalid), status: :unprocessable_entity
   end
@@ -116,7 +118,7 @@ class DocumentsController < ApplicationController
   # stores no files), are rendered on request.
   def pdf
     data = @document.pdf.attached? ? @document.pdf.download : DocumentPdf.new(@document).render
-    send_data data, filename: @document.pdf_filename, type: "application/pdf", disposition: "inline"
+    send_private_data data, filename: @document.pdf_filename, type: "application/pdf", disposition: "inline"
   end
 
   private

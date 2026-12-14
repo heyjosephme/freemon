@@ -14,7 +14,8 @@ class IsolationTest < ActionDispatch::IntegrationTest
     "journal_entries" => :journal, "accounts" => :journal,
     "recurring_expenses" => :recurring,
     "clients" => :billing, "business_profiles" => :billing, "documents" => :billing,
-    "books" => :books
+    "books" => :books,
+    "expense_receipts" => :files, "revenue_invoices" => :files
   }.freeze
 
   # Pages for someone who isn't signed in.
@@ -22,10 +23,9 @@ class IsolationTest < ActionDispatch::IntegrationTest
               registrations#new registrations#create].freeze
   # Needs a sign-in, but touches no book.
   ACCOUNT = %w[sessions#destroy].freeze
-  # Not the app's own: Rails' health check and Turbo's static pages. Action
-  # Mailbox's and Active Storage's are still drawn; they go with the files commit.
-  FRAMEWORK = [ %r{\Arails/health\z}, %r{\Aturbo/native/navigation\z},
-                %r{\Aaction_mailbox/}, %r{\Arails/conductor/}, %r{\Aactive_storage/} ].freeze
+  # Not the app's own: Rails' health check and Turbo's static pages. There is
+  # nothing else; in particular no Active Storage route (see FilesTest).
+  FRAMEWORK = [ %r{\Arails/health\z}, %r{\Aturbo/native/navigation\z} ].freeze
 
   Route = Data.define(:verb, :controller, :action, :parts) do
     def name = "#{controller}##{action}"
@@ -284,13 +284,11 @@ class IsolationTest < ActionDispatch::IntegrationTest
     route.parts.to_h { |part| [ part, yield(part).record_for(route.controller, part).id ] }
   end
 
-  # Theirs throughout, and for a nested route each mix of mine and theirs.
+  # Every way of putting at least one of their ids into the path: theirs
+  # throughout, and for a nested route each mix of mine and theirs.
   def foreign_ids(route)
-    combinations = { "their ids" => ids(route) { @theirs } }
-    if route.parts.size > 1
-      combinations["my year and their record"] = ids(route) { |part| part == :fiscal_year_id ? @mine : @theirs }
-      combinations["their year and my record"] = ids(route) { |part| part == :fiscal_year_id ? @theirs : @mine }
+    (1..route.parts.size).flat_map { |count| route.parts.combination(count).to_a }.to_h do |foreign|
+      [ "their #{foreign.join(" and ")}", ids(route) { |part| foreign.include?(part) ? @theirs : @mine } ]
     end
-    combinations
   end
 end

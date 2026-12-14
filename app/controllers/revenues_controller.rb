@@ -2,6 +2,7 @@
 
 class RevenuesController < ApplicationController
   include ReturnsToDashboard
+  include ServesStoredFiles
 
   before_action :set_fiscal_year
   before_action :set_revenue, only: [ :edit, :update, :destroy ]
@@ -70,7 +71,11 @@ class RevenuesController < ApplicationController
   end
 
   def revenue_params
-    params.expect(revenue: [ :client_name, :amount, :withholding_tax, :date, invoices: [] ])
-          .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:invoices) : permitted }
+    params.expect(revenue: [ :client_name, :amount, :withholding_tax, :date, invoices: [] ]).then do |permitted|
+      next permitted.except(:invoices) if Freemon::Demo.enabled?
+      next permitted unless permitted.key?(:invoices)
+
+      permitted.merge(invoices: own_files(permitted[:invoices], @revenue ? @revenue.invoices_attachments : []))
+    end
   end
 end

@@ -1,6 +1,18 @@
 require_relative "boot"
 
-require "rails/all"
+# Every part of Rails the app uses. Action Mailbox and Action Text are left
+# out: nothing uses them, and Action Mailbox draws public routes of its own.
+require "rails"
+%w[
+  active_record/railtie
+  active_storage/engine
+  action_controller/railtie
+  action_view/railtie
+  action_mailer/railtie
+  active_job/railtie
+  action_cable/engine
+  rails/test_unit/railtie
+].each { |railtie| require railtie }
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -35,8 +47,11 @@ module Freemon
     # (OPEN_SIGNUP=1). Closed unless said otherwise in production, where users
     # are then added with `bin/rails users:create`; open in development and test.
     config.x.open_signup = ActiveModel::Type::Boolean.new.cast(ENV.fetch("OPEN_SIGNUP") { Rails.env.local? }) == true
-    # No uploads in the demo, so no Active Storage endpoints either.
-    config.active_storage.draw_routes = !config.x.demo
+    # Uploaded files are served by the app's own controllers, to the owner of
+    # the book they belong to (ServesStoredFiles). Active Storage's routes hand
+    # a file to anyone holding its signed URL and take uploads from anyone, so
+    # they are never drawn.
+    config.active_storage.draw_routes = false
     # Where this instance's source code is (AGPL-3.0 section 13: a modified
     # version served over a network must offer its users the source). The
     # sidebar links to it; set SOURCE_URL when you run a fork.

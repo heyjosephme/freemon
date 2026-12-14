@@ -10,8 +10,13 @@ Rails.application.routes.draw do
 
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
-    resources :revenues, except: :show
-    resources :expenses, except: :show
+    # Attached files are served here, to the book's owner, and nowhere else.
+    resources :revenues, except: :show do
+      resources :invoices, only: :show, controller: "revenue_invoices"
+    end
+    resources :expenses, except: :show do
+      resources :receipts, only: :show, controller: "expense_receipts"
+    end
     resources :deductions, except: :show
     resources :journal_entries, only: [ :index, :new, :create, :edit, :update, :destroy ]
 

@@ -2,6 +2,7 @@
 
 class ExpensesController < ApplicationController
   include ReturnsToDashboard
+  include ServesStoredFiles
 
   before_action :set_fiscal_year
   before_action :set_expense, only: [ :edit, :update, :destroy ]
@@ -59,7 +60,11 @@ class ExpensesController < ApplicationController
 
   def expense_params
     params.expect(expense: [ :description, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,
-                             :invoice_eligible, :purchase_channel, :date, receipts: [] ])
-          .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:receipts) : permitted }
+                             :invoice_eligible, :purchase_channel, :date, receipts: [] ]).then do |permitted|
+      next permitted.except(:receipts) if Freemon::Demo.enabled?
+      next permitted unless permitted.key?(:receipts)
+
+      permitted.merge(receipts: own_files(permitted[:receipts], @expense ? @expense.receipts_attachments : []))
+    end
   end
 end

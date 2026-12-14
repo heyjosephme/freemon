@@ -23,14 +23,19 @@ class BookWorld
     build_scans
   end
 
-  # The record a route's :id (or :fiscal_year_id) stands for, by controller.
+  # The record a route's path parameter stands for: the parents by name, and
+  # :id by controller.
   def record_for(controller, part)
-    return fiscal_year if part == :fiscal_year_id
-    return book if controller == "books"
-
-    { "fiscal_years" => fiscal_year, "revenues" => revenue, "expenses" => expense, "deductions" => deduction,
-      "journal_entries" => journal_entry, "accounts" => account, "recurring_expenses" => recurring_expense,
-      "clients" => client, "documents" => document }.fetch(controller)
+    case part
+    when :fiscal_year_id then fiscal_year
+    when :expense_id then expense
+    when :revenue_id then revenue
+    else
+      { "fiscal_years" => fiscal_year, "revenues" => revenue, "expenses" => expense, "deductions" => deduction,
+        "journal_entries" => journal_entry, "accounts" => account, "recurring_expenses" => recurring_expense,
+        "clients" => client, "documents" => document, "books" => book,
+        "expense_receipts" => expense.receipts.first, "revenue_invoices" => revenue.invoices.first }.fetch(controller)
+    end
   end
 
   # Everything in the book, as plain data: equal before and after means nobody touched it.
