@@ -8,10 +8,6 @@ require "support/book_world"
 # so a new route is checked the day it is drawn, and a route this file doesn't
 # know how to check fails "every route is accounted for".
 class IsolationTest < ActionDispatch::IntegrationTest
-  # Areas whose queries don't go through the book yet. Each scoping commit
-  # takes one out; the list is gone when the last one lands.
-  PENDING = %i[scans].freeze
-
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
@@ -45,9 +41,8 @@ class IsolationTest < ActionDispatch::IntegrationTest
   BOOK_ROUTES = ROUTES.select { |route| AREA.key?(route.controller) }.freeze
 
   setup do
-    @areas = BookWorld::AREAS - PENDING
-    @mine = BookWorld.new(self, marker: "自分", areas: @areas)
-    @theirs = BookWorld.new(self, marker: "他人", areas: @areas)
+    @mine = BookWorld.new(self, marker: "自分")
+    @theirs = BookWorld.new(self, marker: "他人")
   end
 
   test "every route is accounted for" do
@@ -63,23 +58,22 @@ class IsolationTest < ActionDispatch::IntegrationTest
   end
 
   test "signed out, every page and action of a book leads to the sign-in page" do
-    world = BookWorld.new(self, marker: "全部") # every area: the login wall doesn't wait for scoping
-    before = world.fingerprint
+    before = @mine.fingerprint
 
     problems = (BOOK_ROUTES + ROUTES.select { |route| ACCOUNT.include?(route.name) }).filter_map do |route|
-      request_route(route, ids(route) { world })
+      request_route(route, ids(route) { @mine })
       "#{route} answered #{response.status}" unless response.redirect? && response.location == new_session_url
     end
 
     assert_empty problems
-    assert_equal before, world.fingerprint
+    assert_equal before, @mine.fingerprint
   end
 
   test "another person's ids are a 404, in every route that takes one, and their book is untouched" do
     sign_in @mine.user
     before = @theirs.fingerprint
 
-    problems = scoped_routes.reject { |route| route.parts.empty? }.flat_map do |route|
+    problems = BOOK_ROUTES.reject { |route| route.parts.empty? }.flat_map do |route|
       foreign_ids(route).filter_map do |label, params|
         request_route(route, params)
         "#{route} with #{label} answered #{response.status}" unless response.not_found?
@@ -93,7 +87,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
   test "no page shows another person's records" do
     sign_in @mine.user
 
-    problems = scoped_routes.select { |route| route.verb == "GET" }.filter_map do |route|
+    problems = BOOK_ROUTES.select { |route| route.verb == "GET" }.filter_map do |route|
       request_route(route, ids(route) { @mine })
       if response.status >= 400
         "#{route} answered #{response.status} for its owner"
@@ -260,8 +254,6 @@ class IsolationTest < ActionDispatch::IntegrationTest
   end
 
   private
-
-  def scoped_routes = BOOK_ROUTES.reject { |route| PENDING.include?(AREA.fetch(route.controller)) }
 
   def request_route(route, params)
     path = Rails.application.routes.url_for(controller: route.controller, action: route.action, only_path: true, **params)

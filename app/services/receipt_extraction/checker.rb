@@ -20,10 +20,12 @@ module ReceiptExtraction
 
     def self.call(...) = new(...).call
 
-    # duplicates: false leaves the Expense lookup out (the eval harness has no
-    # real books to compare with).
-    def initialize(receipt, today: Date.current, duplicates: true)
+    # `book` is whose receipt it is: `duplicate` looks at that book's expenses
+    # and no one else's. Without a book, or with duplicates: false, the lookup
+    # is left out (the eval harness has no real books to compare with).
+    def initialize(receipt, book: nil, today: Date.current, duplicates: true)
       @receipt = receipt
+      @book = book
       @today = today
       @duplicates = duplicates
     end
@@ -138,9 +140,9 @@ module ReceiptExtraction
 
     def duplicate
       date = parsed_date
-      return ok unless @duplicates && date && positive_total
+      return ok unless @duplicates && @book && date && positive_total
 
-      ids = Expense.where(date: date, amount: positive_total).pluck(:id)
+      ids = @book.expenses.where(date: date, amount: positive_total).pluck(:id)
       ids.empty? ? ok : suspect("同じ日付・金額の経費が登録済みです (Expense ##{ids.join(", #")})")
     end
   end

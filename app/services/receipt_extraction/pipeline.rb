@@ -62,7 +62,7 @@ module ReceiptExtraction
 
       scan.assign_attributes(status: :extracted, image_type: data["image_type"])
       data["receipts"].each_with_index do |receipt, position|
-        checks = Checker.call(receipt, today: @today, duplicates: @duplicates)
+        checks = Checker.call(receipt, book: @book, today: @today, duplicates: @duplicates)
         scan.items.build(position: position, extracted: receipt, checks: checks)
       end
     end

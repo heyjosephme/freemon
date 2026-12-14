@@ -103,11 +103,18 @@ class ReceiptExtraction::CheckerTest < ActiveSupport::TestCase
     expense = year.expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
     year.expenses.create!(date: Date.new(2026, 12, 3), amount: 999, description: "別の買い物")
 
-    check = ReceiptExtraction::Checker.call(receipt, today: TODAY)["duplicate"]
+    check = ReceiptExtraction::Checker.call(receipt, book: book, today: TODAY)["duplicate"]
     assert_equal "suspect", check["status"]
     assert_includes check["reason"], "Expense ##{expense.id}"
 
-    assert_equal "ok", ReceiptExtraction::Checker.call(receipt(total: 3521, total_text: "¥3,521"), today: TODAY)["duplicate"]["status"]
-    assert_equal "ok", ReceiptExtraction::Checker.call(receipt, today: TODAY, duplicates: false)["duplicate"]["status"]
+    assert_equal "ok", ReceiptExtraction::Checker.call(receipt(total: 3521, total_text: "¥3,521"), book: book, today: TODAY)["duplicate"]["status"]
+    assert_equal "ok", ReceiptExtraction::Checker.call(receipt, book: book, today: TODAY, duplicates: false)["duplicate"]["status"]
+  end
+
+  test "another book's expense with the same date and amount is nobody's duplicate" do
+    create_book.fiscal_years.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "他人の文房具")
+
+    assert_equal "ok", ReceiptExtraction::Checker.call(receipt, book: book, today: TODAY)["duplicate"]["status"]
+    assert_equal "ok", ReceiptExtraction::Checker.call(receipt, today: TODAY)["duplicate"]["status"] # no book, nothing to compare with
   end
 end

@@ -110,8 +110,13 @@ class ReceiptExtraction::PipelineTest < ActiveSupport::TestCase
   test "a possible duplicate is flagged, unless the caller turns that check off" do
     book.fiscal_years.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
 
-    assert_equal [ "duplicate" ], run_pipeline(FakeProvider.new(response)).items.sole.flagged_fields
-    assert_empty run_pipeline(FakeProvider.new(response), duplicates: false).items.sole.flagged_fields
+    assert_equal [ "duplicate" ], run_pipeline(FakeProvider.new(response), book: book).items.sole.flagged_fields
+    assert_empty run_pipeline(FakeProvider.new(response), book: book, duplicates: false).items.sole.flagged_fields
+    assert_empty run_pipeline(FakeProvider.new(response), book: create_book).items.sole.flagged_fields # not that book's expense
+  end
+
+  test "the scan belongs to the book it was made for" do
+    assert_equal book, run_pipeline(FakeProvider.new(response), book: book).book
   end
 
   test "the pipeline saves nothing" do

@@ -84,4 +84,21 @@ class ReceiptExtractionTest < ActiveSupport::TestCase
 
     assert_nil scan.items.sole.reload.expense_id
   end
+
+  test "a scanned receipt can't become an expense in another book" do
+    scan = ReceiptExtraction.scan!(file_fixture("receipts/receipt.jpg").binread, filename: "r.jpg", book: book, provider: FakeProvider.new(response))
+    elsewhere = create_book.fiscal_years.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
+
+    item = scan.items.sole
+    assert_not item.update(expense: elsewhere)
+    assert_equal [ "この帳簿の経費ではありません" ], item.errors[:expense]
+  end
+
+  test "the same file can be scanned in two books" do
+    bytes = file_fixture("receipts/receipt.jpg").binread
+    scans = [ book, create_book ].map { |owner| ReceiptExtraction.scan!(bytes, filename: "r.jpg", book: owner, provider: FakeProvider.new(response)) }
+
+    assert_equal 1, scans.map(&:sha256).uniq.size
+    assert_equal [ [ scans.first ], [ scans.second ] ], scans.map { |scan| scan.book.receipt_scans.to_a }
+  end
 end

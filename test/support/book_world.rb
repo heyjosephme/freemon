@@ -4,26 +4,24 @@
 # people side by side. Everything a page could print carries `marker`, so a
 # page that shows somebody else's records can be caught by looking for theirs.
 # Both worlds use the same year, account codes and document numbers on purpose.
-#
-# `areas` leaves parts out while the code that keeps them apart isn't there
-# yet (see IsolationTest::PENDING).
 class BookWorld
   YEAR = 2099
-  AREAS = %i[years journal recurring billing scans].freeze
   PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
   attr_reader :marker, :user, :book, :fiscal_year, :earlier_year, :revenue, :expense, :asset, :deduction, :salary_income,
               :journal_entry, :account, :recurring_expense, :client, :business_profile, :document, :issued_document,
               :receipt_scan
 
-  def initialize(test, marker:, areas: AREAS)
+  def initialize(test, marker:)
     @marker = marker
     @user = test.create_user(email_address: "#{marker.unicode_normalize(:nfkd).gsub(/[^a-z0-9]/i, "").presence || SecureRandom.hex(4)}-#{SecureRandom.hex(3)}@example.com")
     @book = test.create_book(user: @user, name: "#{marker}の帳簿")
-    areas.each { |area| send(:"build_#{area}") }
+    build_years
+    build_journal
+    build_recurring
+    build_billing
+    build_scans
   end
-
-  def has?(area) = instance_variable_defined?(:"@built_#{area}")
 
   # The record a route's :id (or :fiscal_year_id) stands for, by controller.
   def record_for(controller, part)
@@ -53,7 +51,6 @@ class BookWorld
   private
 
   def build_years
-    @built_years = true
     @earlier_year = book.fiscal_years.create!(year: YEAR - 1)
     @fiscal_year = book.fiscal_years.create!(year: YEAR)
     @revenue = fiscal_year.revenues.create!(client_name: "#{marker}商事", amount: 550_000, date: Date.new(YEAR, 3, 31))
@@ -65,7 +62,6 @@ class BookWorld
   end
 
   def build_journal
-    @built_journal = true
     # Depreciated over five years, so it posts an entry to each year of the book.
     @asset = earlier_year.expenses.create!(description: "#{marker}のカメラ", amount: 480_000, kind: :asset, accounting_method: :normal_depreciation,
                                            useful_life: 5, category: :equipment, date: Date.new(YEAR - 1, 6, 10))
@@ -77,13 +73,11 @@ class BookWorld
   end
 
   def build_recurring
-    @built_recurring = true
     @recurring_expense = book.recurring_expenses.create!(description: "#{marker}の家賃", amount: 80_000, category: :office,
                                                          starts_on: Date.new(YEAR, 1, 27))
   end
 
   def build_billing
-    @built_billing = true
     @business_profile = book.create_business_profile!(trade_name: "#{marker}事務所", name: "#{marker} 太郎")
     @client = book.clients.create!(name: "#{marker}株式会社")
     @issued_document = new_document("#{marker}への請求 (4月分)", Date.new(YEAR, 4, 30)).tap(&:save!).tap(&:issue!) # INV-2099-001
@@ -91,7 +85,6 @@ class BookWorld
   end
 
   def build_scans
-    @built_scans = true
     @receipt_scan = book.receipt_scans.new(original_filename: "#{marker}.pdf", content_type: "application/pdf", byte_size: PDF.bytesize,
                                            sha256: Digest::SHA256.hexdigest(PDF), status: :extracted)
     receipt_scan.items.build(position: 0, extracted: { "vendor_name" => "#{marker}堂" }, checks: {}, expense: expense)
