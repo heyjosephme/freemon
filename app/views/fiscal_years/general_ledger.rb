@@ -19,9 +19,9 @@ class Views::FiscalYears::GeneralLedger < Views::Base
           select(name: "account_id", id: "account_id", class: input_classes, data: { action: "change->auto-submit#submit" }) do
             @accounts.each do |acc|
               if acc.id == @account&.id
-                option(value: acc.id, selected: true) { acc.display_name_with_en }
+                option(value: acc.id, selected: true) { acc.display_name }
               else
-                option(value: acc.id) { acc.display_name_with_en }
+                option(value: acc.id) { acc.display_name }
               end
             end
           end

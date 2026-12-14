@@ -9,12 +9,9 @@ class Account < ApplicationRecord
     expense: 4     # 費用
   }
 
-  ACCOUNT_TYPE_LABELS = {
-    "asset" => "資産 (Assets)",
-    "liability" => "負債 (Liabilities)",
-    "equity" => "資本 (Equity)",
-    "revenue" => "収益 (Revenue)",
-    "expense" => "費用 (Expenses)"
+  # Each type's term in the glossary, in the order they are listed.
+  ACCOUNT_TYPE_TERMS = {
+    "asset" => :assets, "liability" => :liabilities, "equity" => :equity, "revenue" => :revenue_accounts, "expense" => :expense_accounts
   }.freeze
 
   belongs_to :book
@@ -27,12 +24,23 @@ class Account < ApplicationRecord
   scope :ordered, -> { order(:code) }
   scope :by_type, ->(type) { where(account_type: type).order(:code) }
 
-  def display_name
-    "#{code} #{name}"
+  # The name as the interface shows it. The stored name is bookkeeping data
+  # and is never translated. A standard account (still at its default code and
+  # name) is an official term: "普通預金" in Japanese, "Ordinary deposits
+  # (普通預金)" elsewhere, from the glossary. An account of the user's own is
+  # its name, with the English name they gave it in front when reading English.
+  def label
+    if standard?
+      Freemon::Glossary.term_for(name)
+    else
+      Freemon::Glossary.gloss((name_en.presence if I18n.locale == :en), name)
+    end
   end
 
-  def display_name_with_en
-    name_en.present? ? "#{code} #{name} (#{name_en})" : display_name
+  def standard? = ChartOfAccounts.standard?(code, name)
+
+  def display_name
+    "#{code} #{label}"
   end
 
   # Normal balance side: assets/expenses are debit-normal, liabilities/equity/revenue are credit-normal
@@ -40,7 +48,7 @@ class Account < ApplicationRecord
     asset? || expense?
   end
 
-  def account_type_label
-    ACCOUNT_TYPE_LABELS[account_type]
-  end
+  def self.account_type_label(type) = Freemon::Glossary.term(ACCOUNT_TYPE_TERMS.fetch(type.to_s))
+
+  def account_type_label = self.class.account_type_label(account_type)
 end

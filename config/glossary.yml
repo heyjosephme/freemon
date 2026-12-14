@@ -1,0 +1,352 @@
+# The glossary: every official term the interface shows, once.
+#
+# A user has to match what they see here against tax office forms and letters,
+# so English and Chinese show the translation followed by the original:
+# "Blue return (青色申告)". Japanese shows the original alone. Everything that
+# names one of these terms takes it from here (term(:blue_return) in a view,
+# Freemon::Glossary.term elsewhere), and GlossaryTest holds the sentences in
+# config/locales to the same wording, so no term is translated two ways.
+#
+# What belongs here: tax and filing terms, the standard accounts and account
+# types, report titles, and the few Japanese words a document or a form is
+# labelled with. Ordinary interface words (Save, Date, Amount) do not: they
+# are simply translated in config/locales.
+#
+#   key:
+#     ja: the term as the tax office writes it (unique in this file)
+#     en: its English, written as a label ("Blue return"); a sentence may
+#         lower-case it or make it plural
+#     everyday: true   (optional) a word short or common enough to turn up
+#         inside other words (資産 in 設備・資産): sentences that contain it
+#         aren't held to the glossary's wording, labels still are
+
+# --- 申告: filing and income tax
+
+final_tax_return:
+  ja: 確定申告
+  en: Final tax return
+blue_return:
+  ja: 青色申告
+  en: Blue return
+white_return:
+  ja: 白色申告
+  en: White return
+blue_return_special_deduction:
+  ja: 青色申告特別控除
+  en: Blue-return special deduction
+sole_proprietor:
+  ja: 個人事業主
+  en: Sole proprietor
+corporation:
+  ja: 法人
+  en: Corporation
+  everyday: true
+business_income:
+  ja: 事業所得
+  en: Business income
+business_revenue:
+  ja: 事業収入
+  en: Business revenue
+necessary_expenses:
+  ja: 必要経費
+  en: Deductible expenses
+household_apportionment:
+  ja: 家事按分
+  en: Business-use apportionment
+salary_income:
+  ja: 給与所得
+  en: Salary income
+salary_income_deduction:
+  ja: 給与所得控除
+  en: Salary income deduction
+gross_salary:
+  ja: 支払金額
+  en: Gross salary
+withholding_slip:
+  ja: 源泉徴収票
+  en: Withholding slip
+withholding:
+  ja: 源泉徴収
+  en: Withholding
+withholding_tax:
+  ja: 源泉徴収税額
+  en: Tax withheld
+loss_offset:
+  ja: 損益通算
+  en: Loss offset
+total_income:
+  ja: 合計所得金額
+  en: Total income
+income_deductions:
+  ja: 所得控除
+  en: Income deductions
+basic_deduction:
+  ja: 基礎控除
+  en: Basic deduction
+social_insurance_premiums:
+  ja: 社会保険料
+  en: Social insurance premiums
+social_insurance_deduction:
+  ja: 社会保険料控除
+  en: Social insurance deduction
+life_insurance_deduction:
+  ja: 生命保険料控除
+  en: Life insurance deduction
+medical_expense_deduction:
+  ja: 医療費控除
+  en: Medical expense deduction
+donation_deduction:
+  ja: 寄附金控除
+  en: Donation deduction
+furusato_nozei:
+  ja: ふるさと納税
+  en: Hometown tax donation
+national_health_insurance:
+  ja: 国民健康保険
+  en: National Health Insurance
+national_pension:
+  ja: 国民年金
+  en: National Pension
+taxable_income:
+  ja: 課税所得
+  en: Taxable income
+income_tax:
+  ja: 所得税
+  en: Income tax
+reconstruction_tax:
+  ja: 復興特別所得税
+  en: Special reconstruction income tax
+resident_tax:
+  ja: 住民税
+  en: Resident tax
+small_enterprise_mutual_aid:
+  ja: 小規模企業共済
+  en: Small Enterprise Mutual Aid
+safety_net_mutual_aid:
+  ja: 経営セーフティ共済
+  en: Business Safety Net Mutual Aid
+
+# --- 消費税: consumption tax
+
+consumption_tax:
+  ja: 消費税
+  en: Consumption tax
+standard_taxation:
+  ja: 本則課税
+  en: Standard method
+simplified_taxation:
+  ja: 簡易課税
+  en: Simplified method
+twenty_percent_special:
+  ja: 2割特例
+  en: 20% special measure
+input_tax_credit:
+  ja: 仕入税額控除
+  en: Input tax credit
+qualified_invoice:
+  ja: 適格請求書
+  en: Qualified invoice
+invoice_system:
+  ja: インボイス
+  en: Qualified invoice
+invoice_registration_number:
+  ja: 登録番号
+  en: Registration number
+reduced_rate:
+  ja: 軽減税率
+  en: Reduced rate
+tax_inclusive_accounting:
+  ja: 税込経理方式
+  en: Tax-inclusive accounting
+accrued_at_year_end:
+  ja: 未払計上
+  en: Accrued at year-end
+deducted_when_paid:
+  ja: 納付時
+  en: Deducted when paid
+
+# --- 減価償却 and 償却資産税: assets
+
+depreciation:
+  ja: 減価償却
+  en: Depreciation
+low_value_depreciable_asset:
+  ja: 少額の減価償却資産
+  en: Low-value depreciable asset
+small_asset_special_measure:
+  ja: 少額減価償却資産の特例
+  en: Special measure for small depreciable assets
+straight_line_method:
+  ja: 定額法
+  en: Straight-line method
+useful_life:
+  ja: 耐用年数
+  en: Useful life
+depreciable_asset_tax:
+  ja: 償却資産税
+  en: Fixed asset tax on depreciable assets
+tax_exempt_threshold:
+  ja: 免税点
+  en: Tax-exempt threshold
+
+# --- 帳簿: bookkeeping and reports
+
+journal:
+  ja: 仕訳帳
+  en: Journal
+general_ledger:
+  ja: 総勘定元帳
+  en: General ledger
+income_statement:
+  ja: 損益計算書
+  en: Income statement
+balance_sheet:
+  ja: 貸借対照表
+  en: Balance sheet
+journal_entry:
+  ja: 仕訳
+  en: Journal entry
+  everyday: true
+account_title:
+  ja: 勘定科目
+  en: Account
+debit:
+  ja: 借方
+  en: Debit
+  everyday: true
+credit:
+  ja: 貸方
+  en: Credit
+  everyday: true
+net_income:
+  ja: 当期純利益
+  en: Net income
+opening_capital:
+  ja: 元入金
+  en: Opening capital
+
+# Account types
+assets:
+  ja: 資産
+  en: Assets
+  everyday: true
+liabilities:
+  ja: 負債
+  en: Liabilities
+  everyday: true
+equity:
+  ja: 資本
+  en: Equity
+  everyday: true
+revenue_accounts:
+  ja: 収益
+  en: Revenue
+  everyday: true
+expense_accounts:
+  ja: 費用
+  en: Expenses
+  everyday: true
+
+# The standard accounts (ChartOfAccounts::DEFAULTS). An account still at its
+# standard code and name is shown through its entry here; the name stored in
+# the database is never translated.
+cash:
+  ja: 現金
+  en: Cash
+  everyday: true
+ordinary_deposits:
+  ja: 普通預金
+  en: Ordinary deposits
+accounts_receivable:
+  ja: 売掛金
+  en: Accounts receivable
+tools_furniture_and_fixtures:
+  ja: 工具器具備品
+  en: Tools, furniture and fixtures
+lump_sum_depreciable_assets:
+  ja: 一括償却資産
+  en: Lump-sum depreciable assets
+software:
+  ja: ソフトウェア
+  en: Software
+  everyday: true
+owners_drawings:
+  ja: 事業主貸
+  en: Owner's drawings
+accounts_payable:
+  ja: 買掛金
+  en: Accounts payable
+other_payables:
+  ja: 未払金
+  en: Other payables
+owners_contributions:
+  ja: 事業主借
+  en: Owner's contributions
+sales:
+  ja: 売上高
+  en: Sales
+  everyday: true
+taxes_and_dues:
+  ja: 租税公課
+  en: Taxes and dues
+travel_and_transportation:
+  ja: 旅費交通費
+  en: Travel and transportation
+communication_expenses:
+  ja: 通信費
+  en: Communication expenses
+supplies:
+  ja: 消耗品費
+  en: Supplies
+  everyday: true
+rent:
+  ja: 地代家賃
+  en: Rent
+  everyday: true
+utilities:
+  ja: 水道光熱費
+  en: Utilities
+books_and_subscriptions:
+  ja: 新聞図書費
+  en: Books and subscriptions
+fees_and_commissions:
+  ja: 支払手数料
+  en: Fees and commissions
+outsourcing:
+  ja: 外注費
+  en: Outsourcing
+miscellaneous_expenses:
+  ja: 雑費
+  en: Miscellaneous expenses
+depreciation_expense:
+  ja: 減価償却費
+  en: Depreciation expense
+entertainment:
+  ja: 接待交際費
+  en: Entertainment
+
+# --- 請求書・領収書: what a document and its form are labelled with
+
+trade_name:
+  ja: 屋号
+  en: Trade name
+proviso:
+  ja: 但し書き
+  en: Payment description
+  everyday: true
+honorific_organisation:
+  ja: 御中
+  en: For an organisation
+  everyday: true
+honorific_person:
+  ja: 様
+  en: For a person
+  everyday: true
+ordinary_bank_account:
+  ja: 普通
+  en: Ordinary
+  everyday: true
+checking_bank_account:
+  ja: 当座
+  en: Checking
+  everyday: true

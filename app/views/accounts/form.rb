@@ -27,7 +27,7 @@ class Views::Accounts::Form < Views::Base
 
         div(class: "mb-4") do
           f.label :account_type, "勘定種別 (Account Type)", class: LABEL
-          f.select :account_type, Account::ACCOUNT_TYPE_LABELS.map { |k, v| [ v, k ] }, {}, class: input_classes
+          f.select :account_type, Account::ACCOUNT_TYPE_TERMS.keys.map { |type| [ Account.account_type_label(type), type ] }, {}, class: input_classes
           errors_for(:account_type)
         end
 

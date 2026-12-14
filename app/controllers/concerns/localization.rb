@@ -21,12 +21,20 @@ module Localization
     # Before everything else, so a refusal by a rate limit or by the
     # sign-in check is already in the right language.
     around_action :use_locale
+    after_action :mark_japanese_text
   end
 
   private
 
   def use_locale(&)
     I18n.with_locale(locale_for_request, &)
+  end
+
+  # On an English or Chinese page, the Japanese in it is marked as Japanese.
+  def mark_japanese_text
+    return unless response.media_type == "text/html" && response.body.present?
+
+    response.body = Freemon::JapaneseMarkup.mark(response.body)
   end
 
   def locale_for_request

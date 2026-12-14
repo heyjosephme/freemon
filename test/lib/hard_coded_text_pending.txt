@@ -25,7 +25,6 @@ app/controllers/sessions_controller.rb
 app/javascript/controllers/document_form_controller.js
 app/javascript/controllers/journal_entry_form_controller.js
 app/mailers/passwords_mailer.rb
-app/models/account.rb
 app/models/book.rb
 app/models/business_profile.rb
 app/models/chart_of_accounts.rb

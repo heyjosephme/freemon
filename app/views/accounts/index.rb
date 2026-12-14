@@ -15,7 +15,7 @@ class Views::Accounts::Index < Views::Base
       next if accounts_of_type.empty?
 
       div(class: "mb-6") do
-        render Card.new(title: Account::ACCOUNT_TYPE_LABELS[type]) do
+        render Card.new(title: Account.account_type_label(type)) do
           table(class: "min-w-full divide-y divide-line") do
             thead do
               tr do

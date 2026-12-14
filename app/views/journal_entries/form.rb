@@ -125,7 +125,7 @@ class Views::JournalEntries::Form < Views::Base
   end
 
   def account_options
-    @accounts.map { |a| [ a.display_name_with_en, a.id ] }
+    @accounts.map { |a| [ a.display_name, a.id ] }
   end
 
   def errors_for(f, field)

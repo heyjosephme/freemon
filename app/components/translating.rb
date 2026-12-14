@@ -18,4 +18,8 @@ module Components::Translating
 
   # A date in the language's own order: l(date, format: :month_day).
   def l(value, **) = I18n.l(value, **)
+
+  # An official term from config/glossary.yml: "青色申告" in Japanese,
+  # "Blue return (青色申告)" elsewhere.
+  def term(key) = Freemon::Glossary.term(key)
 end

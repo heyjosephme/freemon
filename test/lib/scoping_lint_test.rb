@@ -40,7 +40,7 @@ class ScopingLintTest < ActiveSupport::TestCase
   test "no code asks a model for records without going through a book" do
     used = []
     offenses = each_line.filter_map do |path, number, line|
-      next unless line.scan(CALL).any? { |_model, method| HARMLESS.exclude?(method) }
+      next unless line.scan(CALL).any? { |_model, method| HARMLESS.exclude?(method) && !method.end_with?("_label") } # a label reads no records
 
       allowance = ALLOWED.keys.find { |entry| entry.start_with?("#{path}: ") && line.include?(entry.delete_prefix("#{path}: ")) }
       used << allowance if allowance

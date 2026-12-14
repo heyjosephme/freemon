@@ -37,7 +37,9 @@ class HardCodedTextTest < ActiveSupport::TestCase
 
   # Single strings: "path: the literal" => why.
   ALLOWED = {
-    "app/components/base.rb: Before " => "an HTML comment naming the component, in development only"
+    "app/components/base.rb: Before " => "an HTML comment naming the component, in development only",
+    "lib/freemon/japanese_markup.rb: <span lang=\"ja\">" => "markup, not text",
+    "lib/freemon/japanese_markup.rb: </span>" => "markup, not text"
   }.freeze
 
   # Not yet moved into config/locales. Each area's commit takes its files off
