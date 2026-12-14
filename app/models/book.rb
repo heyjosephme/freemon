@@ -17,6 +17,8 @@ class Book < ApplicationRecord
   # column is here so that 法人 can be added without reshaping anything.
   enum :entity_type, { sole_proprietor: 0, corporation: 1 }, default: :sole_proprietor
 
+  ENTITY_TYPE_LABELS = { "sole_proprietor" => "個人事業主", "corporation" => "法人" }.freeze
+
   belongs_to :user
   has_many :fiscal_years, dependent: :restrict_with_exception
   has_many :accounts, dependent: :restrict_with_exception
@@ -34,6 +36,8 @@ class Book < ApplicationRecord
 
   # A book always has its chart of accounts: journal entries post to it by code.
   after_create { ChartOfAccounts.seed(self) }
+
+  def entity_type_label = ENTITY_TYPE_LABELS[entity_type]
 
   # 事業者情報: the saved one, or a new one for this book until it has been saved.
   def profile = business_profile || BusinessProfile.new(book: self)

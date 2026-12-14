@@ -40,7 +40,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   test "every sidebar link has an icon to the left of its label" do
     get fiscal_year_url(@fiscal_year)
 
-    assert_select "nav a[class~=rounded-md]", count: 22 do |links|
+    assert_select "nav a[class~=rounded-md]", count: 23 do |links| # 帳簿 makes 23
       links.each do |link|
         assert_equal "svg", link.elements.first.name, link.text
         assert_equal "true", link.elements.first["aria-hidden"]

@@ -13,7 +13,8 @@ class IsolationTest < ActionDispatch::IntegrationTest
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
     "journal_entries" => :journal, "accounts" => :journal,
     "recurring_expenses" => :recurring,
-    "clients" => :billing, "business_profiles" => :billing, "documents" => :billing
+    "clients" => :billing, "business_profiles" => :billing, "documents" => :billing,
+    "books" => :books
   }.freeze
 
   # Pages for someone who isn't signed in.
@@ -251,6 +252,24 @@ class IsolationTest < ActionDispatch::IntegrationTest
 
     patch business_profile_url, params: { business_profile: { trade_name: "自分の新しい屋号" } }
     assert_equal [ "自分の新しい屋号", "他人事務所" ], [ @mine, @theirs ].map { |world| world.book.reload.business_profile.trade_name }
+  end
+
+  # --- several books
+
+  test "the session can't be pointed at another person's book" do
+    session = sign_in @mine.user
+
+    post switch_book_url(@theirs.book)
+    assert_response :not_found
+    assert_nil session.reload.book_id
+
+    # Even a session row that somehow names their book shows one's own.
+    session.update_columns(book_id: @theirs.book.id)
+    get fiscal_years_url
+    assert_response :success
+    assert_no_match(/他人/, response.body)
+    get fiscal_year_url(@theirs.fiscal_year)
+    assert_response :not_found
   end
 
   private

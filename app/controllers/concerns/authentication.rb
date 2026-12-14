@@ -26,7 +26,10 @@ module Authentication
 
   private
 
-  def authenticated? = (resume_session || sign_in_owner || visit_demo).present?
+  # The demo never looks at a session cookie: everyone gets the same book.
+  def authenticated?
+    (Freemon::Mode.demo? ? visit_demo : resume_session || sign_in_owner).present?
+  end
 
   def require_authentication
     authenticated? || request_authentication
@@ -66,8 +69,6 @@ module Authentication
 
   # The public demo: nobody signs in, and everybody shares one book.
   def visit_demo
-    return unless Freemon::Mode.demo?
-
     Current.book = Freemon::Demo.book
     Current.user = Current.book&.user
     Current.book

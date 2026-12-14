@@ -9,10 +9,13 @@ class Components::Sidebar < Components::Base
   ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
   HEADING = "hidden lg:block px-3 pt-5 pb-1 text-xs font-medium text-subtle"
 
-  # `fiscal_years` are the current book's, newest first. `user` is whoever
-  # signed in; nil where there is no login screen.
-  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, user: nil)
+  # `fiscal_years` are the current book's, newest first. `books` are the
+  # signed-in user's, for the switcher that appears once there are two; none
+  # in the demo. `user` is whoever signed in; nil where there is no login screen.
+  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, book: nil, books: [], user: nil)
     @user = user
+    @book = book
+    @books = books
     @fiscal_years = fiscal_years
     @active = active_fiscal_year if active_fiscal_year&.persisted?
     @year = @active || home_year
@@ -23,7 +26,10 @@ class Components::Sidebar < Components::Base
     nav(class: "bg-surface border-b border-line lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r") do
       div(class: "flex items-center justify-between gap-4 px-4 pt-4 lg:block lg:px-5 lg:pt-6") do
         a(href: root_path, class: "font-display text-2xl font-semibold tracking-wide text-primary") { "Freemon" }
-        div(class: "lg:mt-4") { year_switcher }
+        div(class: "flex items-center gap-2 lg:mt-4 lg:block lg:space-y-2") do
+          book_switcher if @books.many?
+          year_switcher
+        end
       end
 
       div(class: "flex gap-1 overflow-x-auto px-2 py-3 lg:block lg:px-2 lg:pb-6") do
@@ -35,6 +41,7 @@ class Components::Sidebar < Components::Base
         heading "共通 (Shared)"
         item "定期経費", "repeat", recurring_expenses_path
         item "勘定科目", "list-tree", accounts_path
+        item "帳簿", "library", books_path if @books.any?
         item "ソースコード", "code", Rails.configuration.x.source_url
         account if @user
       end
@@ -98,6 +105,27 @@ class Components::Sidebar < Components::Base
   def icon_and_label(icon, text)
     render Components::Icon.new(icon, class: "h-4 w-4 shrink-0")
     plain text
+  end
+
+  # Only for someone with more than one book.
+  def book_switcher
+    details(class: "relative", id: "book-switcher", data: { controller: "dropdown" }) do
+      summary(class: "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md bg-surface px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-inset ring-line-strong hover:bg-sunken [&::-webkit-details-marker]:hidden") do
+        span(class: "max-w-32 truncate lg:max-w-none") { @book&.name || "帳簿" }
+        span(class: "text-xs text-subtle", aria_hidden: "true") { "▾" }
+      end
+      div(class: "absolute right-0 z-20 mt-2 w-56 rounded-md bg-surface py-1 shadow-lg ring-1 ring-line lg:left-0 lg:right-auto") do
+        @books.each do |book|
+          if book == @book
+            span(class: "block truncate px-4 py-2 text-sm font-semibold text-primary", aria_current: "true") { book.name }
+          else
+            button_to book.name, switch_book_path(book), class: "block w-full cursor-pointer truncate px-4 py-2 text-left text-sm text-ink hover:bg-sunken"
+          end
+        end
+        div(class: "my-1 border-t border-line")
+        a(href: books_path, class: menu_item_classes) { "帳簿の管理" }
+      end
+    end
   end
 
   def year_switcher

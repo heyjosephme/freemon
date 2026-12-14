@@ -31,6 +31,11 @@ Rails.application.routes.draw do
     end
   end
 
+  # 帳簿: a user's own books. 切り替え changes which one the session looks at.
+  resources :books, only: [ :index, :new, :create, :edit, :update ] do
+    post :switch, on: :member
+  end
+
   resources :accounts, only: [ :index, :new, :create, :edit, :update ]
 
   # 定期経費 span years, so they sit outside fiscal_years. The dashboard records
