@@ -16,7 +16,7 @@ class AccountsController < ApplicationController
   def create
     @account = Current.book.accounts.new(account_params)
     if @account.save
-      redirect_to accounts_path, notice: "勘定科目を作成しました。"
+      redirect_to accounts_path, notice: t("flash.accounts.created")
     else
       render Views::Accounts::New.new(account: @account), status: :unprocessable_entity
     end
@@ -28,7 +28,7 @@ class AccountsController < ApplicationController
 
   def update
     if @account.update(account_params)
-      redirect_to accounts_path, notice: "勘定科目を更新しました。"
+      redirect_to accounts_path, notice: t("flash.accounts.updated")
     else
       render Views::Accounts::Edit.new(account: @account), status: :unprocessable_entity
     end

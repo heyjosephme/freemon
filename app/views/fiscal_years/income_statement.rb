@@ -6,7 +6,7 @@ class Views::FiscalYears::IncomeStatement < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@fiscal_year.year}年 損益計算書 (Income Statement)", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: term(:income_statement)), back_path: fiscal_year_path(@fiscal_year))
 
     lines = JournalEntryLine
       .joins(:journal_entry, :account)
@@ -26,28 +26,28 @@ class Views::FiscalYears::IncomeStatement < Views::Base
 
     render Card.new do
       # Revenue section
-      h3(class: "text-sm font-semibold text-muted mb-3") { "収益の部 (Revenue)" }
+      h3(class: "text-sm font-semibold text-muted mb-3") { t(".revenue_section") }
       revenue_totals.each do |account, amount|
         next if amount == 0
         render SummaryRow.new(label: account.display_name, indent: true) do
           render MoneyDisplay.new(amount: amount)
         end
       end
-      render SummaryRow.new(label: "収益合計 (Total Revenue)", highlight: true) do
+      render SummaryRow.new(label: t(".total_revenue"), highlight: true) do
         render MoneyDisplay.new(amount: total_revenue)
       end
 
       hr(class: "my-4")
 
       # Expense section
-      h3(class: "text-sm font-semibold text-muted mb-3") { "費用の部 (Expenses)" }
+      h3(class: "text-sm font-semibold text-muted mb-3") { t(".expense_section") }
       expense_totals.each do |account, amount|
         next if amount == 0
         render SummaryRow.new(label: account.display_name, indent: true) do
           render MoneyDisplay.new(amount: amount)
         end
       end
-      render SummaryRow.new(label: "費用合計 (Total Expenses)", highlight: true) do
+      render SummaryRow.new(label: t(".total_expenses"), highlight: true) do
         render MoneyDisplay.new(amount: total_expenses)
       end
 
@@ -55,7 +55,7 @@ class Views::FiscalYears::IncomeStatement < Views::Base
 
       # Net income
       div(class: "text-center py-4") do
-        h3(class: "text-lg font-semibold text-ink") { "当期純利益 (Net Income)" }
+        h3(class: "text-lg font-semibold text-ink") { term(:net_income) }
         p(class: "font-display font-semibold tabular-nums text-3xl mt-2 #{net_income >= 0 ? 'text-positive' : 'text-negative'}") do
           plain yen(net_income)
         end

@@ -1,0 +1,178 @@
+# レポートと帳簿: cash flow, the financial reports, the journal and its
+# entries, 減価償却, 償却資産税 and the chart of accounts.
+en:
+  views:
+    fiscal_years:
+      cashflow:
+        title: Cash flow
+        tax_reserve: Tax reserve
+        empty: No sales or expenses have been recorded for this year yet.
+        back_to_dashboard: Back to the dashboard
+        cash_in: Cash in
+        cash_out: Cash out
+        net: Net
+        cumulative: Cumulative
+        monthly: Monthly cash flow
+        note: "Note: these are the amounts actually received and paid (expenses in full, before business-use apportionment (家事按分)). The line shows the cumulative balance."
+        by_client: Cash in by client
+        by_category: Expenses by category
+      income_statement:
+        revenue_section: Revenue (収益)
+        total_revenue: Total revenue
+        expense_section: Expenses (費用)
+        total_expenses: Total expenses
+      balance_sheet:
+        assets_section: Assets (資産)
+        total_assets: Total assets
+        liabilities_and_equity_section: Liabilities & equity
+        total_liabilities: Total liabilities
+        opening_capital: Opening capital (元入金), start of year
+        total_liabilities_and_equity: Total liabilities & equity
+        balanced: Assets = liabilities + equity ✓
+        unbalanced: "Assets (%{assets}) ≠ liabilities + equity (%{liabilities_and_equity})"
+        difference: "Difference: %{amount}"
+      journal:
+        description: Description
+        debit_account: Debit account
+        debit_amount: Debit amount
+        credit_account: Credit account
+        credit_amount: Credit amount
+        empty: There are no journal entries.
+      general_ledger:
+        # The card over an account's entries: "102 Ordinary deposits (普通預金) · Assets (資産)".
+        account_heading: "%{account} · %{type}"
+        description: Description
+        balance: Balance
+        closing_balance: Closing balance
+        empty: There are no transactions in this account (勘定科目).
+      depreciation:
+        title: Depreciation expense (減価償却費) calculation
+        empty: No assets are depreciated this year. You can record equipment & assets as expenses.
+        to_expenses: Go to expenses
+        # The page's short names for an asset's method (the 償却資産税 page uses them too).
+        methods:
+          normal_depreciation: Straight-line method (定額法)
+          lump_sum_3_year: Lump sum
+          small_asset_special: Small-asset special measure
+        methods_note: "Small-asset special measure: the special measure for small depreciable assets (少額減価償却資産の特例), under article 28-2 of the Act on Special Measures Concerning Taxation, up to ¥3,000,000 a year. Lump sum: lump-sum depreciable assets (一括償却資産), a third a year for 3 years. The straight-line method (定額法) is prorated by month from the month of acquisition and leaves ¥1 at the end."
+        special_measure:
+          used: Applied this year (total cost, counted in full as deductible expenses (必要経費))
+          annual_limit: Annual limit
+          remaining: Remaining
+          # One sentence around a link: before, the link's text, after.
+          note_before: "With a blue return (青色申告), an asset costing at least ¥100,000 and less than ¥400,000 (less than ¥300,000 if acquired by March 2026) can be expensed in full in the year you acquire it. On the blue return financial statement (青色申告決算書), write “%{citation}” in the description column of the “Depreciation expense (減価償却費) calculation” table. Assets that used this measure have to be declared for the "
+          note_link: fixed asset tax on depreciable assets (償却資産税)
+          note_after: "."
+          # What is written on the form, as it is written there.
+          citation_example: 措法28の2
+        name: Name
+        acquired: Acquired
+        cost: Cost
+        method: Method
+        years:
+          one: "%{count} year"
+          other: "%{count} years"
+        rate: Depreciation rate
+        period_this_year: Months depreciated this year
+        charge_this_year: Depreciation this year
+        business_share: Business-use share
+        deductible_this_year: Deductible expenses (必要経費) this year
+        closing_book_value: Undepreciated balance (year-end)
+      fixed_asset_tax:
+        title: "FY%{year} Fixed asset tax on depreciable assets (償却資産税)"
+        empty: "No assets need to be declared as of %{date}. Assets under ¥100,000, lump-sum depreciable assets (一括償却資産) and software are exempt."
+        to_expenses: Go to expenses
+        estimated_tax: "Estimated tax for FY%{year}"
+        total_cost: Total cost
+        total_value: Total assessed value
+        tax_base: Tax base (rounded down to the nearest ¥1,000)
+        exemption_point: "Tax-exempt threshold (免税点): no tax when the tax base is below this"
+        tax: Tax (tax base × 1.4%, rounded down to the nearest ¥100)
+        declare_note: "By %{declare_by}, declare the assets you hold on %{assessed_on} to the municipality where they are (in Tokyo's 23 wards, the metropolitan tax office). A declaration is required even below the tax-exempt threshold (免税点)."
+        verdict:
+          exempt: The tax base is below the tax-exempt threshold (免税点) of %{threshold}, so no tax is expected.
+          taxed: "Paid in 4 instalments a year (in Tokyo's 23 wards: June, September, December and the following February). The tax you pay can be expensed as taxes and dues (租税公課), after business-use apportionment (家事按分)."
+        unvalued:
+          heading: Some assets have no useful life (耐用年数) entered.
+          body: " Their assessed value can't be calculated, so they are not in the totals below. Please enter a useful life (耐用年数) for: "
+          # Each asset in the list that follows, and what goes between two of them.
+          asset: "%{name} (%{amount})"
+          separator: ", "
+        declared_assets: Assets to declare
+        name: Name
+        acquired: Acquired
+        cost: Cost
+        income_tax_method: Method for income tax (所得税)
+        years:
+          one: "%{count} year"
+          other: "%{count} years"
+        rate: Reduction rate
+        value: Assessed value
+        # Beside a value that has reached the floor of 5% of the cost.
+        floored: (5% floor)
+        notes:
+          title: Assumptions and notes
+          scope: What is declared is “Equipment & assets” under the special measure for small depreciable assets (少額減価償却資産の特例) or the straight-line method (定額法). Assets under ¥100,000 expensed in full, lump-sum depreciable assets (一括償却資産) and software are exempt.
+          small_assets: An asset expensed in full under the special measure for small depreciable assets (少額減価償却資産の特例) is still valued over its useful life (耐用年数) for the fixed asset tax on depreciable assets (償却資産税). From ¥100,000 to under ¥200,000, treating it as a lump-sum depreciable asset (一括償却資産) makes it exempt.
+          valuation: Assessed value = cost × (1 − reduction rate ÷ 2); from the following fiscal year, the previous year's assessed value × (1 − reduction rate). The floor is 5% of the cost. The cost used is the tax-inclusive amount, before business-use apportionment (家事按分).
+          threshold: The tax-exempt threshold (免税点) is ¥1,800,000 from FY2027 (¥1,500,000 up to FY2026). The rate is the standard 1.4%.
+          one_municipality: All assets are assumed to be in the same municipality. Assets you have sold or scrapped, and vehicles subject to automobile tax, are exempt, so subtract any that apply.
+          not_in_reserve: This is not included in the tax reserve estimate.
+    journal_entries:
+      index:
+        add: ＋ Manual entry
+        description: Description
+        debit_account: Debit account
+        debit_amount: Debit amount
+        credit_account: Credit account
+        credit_amount: Credit amount
+        # After the description of an entry the app made from a sale or an expense.
+        automatic: (automatic)
+        empty: There are no journal entries yet. They are created automatically when you record sales or expenses.
+        add_first: Add a manual entry
+      new:
+        title: Add a manual journal entry
+      edit:
+        title: Edit journal entry
+      form:
+        description: Description
+        description_placeholder: What the transaction was
+        lines: Entry lines
+        add_line: ＋ Add a line
+        side: Debit / credit
+        # The line under the entry's lines, kept up to date by the browser,
+        # which puts the two totals in.
+        balance:
+          hint: Total debits and total credits must be equal.
+          balanced: "Debits %{debits} = credits %{credits} ✓"
+          unbalanced: "Debits %{debits} ≠ credits %{credits}"
+    accounts:
+      index:
+        title: Chart of accounts (勘定科目)
+        add: ＋ Add an account
+        code: Code
+        name: Name
+        name_en: English name
+      new:
+        title: Add an account (勘定科目)
+      edit:
+        title: Edit account (勘定科目)
+      form:
+        code: Code
+        code_example: "e.g. 511"
+        name: Name
+        name_example: "e.g. 減価償却費"
+        name_en: English name
+        name_en_example: "e.g. Depreciation"
+        account_type: Account type
+  flash:
+    journal_entries:
+      created: The journal entry has been recorded.
+      updated: The journal entry has been updated.
+      destroyed: The journal entry has been deleted.
+      generated_edit_source: A journal entry generated automatically can't be edited. Edit the sale or expense it came from.
+      generated_not_editable: A journal entry generated automatically can't be edited.
+      generated_delete_source: A journal entry generated automatically can't be deleted. Delete the sale or expense it came from.
+    accounts:
+      created: The account (勘定科目) has been created.
+      updated: The account (勘定科目) has been updated.

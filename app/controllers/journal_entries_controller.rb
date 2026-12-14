@@ -18,7 +18,7 @@ class JournalEntriesController < ApplicationController
   def create
     @journal_entry = @fiscal_year.journal_entries.build(journal_entry_params)
     if @journal_entry.save
-      redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: "仕訳を登録しました。"
+      redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: t("flash.journal_entries.created")
     else
       render Views::JournalEntries::New.new(fiscal_year: @fiscal_year, journal_entry: @journal_entry), status: :unprocessable_entity
     end
@@ -26,7 +26,7 @@ class JournalEntriesController < ApplicationController
 
   def edit
     unless @journal_entry.manual?
-      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: "自動生成された仕訳は編集できません。元の売上・経費を編集してください。"
+      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: t("flash.journal_entries.generated_edit_source")
       return
     end
     render Views::JournalEntries::Edit.new(fiscal_year: @fiscal_year, journal_entry: @journal_entry)
@@ -34,12 +34,12 @@ class JournalEntriesController < ApplicationController
 
   def update
     unless @journal_entry.manual?
-      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: "自動生成された仕訳は編集できません。"
+      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: t("flash.journal_entries.generated_not_editable")
       return
     end
 
     if @journal_entry.update(journal_entry_params)
-      redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: "仕訳を更新しました。"
+      redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: t("flash.journal_entries.updated")
     else
       render Views::JournalEntries::Edit.new(fiscal_year: @fiscal_year, journal_entry: @journal_entry), status: :unprocessable_entity
     end
@@ -47,12 +47,12 @@ class JournalEntriesController < ApplicationController
 
   def destroy
     unless @journal_entry.manual?
-      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: "自動生成された仕訳は削除できません。元の売上・経費を削除してください。"
+      redirect_to fiscal_year_journal_entries_path(@fiscal_year), alert: t("flash.journal_entries.generated_delete_source")
       return
     end
 
     @journal_entry.destroy
-    redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: "仕訳を削除しました。"
+    redirect_to fiscal_year_journal_entries_path(@fiscal_year), notice: t("flash.journal_entries.destroyed")
   end
 
   private

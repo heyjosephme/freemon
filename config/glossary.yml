@@ -34,6 +34,9 @@ white_return:
 blue_return_special_deduction:
   ja: 青色申告特別控除
   en: Blue-return special deduction
+blue_return_financial_statement:
+  ja: 青色申告決算書
+  en: Blue return financial statement
 sole_proprietor:
   ja: 個人事業主
   en: Sole proprietor

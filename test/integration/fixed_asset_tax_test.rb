@@ -14,7 +14,7 @@ class FixedAssetTaxTest < ActionDispatch::IntegrationTest
 
     get fixed_asset_tax_fiscal_year_url(@fiscal_year)
 
-    assert_select "h1", text: "2031年度 償却資産税 (Fixed asset tax)"
+    assert_select "h1", text: "2031年度 償却資産税"
     assert_equal [ "カメラ", "2030年7月", "¥350,000", "少額特例", "5年", "0.369", "¥285,250" ],
                  css_select("tbody tr td").map { |cell| cell.text.strip }
     assert_match "課税標準額が免税点 ¥1,800,000 未満なので、課税されない見込みです。", response.body
@@ -41,7 +41,7 @@ class FixedAssetTaxTest < ActionDispatch::IntegrationTest
 
     get depreciation_fiscal_year_url(@fiscal_year)
 
-    assert_match "少額減価償却資産の特例 (Special measure for small assets)", response.body
+    assert_select "h2", text: "少額減価償却資産の特例"
     assert_match "¥500,000", response.body
     assert_match "¥2,500,000", response.body
   end

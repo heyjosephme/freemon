@@ -6,8 +6,8 @@ class Views::Accounts::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "勘定科目一覧 (Chart of Accounts)", back_path: root_path) do
-      render Button.new(href: new_account_path, size: :sm) { "＋ 科目を追加" }
+    render PageHeader.new(title: t(".title"), back_path: root_path) do
+      render Button.new(href: new_account_path, size: :sm) { t(".add") }
     end
 
     Account.account_types.keys.each do |type|
@@ -19,9 +19,9 @@ class Views::Accounts::Index < Views::Base
           table(class: "min-w-full divide-y divide-line") do
             thead do
               tr do
-                th(class: th_classes) { "コード" }
-                th(class: th_classes) { "科目名" }
-                th(class: th_classes) { "英語名" }
+                th(class: th_classes) { t(".code") }
+                th(class: th_classes) { t(".name") }
+                th(class: th_classes) { t(".name_en") }
                 th(class: th_classes) { "" }
               end
             end
@@ -32,7 +32,7 @@ class Views::Accounts::Index < Views::Base
                   td(class: "#{td_classes} font-medium") { account.name }
                   td(class: "#{td_classes} text-muted") { account.name_en || "" }
                   td(class: "#{td_classes} text-right") do
-                    a(href: edit_account_path(account), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
+                    a(href: edit_account_path(account), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
                   end
                 end
               end

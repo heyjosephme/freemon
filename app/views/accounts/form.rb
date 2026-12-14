@@ -9,33 +9,33 @@ class Views::Accounts::Form < Views::Base
     form_with(model: @account, class: "max-w-2xl space-y-6") do |f|
       render Card.new do
         div(class: "mb-4") do
-          f.label :code, "コード (Code)", class: LABEL
-          f.text_field :code, class: input_classes, placeholder: "例: 511"
+          f.label :code, t(".code"), class: LABEL
+          f.text_field :code, class: input_classes, placeholder: t(".code_example")
           errors_for(:code)
         end
 
         div(class: "mb-4") do
-          f.label :name, "科目名 (Name)", class: LABEL
-          f.text_field :name, class: input_classes, placeholder: "例: 減価償却費"
+          f.label :name, t(".name"), class: LABEL
+          f.text_field :name, class: input_classes, placeholder: t(".name_example")
           errors_for(:name)
         end
 
         div(class: "mb-4") do
-          f.label :name_en, "英語名 (English Name)", class: LABEL
-          f.text_field :name_en, class: input_classes, placeholder: "例: Depreciation"
+          f.label :name_en, t(".name_en"), class: LABEL
+          f.text_field :name_en, class: input_classes, placeholder: t(".name_en_example")
         end
 
         div(class: "mb-4") do
-          f.label :account_type, "勘定種別 (Account Type)", class: LABEL
+          f.label :account_type, t(".account_type"), class: LABEL
           f.select :account_type, Account::ACCOUNT_TYPE_TERMS.keys.map { |type| [ Account.account_type_label(type), type ] }, {}, class: input_classes
           errors_for(:account_type)
         end
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@account.persisted? ? "更新" : "作成",
+          f.submit(@account.persisted? ? t("common.update") : t("common.create"),
             class: Button.classes)
           a(href: accounts_path,
-            class: Button.classes(variant: :secondary)) { "キャンセル" }
+            class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end

@@ -6,7 +6,7 @@ class Views::Accounts::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "勘定科目の編集", back_path: accounts_path)
+    render PageHeader.new(title: t(".title"), back_path: accounts_path)
     render Views::Accounts::Form.new(account: @account)
   end
 end

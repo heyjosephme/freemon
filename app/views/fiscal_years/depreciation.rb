@@ -2,12 +2,6 @@
 
 # A year's 減価償却費の計算, laid out like the table in the 青色申告決算書.
 class Views::FiscalYears::Depreciation < Views::Base
-  METHOD_LABELS = {
-    "normal_depreciation" => "定額法",
-    "lump_sum_3_year" => "一括償却",
-    "small_asset_special" => "少額特例"
-  }.freeze
-
   def initialize(fiscal_year:, assets:)
     @fiscal_year = fiscal_year
     @assets = assets
@@ -15,12 +9,12 @@ class Views::FiscalYears::Depreciation < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@year}年 減価償却費の計算 (Depreciation)", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t("common.year_title", year: @year, title: t(".title")), back_path: fiscal_year_path(@fiscal_year))
 
     if @assets.empty?
       render EmptyState.new(
-        message: "この年に償却する資産はありません。設備・資産は経費として登録できます。",
-        action_text: "経費一覧へ",
+        message: t(".empty"),
+        action_text: t(".to_expenses"),
         action_path: fiscal_year_expenses_path(@fiscal_year)
       )
       return
@@ -36,9 +30,7 @@ class Views::FiscalYears::Depreciation < Views::Base
           tfoot { totals_row }
         end
       end
-      p(class: "mt-4 text-xs text-muted") do
-        "少額特例 = 少額減価償却資産の特例（措法28条の2、年300万円まで）。一括償却 = 一括償却資産（3年均等）。定額法は取得月から月割りで、最後に1円を残します。"
-      end
+      p(class: "mt-4 text-xs text-muted") { t(".methods_note") }
     end
   end
 
@@ -50,15 +42,14 @@ class Views::FiscalYears::Depreciation < Views::Base
     cap = Expense::SMALL_ASSET_ANNUAL_CAP
 
     div(class: "mb-6") do
-      render Card.new(title: "少額減価償却資産の特例 (Special measure for small assets)") do
-        render SummaryRow.new(label: "本年の適用額（取得価額の合計・全額を必要経費に算入）", value: used)
-        render SummaryRow.new(label: "年間の限度額", value: cap)
-        render SummaryRow.new(label: "残り", value: cap - used, highlight: true)
+      render Card.new(title: term(:small_asset_special_measure)) do
+        render SummaryRow.new(label: t(".special_measure.used"), value: used)
+        render SummaryRow.new(label: t(".special_measure.annual_limit"), value: cap)
+        render SummaryRow.new(label: t(".special_measure.remaining"), value: cap - used, highlight: true)
         p(class: "mt-3 text-xs text-muted") do
-          plain "青色申告者が10万円以上40万円未満（2026年3月までの取得は30万円未満）の資産を取得した年に全額経費にできる特例です。"
-          plain "青色申告決算書の「減価償却費の計算」の摘要に「措法28の2」と書きます。この特例を使った資産は"
-          a(href: fixed_asset_tax_fiscal_year_path(@fiscal_year), class: LINK) { "償却資産税" }
-          plain "の申告対象になります。"
+          plain t(".special_measure.note_before", citation: t(".special_measure.citation_example"))
+          a(href: fixed_asset_tax_fiscal_year_path(@fiscal_year), class: LINK) { t(".special_measure.note_link") }
+          plain t(".special_measure.note_after")
         end
       end
     end
@@ -66,27 +57,27 @@ class Views::FiscalYears::Depreciation < Views::Base
 
   def header_row
     tr do
-      th(class: th_classes) { "名称" }
-      th(class: th_classes) { "取得年月" }
-      th(class: "#{th_classes} text-right") { "取得価額" }
-      th(class: th_classes) { "償却方法" }
-      th(class: "#{th_classes} text-right") { "耐用年数" }
-      th(class: "#{th_classes} text-right") { "償却率" }
-      th(class: "#{th_classes} text-right") { "本年中の償却期間" }
-      th(class: "#{th_classes} text-right") { "本年分の償却費" }
-      th(class: "#{th_classes} text-right") { "事業専用割合" }
-      th(class: "#{th_classes} text-right") { "本年分の必要経費算入額" }
-      th(class: "#{th_classes} text-right") { "未償却残高（期末）" }
+      th(class: th_classes) { t(".name") }
+      th(class: th_classes) { t(".acquired") }
+      th(class: "#{th_classes} text-right") { t(".cost") }
+      th(class: th_classes) { t(".method") }
+      th(class: "#{th_classes} text-right") { term(:useful_life) }
+      th(class: "#{th_classes} text-right") { t(".rate") }
+      th(class: "#{th_classes} text-right") { t(".period_this_year") }
+      th(class: "#{th_classes} text-right") { t(".charge_this_year") }
+      th(class: "#{th_classes} text-right") { t(".business_share") }
+      th(class: "#{th_classes} text-right") { t(".deductible_this_year") }
+      th(class: "#{th_classes} text-right") { t(".closing_book_value") }
     end
   end
 
   def asset_row(asset)
     tr do
       td(class: td_classes) { asset.description }
-      td(class: td_classes) { "#{asset.date.year}年#{asset.date.month}月" }
+      td(class: td_classes) { l(asset.date, format: :year_month) }
       td(class: number_classes) { yen(asset.amount) }
-      td(class: td_classes) { METHOD_LABELS[asset.accounting_method] }
-      td(class: number_classes) { asset.normal_depreciation? ? "#{asset.useful_life}年" : "—" }
+      td(class: td_classes) { t(".methods.#{asset.accounting_method}") }
+      td(class: number_classes) { asset.normal_depreciation? ? t(".years", count: asset.useful_life) : "—" }
       td(class: number_classes) { rate(asset) }
       td(class: number_classes) { asset.normal_depreciation? ? "#{asset.months_in_service(@year)}/12" : "—" }
       td(class: number_classes) { yen(charge(asset)) }
@@ -98,7 +89,7 @@ class Views::FiscalYears::Depreciation < Views::Base
 
   def totals_row
     tr(class: "bg-sunken font-semibold") do
-      td(class: td_classes, colspan: 7) { "合計" }
+      td(class: td_classes, colspan: 7) { t("common.total") }
       td(class: number_classes) { yen(@assets.sum { |asset| charge(asset) }) }
       td { "" }
       td(class: number_classes) { yen(@assets.sum { |asset| asset.deduction_for(@year) }) }

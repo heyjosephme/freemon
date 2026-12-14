@@ -14,7 +14,7 @@ class Views::FiscalYears::BalanceSheet < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@fiscal_year.year}年 貸借対照表 (Balance Sheet)", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: term(:balance_sheet)), back_path: fiscal_year_path(@fiscal_year))
 
     # This book's years and accounts only.
     years = @fiscal_year.book.fiscal_years
@@ -41,33 +41,33 @@ class Views::FiscalYears::BalanceSheet < Views::Base
 
     div(class: "grid grid-cols-1 md:grid-cols-2 gap-6") do
       # Left: Assets
-      render Card.new(title: "資産の部 (Assets)") do
+      render Card.new(title: t(".assets_section")) do
         account_rows(asset_totals)
-        render SummaryRow.new(label: "資産合計 (Total Assets)", highlight: true) do
+        render SummaryRow.new(label: t(".total_assets"), highlight: true) do
           render MoneyDisplay.new(amount: total_assets, size: :lg)
         end
       end
 
       # Right: Liabilities + Equity
-      render Card.new(title: "負債・資本の部 (Liabilities & Equity)") do
-        h4(class: "text-xs font-semibold text-muted mb-2") { "負債 (Liabilities)" }
+      render Card.new(title: t(".liabilities_and_equity_section")) do
+        h4(class: "text-xs font-semibold text-muted mb-2") { term(:liabilities) }
         account_rows(liability_totals)
-        render SummaryRow.new(label: "負債合計") do
+        render SummaryRow.new(label: t(".total_liabilities")) do
           render MoneyDisplay.new(amount: total_liabilities)
         end
 
         hr(class: "my-3")
 
-        h4(class: "text-xs font-semibold text-muted mb-2") { "資本 (Equity)" }
+        h4(class: "text-xs font-semibold text-muted mb-2") { term(:equity) }
         account_rows(equity_totals)
-        render SummaryRow.new(label: "元入金（期首） (Opening Capital)", indent: true) do
+        render SummaryRow.new(label: t(".opening_capital"), indent: true) do
           render MoneyDisplay.new(amount: opening_capital)
         end
-        render SummaryRow.new(label: "当期純利益 (Net Income)", indent: true) do
+        render SummaryRow.new(label: term(:net_income), indent: true) do
           render MoneyDisplay.new(amount: net_income)
         end
 
-        render SummaryRow.new(label: "負債・資本合計 (Total L&E)", highlight: true) do
+        render SummaryRow.new(label: t(".total_liabilities_and_equity"), highlight: true) do
           render MoneyDisplay.new(amount: total_liabilities_and_equity, size: :lg)
         end
       end
@@ -79,12 +79,12 @@ class Views::FiscalYears::BalanceSheet < Views::Base
       render Card.new do
         div(class: "text-center py-2") do
           if balanced
-            p(class: "text-positive font-medium") { "資産 = 負債 + 資本 ✓ (Balance checks out)" }
+            p(class: "text-positive font-medium") { t(".balanced") }
           else
             p(class: "text-negative font-medium") do
-              plain "資産 (#{yen(total_assets)}) ≠ 負債+資本 (#{yen(total_liabilities_and_equity)})"
+              plain t(".unbalanced", assets: yen(total_assets), liabilities_and_equity: yen(total_liabilities_and_equity))
             end
-            p(class: "text-sm text-muted mt-1") { "差額: #{yen(total_assets - total_liabilities_and_equity)}" }
+            p(class: "text-sm text-muted mt-1") { t(".difference", amount: yen(total_assets - total_liabilities_and_equity)) }
           end
         end
       end

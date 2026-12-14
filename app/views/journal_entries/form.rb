@@ -10,17 +10,17 @@ class Views::JournalEntries::Form < Views::Base
   def view_template
     url = @journal_entry.persisted? ? fiscal_year_journal_entry_path(@fiscal_year, @journal_entry) : fiscal_year_journal_entries_path(@fiscal_year)
 
-    form_with(model: @journal_entry, url: url, class: "space-y-6", data: { controller: "journal-entry-form" }) do |f|
+    form_with(model: @journal_entry, url: url, class: "space-y-6", data: { controller: "journal-entry-form", **balance_texts }) do |f|
       render Card.new do
         div(class: "mb-4") do
-          f.label :date, "日付 (Date)", class: LABEL
+          f.label :date, t("common.date"), class: LABEL
           f.date_field :date, class: input_classes
           errors_for(f, :date)
         end
 
         div(class: "mb-4") do
-          f.label :description, "摘要 (Description)", class: LABEL
-          f.text_field :description, class: input_classes, placeholder: "取引の内容"
+          f.label :description, t(".description"), class: LABEL
+          f.text_field :description, class: input_classes, placeholder: t(".description_placeholder")
           errors_for(f, :description)
         end
 
@@ -29,7 +29,7 @@ class Views::JournalEntries::Form < Views::Base
         end
       end
 
-      render Card.new(title: "仕訳明細 (Entry Lines)") do
+      render Card.new(title: t(".lines")) do
         div(data: { "journal-entry-form-target": "lines" }) do
           f.fields_for :lines do |lf|
             render_line_fields(lf)
@@ -38,20 +38,20 @@ class Views::JournalEntries::Form < Views::Base
 
         div(class: "mt-4") do
           button(type: "button", class: "text-sm #{LINK}",
-            data: { action: "journal-entry-form#addLine" }) { "＋ 行を追加" }
+            data: { action: "journal-entry-form#addLine" }) { t(".add_line") }
         end
 
         # Balance indicator
         div(class: "mt-4 pt-4 border-t text-sm",
           data: { "journal-entry-form-target": "balance" }) do
-          plain "借方・貸方の合計が一致する必要があります。"
+          plain t(".balance.hint")
         end
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@journal_entry.persisted? ? "更新" : "登録",
+          f.submit(@journal_entry.persisted? ? t("common.update") : t("common.register"),
             class: Button.classes)
           a(href: fiscal_year_journal_entries_path(@fiscal_year),
-            class: Button.classes(variant: :secondary)) { "キャンセル" }
+            class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end
@@ -67,17 +67,17 @@ class Views::JournalEntries::Form < Views::Base
   def render_line_fields(lf)
     div(class: "flex gap-3 items-end mb-3 line-fields") do
       div(class: "flex-1") do
-        lf.label :account_id, "勘定科目", class: "block text-xs text-muted mb-1"
-        lf.select :account_id, account_options, { include_blank: "選択..." }, class: input_classes_sm
+        lf.label :account_id, term(:account_title), class: "block text-xs text-muted mb-1"
+        lf.select :account_id, account_options, { include_blank: t("common.choose") }, class: input_classes_sm
       end
 
       div(class: "w-28") do
-        lf.label :side, "借/貸", class: "block text-xs text-muted mb-1"
-        lf.select :side, [ [ "借方 (Debit)", "debit" ], [ "貸方 (Credit)", "credit" ] ], {}, class: input_classes_sm
+        lf.label :side, t(".side"), class: "block text-xs text-muted mb-1"
+        lf.select :side, [ [ term(:debit), "debit" ], [ term(:credit), "credit" ] ], {}, class: input_classes_sm
       end
 
       div(class: "w-32") do
-        lf.label :amount, "金額", class: "block text-xs text-muted mb-1"
+        lf.label :amount, t("common.amount"), class: "block text-xs text-muted mb-1"
         lf.number_field :amount, min: 1, class: input_classes_sm, placeholder: "¥",
           data: { action: "input->journal-entry-form#updateBalance" }
       end
@@ -94,9 +94,9 @@ class Views::JournalEntries::Form < Views::Base
     # Plain HTML template for new lines (Stimulus will clone and inject this)
     div(class: "flex gap-3 items-end mb-3 line-fields") do
       div(class: "flex-1") do
-        label(class: "block text-xs text-muted mb-1") { "勘定科目" }
+        label(class: "block text-xs text-muted mb-1") { term(:account_title) }
         select(name: "journal_entry[lines_attributes][NEW_IDX][account_id]", class: input_classes_sm) do
-          option(value: "") { "選択..." }
+          option(value: "") { t("common.choose") }
           account_options.each do |label_text, val|
             option(value: val) { label_text }
           end
@@ -104,15 +104,15 @@ class Views::JournalEntries::Form < Views::Base
       end
 
       div(class: "w-28") do
-        label(class: "block text-xs text-muted mb-1") { "借/貸" }
+        label(class: "block text-xs text-muted mb-1") { t(".side") }
         select(name: "journal_entry[lines_attributes][NEW_IDX][side]", class: input_classes_sm) do
-          option(value: "debit") { "借方 (Debit)" }
-          option(value: "credit") { "貸方 (Credit)" }
+          option(value: "debit") { term(:debit) }
+          option(value: "credit") { term(:credit) }
         end
       end
 
       div(class: "w-32") do
-        label(class: "block text-xs text-muted mb-1") { "金額" }
+        label(class: "block text-xs text-muted mb-1") { t("common.amount") }
         input(type: "number", name: "journal_entry[lines_attributes][NEW_IDX][amount]", min: 1, class: input_classes_sm, placeholder: "¥",
           data: { action: "input->journal-entry-form#updateBalance" })
       end
@@ -122,6 +122,16 @@ class Views::JournalEntries::Form < Views::Base
           data: { action: "journal-entry-form#removeLine" }) { "✕" }
       end
     end
+  end
+
+  # What the balance line says, for the Stimulus controller: it has no text of
+  # its own, and puts the totals where %{debits} and %{credits} are.
+  def balance_texts
+    {
+      journal_entry_form_hint_value: t(".balance.hint"),
+      journal_entry_form_balanced_value: t(".balance.balanced", debits: "%{debits}", credits: "%{credits}"),
+      journal_entry_form_unbalanced_value: t(".balance.unbalanced", debits: "%{debits}", credits: "%{credits}")
+    }
   end
 
   def account_options

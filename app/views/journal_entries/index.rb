@@ -7,8 +7,8 @@ class Views::JournalEntries::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "仕訳帳 (Journal)", back_path: fiscal_year_path(@fiscal_year)) do
-      render Button.new(href: new_fiscal_year_journal_entry_path(@fiscal_year), size: :sm) { "＋ 手動仕訳" }
+    render PageHeader.new(title: term(:journal), back_path: fiscal_year_path(@fiscal_year)) do
+      render Button.new(href: new_fiscal_year_journal_entry_path(@fiscal_year), size: :sm) { t(".add") }
     end
 
     if @journal_entries.any?
@@ -16,12 +16,12 @@ class Views::JournalEntries::Index < Views::Base
         table(class: "min-w-full divide-y divide-line") do
           thead do
             tr do
-              th(class: th_classes) { "日付" }
-              th(class: th_classes) { "摘要" }
-              th(class: th_classes) { "借方科目" }
-              th(class: "#{th_classes} text-right") { "借方金額" }
-              th(class: th_classes) { "貸方科目" }
-              th(class: "#{th_classes} text-right") { "貸方金額" }
+              th(class: th_classes) { t("common.date") }
+              th(class: th_classes) { t(".description") }
+              th(class: th_classes) { t(".debit_account") }
+              th(class: "#{th_classes} text-right") { t(".debit_amount") }
+              th(class: th_classes) { t(".credit_account") }
+              th(class: "#{th_classes} text-right") { t(".credit_amount") }
               th(class: th_classes) { "" }
             end
           end
@@ -34,8 +34,8 @@ class Views::JournalEntries::Index < Views::Base
       end
     else
       render EmptyState.new(
-        message: "仕訳がまだありません。売上や経費を登録すると自動的に仕訳が作成されます。",
-        action_text: "手動仕訳を追加",
+        message: t(".empty"),
+        action_text: t(".add_first"),
         action_path: new_fiscal_year_journal_entry_path(@fiscal_year)
       )
     end
@@ -53,9 +53,12 @@ class Views::JournalEntries::Index < Views::Base
         if i == 0
           td(class: "#{td_classes} whitespace-nowrap", rowspan: max_lines > 1 ? max_lines : nil) { je.date.to_s }
           td(class: td_classes, rowspan: max_lines > 1 ? max_lines : nil) do
-            plain je.description
-            unless je.manual?
-              span(class: "ml-1 text-xs text-subtle") { "(自動)" }
+            if je.manual?
+              plain je.description
+            else
+              # What the app wrote for a sale or an expense is Japanese in every language.
+              span(lang: "ja") { je.description }
+              span(class: "ml-1 text-xs text-subtle") { t(".automatic") }
             end
           end
         end
@@ -71,7 +74,7 @@ class Views::JournalEntries::Index < Views::Base
         if i == 0
           td(class: "#{td_classes} text-right", rowspan: max_lines > 1 ? max_lines : nil) do
             if je.manual?
-              a(href: edit_fiscal_year_journal_entry_path(@fiscal_year, je), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
+              a(href: edit_fiscal_year_journal_entry_path(@fiscal_year, je), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
             end
           end
         end

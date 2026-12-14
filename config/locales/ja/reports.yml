@@ -1,0 +1,176 @@
+# レポートと帳簿: cash flow, the financial reports, the journal and its
+# entries, 減価償却, 償却資産税 and the chart of accounts.
+ja:
+  views:
+    fiscal_years:
+      cashflow:
+        title: キャッシュフロー
+        tax_reserve: 納税準備
+        empty: この年度には収入・経費の記録がまだありません。
+        back_to_dashboard: ダッシュボードへ戻る
+        cash_in: 収入
+        cash_out: 支出
+        net: 差引残高
+        cumulative: 累計残高
+        monthly: 月次キャッシュフロー
+        note: ※ 実際の入出金額です（経費は家事按分前の全額）。折れ線は累計残高を示します。
+        by_client: 取引先別 収入
+        by_category: カテゴリ別 経費
+      income_statement:
+        revenue_section: 収益の部
+        total_revenue: 収益合計
+        expense_section: 費用の部
+        total_expenses: 費用合計
+      balance_sheet:
+        assets_section: 資産の部
+        total_assets: 資産合計
+        liabilities_and_equity_section: 負債・資本の部
+        total_liabilities: 負債合計
+        opening_capital: 元入金（期首）
+        total_liabilities_and_equity: 負債・資本合計
+        balanced: 資産 = 負債 + 資本 ✓
+        unbalanced: "資産 (%{assets}) ≠ 負債+資本 (%{liabilities_and_equity})"
+        difference: "差額: %{amount}"
+      journal:
+        description: 摘要
+        debit_account: 借方科目
+        debit_amount: 借方金額
+        credit_account: 貸方科目
+        credit_amount: 貸方金額
+        empty: 仕訳データがありません。
+      general_ledger:
+        # The card over an account's entries: "102 普通預金 (資産)".
+        account_heading: "%{account} (%{type})"
+        description: 摘要
+        balance: 残高
+        closing_balance: 期末残高
+        empty: この勘定科目の取引はありません。
+      depreciation:
+        title: 減価償却費の計算
+        empty: この年に償却する資産はありません。設備・資産は経費として登録できます。
+        to_expenses: 経費一覧へ
+        # The page's short names for an asset's method (the 償却資産税 page uses them too).
+        methods:
+          normal_depreciation: 定額法
+          lump_sum_3_year: 一括償却
+          small_asset_special: 少額特例
+        methods_note: 少額特例 = 少額減価償却資産の特例（措法28条の2、年300万円まで）。一括償却 = 一括償却資産（3年均等）。定額法は取得月から月割りで、最後に1円を残します。
+        special_measure:
+          used: 本年の適用額（取得価額の合計・全額を必要経費に算入）
+          annual_limit: 年間の限度額
+          remaining: 残り
+          # One sentence around a link: before, the link's text, after.
+          note_before: 青色申告者が10万円以上40万円未満（2026年3月までの取得は30万円未満）の資産を取得した年に全額経費にできる特例です。青色申告決算書の「減価償却費の計算」の摘要に「%{citation}」と書きます。この特例を使った資産は
+          note_link: 償却資産税
+          note_after: の申告対象になります。
+          # What is written on the form, as it is written there.
+          citation_example: 措法28の2
+        name: 名称
+        acquired: 取得年月
+        cost: 取得価額
+        method: 償却方法
+        years:
+          other: "%{count}年"
+        rate: 償却率
+        period_this_year: 本年中の償却期間
+        charge_this_year: 本年分の償却費
+        business_share: 事業専用割合
+        deductible_this_year: 本年分の必要経費算入額
+        closing_book_value: 未償却残高（期末）
+      fixed_asset_tax:
+        title: "%{year}年度 償却資産税"
+        empty: "%{date}時点で申告の対象になる資産はありません。10万円未満の資産、一括償却資産、ソフトウェアは対象外です。"
+        to_expenses: 経費一覧へ
+        estimated_tax: "%{year}年度の税額の目安"
+        total_cost: 取得価額の合計
+        total_value: 評価額の合計
+        tax_base: 課税標準額（千円未満切捨て）
+        exemption_point: 免税点（課税標準額がこれ未満なら課税なし）
+        tax: 税額（課税標準額 × 1.4%、百円未満切捨て）
+        declare_note: "%{assessed_on}現在の資産を、%{declare_by}までに資産のある市区町村（東京23区は都税事務所）へ申告します。免税点未満でも申告は必要です。"
+        verdict:
+          exempt: 課税標準額が免税点 %{threshold} 未満なので、課税されない見込みです。
+          taxed: 納付は年4回（東京23区は6月・9月・12月・翌年2月）。納めた税額は租税公課として経費にできます（家事按分後）。
+        unvalued:
+          heading: 耐用年数が未入力の資産があります。
+          body: "評価額を計算できないため、下の合計には含まれていません。耐用年数を入力してください: "
+          # Each asset in the list that follows, and what goes between two of them.
+          asset: "%{name}（%{amount}）"
+          separator: 、
+        declared_assets: 申告の対象になる資産
+        name: 名称
+        acquired: 取得年月
+        cost: 取得価額
+        income_tax_method: 所得税の償却方法
+        years:
+          other: "%{count}年"
+        rate: 減価率
+        value: 評価額
+        # Beside a value that has reached the floor of 5% of the cost.
+        floored: （5%）
+        notes:
+          title: 前提・注意
+          scope: 対象は「設備・資産」のうち、少額減価償却資産の特例と定額法のもの。10万円未満で全額経費にした資産、一括償却資産、ソフトウェアは対象外です。
+          small_assets: 少額減価償却資産の特例で全額経費にした資産も、償却資産税では耐用年数に沿って評価されます。10〜20万円未満なら一括償却資産にすると対象外になります。
+          valuation: 評価額 = 取得価額 ×（1 − 減価率 ÷ 2）、翌年度からは前年度の評価額 ×（1 − 減価率）。取得価額の5%が下限です。家事按分前の取得価額（税込経理）で評価します。
+          threshold: 免税点は2027年度から180万円（2026年度までは150万円）。税率は標準の1.4%です。
+          one_municipality: 資産はすべて同じ市区町村にあるものとして計算します。売却・廃棄した資産や、自動車税のかかる車は対象外なので、該当するものは差し引いてください。
+          not_in_reserve: 納税準備の目安には含まれていません。
+    journal_entries:
+      index:
+        add: ＋ 手動仕訳
+        description: 摘要
+        debit_account: 借方科目
+        debit_amount: 借方金額
+        credit_account: 貸方科目
+        credit_amount: 貸方金額
+        # After the description of an entry the app made from a sale or an expense.
+        automatic: (自動)
+        empty: 仕訳がまだありません。売上や経費を登録すると自動的に仕訳が作成されます。
+        add_first: 手動仕訳を追加
+      new:
+        title: 手動仕訳の追加
+      edit:
+        title: 仕訳の編集
+      form:
+        description: 摘要
+        description_placeholder: 取引の内容
+        lines: 仕訳明細
+        add_line: ＋ 行を追加
+        side: 借/貸
+        # The line under the entry's lines, kept up to date by the browser,
+        # which puts the two totals in.
+        balance:
+          hint: 借方・貸方の合計が一致する必要があります。
+          balanced: "借方 %{debits} = 貸方 %{credits} ✓"
+          unbalanced: "借方 %{debits} ≠ 貸方 %{credits}"
+    accounts:
+      index:
+        title: 勘定科目一覧
+        add: ＋ 科目を追加
+        code: コード
+        name: 科目名
+        name_en: 英語名
+      new:
+        title: 勘定科目の追加
+      edit:
+        title: 勘定科目の編集
+      form:
+        code: コード
+        code_example: "例: 511"
+        name: 科目名
+        name_example: "例: 減価償却費"
+        name_en: 英語名
+        name_en_example: "例: Depreciation"
+        account_type: 勘定種別
+  flash:
+    journal_entries:
+      created: 仕訳を登録しました。
+      updated: 仕訳を更新しました。
+      destroyed: 仕訳を削除しました。
+      generated_edit_source: 自動生成された仕訳は編集できません。元の売上・経費を編集してください。
+      generated_not_editable: 自動生成された仕訳は編集できません。
+      generated_delete_source: 自動生成された仕訳は削除できません。元の売上・経費を削除してください。
+    accounts:
+      created: 勘定科目を作成しました。
+      updated: 勘定科目を更新しました。

@@ -9,13 +9,13 @@ class Views::FiscalYears::GeneralLedger < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@fiscal_year.year}年 総勘定元帳 (General Ledger)", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: term(:general_ledger)), back_path: fiscal_year_path(@fiscal_year))
 
     # Account selector
     render Card.new do
       form(action: general_ledger_fiscal_year_path(@fiscal_year), method: "get", class: "flex gap-3 items-end", data: { controller: "auto-submit" }) do
         div(class: "flex-1") do
-          label(for: "account_id", class: LABEL) { "勘定科目" }
+          label(for: "account_id", class: LABEL) { term(:account_title) }
           select(name: "account_id", id: "account_id", class: input_classes, data: { action: "change->auto-submit#submit" }) do
             @accounts.each do |acc|
               if acc.id == @account&.id
@@ -32,18 +32,18 @@ class Views::FiscalYears::GeneralLedger < Views::Base
     return unless @account
 
     div(class: "mt-6") do
-      render Card.new(title: "#{@account.display_name} (#{@account.account_type_label})") do
+      render Card.new(title: t(".account_heading", account: @account.display_name, type: @account.account_type_label)) do
         if @journal_entries.any?
           running_balance = 0
 
           table(class: "min-w-full divide-y divide-line") do
             thead do
               tr do
-                th(class: th_classes) { "日付" }
-                th(class: th_classes) { "摘要" }
-                th(class: "#{th_classes} text-right") { "借方" }
-                th(class: "#{th_classes} text-right") { "貸方" }
-                th(class: "#{th_classes} text-right") { "残高" }
+                th(class: th_classes) { t("common.date") }
+                th(class: th_classes) { t(".description") }
+                th(class: "#{th_classes} text-right") { term(:debit) }
+                th(class: "#{th_classes} text-right") { term(:credit) }
+                th(class: "#{th_classes} text-right") { t(".balance") }
               end
             end
             tbody(class: "divide-y divide-line") do
@@ -64,7 +64,8 @@ class Views::FiscalYears::GeneralLedger < Views::Base
 
                   tr do
                     td(class: "#{td_classes} whitespace-nowrap") { je.date.to_s }
-                    td(class: td_classes) { je.description }
+                    # What the app wrote for a sale or an expense is Japanese in every language.
+                    td(class: td_classes, lang: ("ja" unless je.manual?)) { je.description }
                     td(class: "#{td_classes} text-right") { debit_amount > 0 ? yen(debit_amount) : "" }
                     td(class: "#{td_classes} text-right") { credit_amount > 0 ? yen(credit_amount) : "" }
                     td(class: "#{td_classes} text-right font-medium") { yen(running_balance) }
@@ -74,13 +75,13 @@ class Views::FiscalYears::GeneralLedger < Views::Base
             end
             tfoot do
               tr(class: "bg-sunken") do
-                td(class: "#{td_classes} font-bold", colspan: 4) { "期末残高" }
+                td(class: "#{td_classes} font-bold", colspan: 4) { t(".closing_balance") }
                 td(class: "#{td_classes} text-right font-bold") { yen(running_balance) }
               end
             end
           end
         else
-          p(class: "text-muted text-center py-8") { "この勘定科目の取引はありません。" }
+          p(class: "text-muted text-center py-8") { t(".empty") }
         end
       end
     end

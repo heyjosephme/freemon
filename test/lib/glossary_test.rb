@@ -116,7 +116,7 @@ class GlossaryTest < ActionDispatch::IntegrationTest
     get journal_fiscal_year_url(fiscal_year)
     assert_select "td", text: "103 Accounts receivable (売掛金)"
     assert_select "td span[lang=ja]", text: "売掛金"
-    assert_select "td span[lang=ja]", text: "クライアント" # kana is Japanese wherever it is
+    assert_select "td[lang=ja]", text: "売上: クライアントA" # a description the app wrote is Japanese as a whole
   end
 
   # --- the sentences in config/locales

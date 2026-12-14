@@ -2,6 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["lines", "template", "balance"]
+  // What the balance line says, written by the view in the page's language,
+  // with %{debits} and %{credits} where the totals go.
+  static values = { hint: String, balanced: String, unbalanced: String }
 
   lineIndex = 0
 
@@ -51,12 +54,21 @@ export default class extends Controller {
     const balanced = debits === credits && debits > 0
     const format = (n) => "¥" + n.toLocaleString()
 
+    const fill = (text) => text.replace("%{debits}", format(debits)).replace("%{credits}", format(credits))
+
     if (balanced) {
-      this.balanceTarget.innerHTML = `<span class="text-positive">借方 ${format(debits)} = 貸方 ${format(credits)} ✓</span>`
+      this.showBalance(fill(this.balancedValue), "text-positive")
     } else if (debits > 0 || credits > 0) {
-      this.balanceTarget.innerHTML = `<span class="text-negative">借方 ${format(debits)} ≠ 貸方 ${format(credits)}</span>`
+      this.showBalance(fill(this.unbalancedValue), "text-negative")
     } else {
-      this.balanceTarget.innerHTML = `<span class="text-muted">借方・貸方の合計が一致する必要があります。</span>`
+      this.showBalance(this.hintValue, "text-muted")
     }
+  }
+
+  showBalance(text, color) {
+    const line = document.createElement("span")
+    line.className = color
+    line.textContent = text
+    this.balanceTarget.replaceChildren(line)
   }
 }
