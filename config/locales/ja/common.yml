@@ -25,6 +25,8 @@ ja:
   date:
     formats:
       month_day: "%m/%d"
+      # The same inside a sentence, where nothing lines up in a column.
+      month_day_in_text: "%-m/%-d"
       year_month: "%Y年%-m月"
       month: "%-m月"
       full: "%Y年%-m月%-d日"

@@ -1,0 +1,116 @@
+# The year dashboard, the list of years and a year's settings.
+en:
+  views:
+    fiscal_years:
+      show:
+        this_year: This year
+        # Between the items of a list written in a line: "Apr, May".
+        list_separator: ", "
+        entries:
+          one: "%{count} entry"
+          other: "%{count} entries"
+        filing:
+          title: Final tax return (確定申告) for %{year}
+          deadlines: "Due: %{deadlines}"
+          deadline: "%{tax} by %{date}"
+          link: Tax calculation →
+        start_year:
+          title: There are no records for %{year} yet
+          note: "It will be created with the same type of tax return: %{filing_type}."
+          button: Start the %{year} books
+        revenue: Sales
+        expenses: Expenses
+        after_apportionment: After business-use apportionment (家事按分)
+        this_month: "This month: %{amount}"
+        reserve: Recommended tax reserve
+        reserve_empty: Calculated once you enter income
+        reserve_rate: About %{rate}% of sales
+        breakdown_link: Breakdown →
+        cash_in: Cash in
+        cash_out: Cash out (full amounts paid)
+        cashflow_link: Cash flow →
+        catch_up:
+          title: Catch up
+          nothing: Nothing needs your attention ✓
+          no_entries: Nothing entered yet
+          entered: "Entered: %{entries}"
+          expenses_through: expenses to %{date}
+          revenues_through: sales to %{date}
+          months_without_revenue: "Months with no sales entered: "
+          add_revenue: Add a sale →
+          receipts_missing: "Expenses with no receipt attached: "
+          count: "%{count}"
+          check_expenses: Check in the expense list →
+        recurring:
+          none_pending: "Recurring expenses: nothing left to record ✓"
+          manage: Manage
+          manage_link: Manage →
+          pending:
+            one: "Recurring expenses: %{count} bill to record"
+            other: "Recurring expenses: %{count} bills to record"
+          ratio: "%{ratio}% business use"
+          amount_label: Amount of %{description} for %{month}
+          skip: Skip
+          skip_confirm: Skip %{description} for %{month}?
+          record_all: Record all %{count} fixed-amount bills
+        detailed_entry: Full form
+        no_expenses: No expenses yet. Add one with the row above.
+        amount_with_tax: Amount incl. tax
+        purchase_channel: Purchased
+        add_revenue: ＋ Add a sale
+        no_revenues: No sales yet.
+        # One sentence around a link: before, the link, after.
+        copy_from_previous:
+          before: "No sales yet. You can duplicate a monthly sale from "
+          link: the %{year} list
+          after: "."
+        business_profit:
+          title: Business profit
+          formula: Sales − expenses after business-use apportionment (家事按分)
+          before_blue_deduction: before the blue-return special deduction (青色申告特別控除)
+        target:
+          set: Set a target →
+          label: Target
+          meter: Progress towards the business profit target
+          reached: ✓ Target reached
+          to_go: Still to go
+          change: Change the target
+        duplicate: Duplicate
+        duplicate_title: Duplicate for next month
+        month_spent: Spent %{amount}
+        list_link: Full list →
+        details: Details
+        not_entered: Not entered
+        enter: Enter
+        list: List
+        basic_deduction_automatic: basic deduction (基礎控除) calculated automatically
+      index:
+        title: Years
+        new: ＋ New year
+        empty: There are no years for a final tax return (確定申告) yet.
+        create_first: Create your first year
+        this_year: This year
+        revenue: "Sales: %{amount}"
+        expenses: "Expenses: %{amount}"
+      new:
+        title: New year for a final tax return (確定申告)
+      edit:
+        title: Settings
+      form:
+        year: Year
+        year_example: "e.g. 2025"
+        filing_type: Type of tax return
+        filing_type_notes:
+          blue_65: e-Tax and double-entry bookkeeping
+          blue_10: Simplified bookkeeping
+          white: No special deduction
+        consumption_tax_timing: When consumption tax (消費税) is deducted as an expense
+        consumption_tax_timing_hint: Under tax-inclusive accounting (税込経理方式), the consumption tax (消費税) you pay counts as an expense under taxes and dues (租税公課). Accrued at year-end (未払計上) takes it off this year's income; deducted when paid (納付時) takes it off the following year's. It isn't part of the business profit on the dashboard.
+        business_profit_target: Business profit target
+        business_profit_target_example: "e.g. 5000000"
+        business_profit_target_hint: Optional. The year's target for sales − expenses after business-use apportionment (家事按分), in yen. Leave it blank for no target.
+  flash:
+    fiscal_years:
+      created: The year for your final tax return (確定申告) has been created.
+      updated: The year for your final tax return (確定申告) has been updated.
+      destroyed: The year for your final tax return (確定申告) has been deleted.

@@ -6,8 +6,8 @@ class Views::FiscalYears::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "年度一覧 (Fiscal Years)") do
-      render Button.new(href: new_fiscal_year_path) { "＋ 新規作成" }
+    render PageHeader.new(title: t(".title")) do
+      render Button.new(href: new_fiscal_year_path) { t(".new") }
     end
 
     if @fiscal_years.any?
@@ -18,8 +18,8 @@ class Views::FiscalYears::Index < Views::Base
       end
     else
       render EmptyState.new(
-        message: "確定申告年度がまだありません。",
-        action_text: "最初の年度を作成",
+        message: t(".empty"),
+        action_text: t(".create_first"),
         action_path: new_fiscal_year_path
       )
     end
@@ -33,15 +33,15 @@ class Views::FiscalYears::Index < Views::Base
         render Card.new do
           div(class: "flex items-center justify-between") do
             div do
-              h3(class: "font-display text-xl font-semibold text-ink mb-1") { "#{fy.year}年" }
+              h3(class: "font-display text-xl font-semibold text-ink mb-1") { t("common.year", year: fy.year) }
               div(class: "flex gap-2") do
                 render Badge.new(text: fy.filing_type_label, color: fy.white? ? :gray : :indigo)
-                render Badge.new(text: "今年", color: :green) if fy.year == FiscalYear.current_year
+                render Badge.new(text: t(".this_year"), color: :green) if fy.year == FiscalYear.current_year
               end
             end
             div(class: "text-right text-sm tabular-nums text-muted") do
-              p { "売上: #{yen(fy.total_revenue)}" }
-              p { "経費: #{yen(fy.total_expenses)}" }
+              p { t(".revenue", amount: yen(fy.total_revenue)) }
+              p { t(".expenses", amount: yen(fy.total_expenses)) }
             end
           end
         end

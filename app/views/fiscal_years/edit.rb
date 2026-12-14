@@ -6,7 +6,7 @@ class Views::FiscalYears::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@fiscal_year.year}年 設定変更", back_path: fiscal_year_path(@fiscal_year))
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: t(".title")), back_path: fiscal_year_path(@fiscal_year))
     render Views::FiscalYears::Form.new(fiscal_year: @fiscal_year)
   end
 end

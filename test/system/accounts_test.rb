@@ -31,7 +31,7 @@ class AccountsTest < ApplicationSystemTestCase
       fill_in "メールアドレス", with: "hanako@example.com"
       fill_in "パスワード", with: PASSWORD
       click_on "ログイン"
-      assert_selector "h1", text: "年度一覧 (Fiscal Years)" # where they were going
+      assert_selector "h1", text: "年度一覧" # where they were going
     end
   end
 

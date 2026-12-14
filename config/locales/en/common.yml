@@ -25,6 +25,8 @@ en:
   date:
     formats:
       month_day: "%b %-d"
+      # The same inside a sentence, where nothing lines up in a column.
+      month_day_in_text: "%b %-d"
       year_month: "%b %Y"
       month: "%b"
       full: "%B %-d, %Y"

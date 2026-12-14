@@ -35,7 +35,7 @@ class FiscalYearsController < ApplicationController
   def create
     @fiscal_year = fiscal_years.new(fiscal_year_params)
     if @fiscal_year.save
-      redirect_to @fiscal_year, notice: "確定申告年度を作成しました。"
+      redirect_to @fiscal_year, notice: t("flash.fiscal_years.created")
     else
       render Views::FiscalYears::New.new(fiscal_year: @fiscal_year), status: :unprocessable_entity
     end
@@ -47,7 +47,7 @@ class FiscalYearsController < ApplicationController
 
   def update
     if @fiscal_year.update(fiscal_year_params)
-      redirect_to @fiscal_year, notice: "確定申告年度を更新しました。"
+      redirect_to @fiscal_year, notice: t("flash.fiscal_years.updated")
     else
       render Views::FiscalYears::Edit.new(fiscal_year: @fiscal_year), status: :unprocessable_entity
     end
@@ -55,7 +55,7 @@ class FiscalYearsController < ApplicationController
 
   def destroy
     @fiscal_year.destroy
-    redirect_to fiscal_years_path, notice: "確定申告年度を削除しました。"
+    redirect_to fiscal_years_path, notice: t("flash.fiscal_years.destroyed")
   end
 
   def journal

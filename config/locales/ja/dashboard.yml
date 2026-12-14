@@ -1,0 +1,114 @@
+# The year dashboard, the list of years and a year's settings.
+ja:
+  views:
+    fiscal_years:
+      show:
+        this_year: 今年
+        # Between the items of a list written in a line: "4月・5月".
+        list_separator: ・
+        entries:
+          other: "%{count}件"
+        filing:
+          title: "%{year}年分の確定申告"
+          deadlines: "期限: %{deadlines}"
+          deadline: "%{tax} %{date}まで"
+          link: 税額計算 →
+        start_year:
+          title: "%{year}年の記録がまだありません"
+          note: 申告種別（%{filing_type}）を引き継いで作成します。
+          button: "%{year}年の帳簿を始める"
+        revenue: 売上
+        expenses: 経費
+        after_apportionment: 按分後
+        this_month: 今月 %{amount}
+        reserve: 納税準備の目安
+        reserve_empty: 収入を入力すると計算されます
+        reserve_rate: 売上の約%{rate}%
+        breakdown_link: 内訳 →
+        cash_in: 収入
+        cash_out: 支出（実額）
+        cashflow_link: キャッシュフロー →
+        catch_up:
+          title: 前回からの確認
+          nothing: 確認が必要なものはありません ✓
+          no_entries: まだ入力がありません
+          entered: "入力済み: %{entries}"
+          expenses_through: 経費 %{date} まで
+          revenues_through: 売上 %{date} まで
+          months_without_revenue: "売上の入力がない月: "
+          add_revenue: 売上を追加 →
+          receipts_missing: "領収書が未添付の経費: "
+          count: "%{count}件"
+          check_expenses: 経費一覧で確認 →
+        recurring:
+          none_pending: "定期経費: 未登録はありません ✓"
+          manage: 管理
+          manage_link: 管理 →
+          pending:
+            other: 定期経費 未登録 %{count}件
+          ratio: 按分%{ratio}%
+          amount_label: "%{description} %{month}分の金額"
+          skip: スキップ
+          skip_confirm: "%{description} %{month}分をスキップしますか？"
+          record_all: 固定額の%{count}件をまとめて登録
+        detailed_entry: 詳細入力
+        no_expenses: まだ経費がありません。上の行から追加できます。
+        amount_with_tax: 金額（税込）
+        purchase_channel: 購入方法
+        add_revenue: ＋ 売上を追加
+        no_revenues: まだ売上がありません。
+        # One sentence around a link: before, the link, after.
+        copy_from_previous:
+          before: まだ売上がありません。毎月の売上は
+          link: "%{year}年の一覧"
+          after: から複製できます。
+        business_profit:
+          title: 事業利益
+          formula: 売上 − 経費（按分後）
+          before_blue_deduction: 青色申告特別控除前
+        target:
+          set: 目標を設定 →
+          label: 目標
+          meter: 事業利益の目標達成率
+          reached: ✓ 目標達成
+          to_go: 目標まであと
+          change: 目標を変更
+        duplicate: 複製
+        duplicate_title: 翌月分として複製
+        month_spent: 支出 %{amount}
+        list_link: 一覧 →
+        details: 詳細
+        not_entered: 未入力
+        enter: 入力
+        list: 一覧
+        basic_deduction_automatic: 基礎控除は自動で計算
+      index:
+        title: 年度一覧
+        new: ＋ 新規作成
+        empty: 確定申告年度がまだありません。
+        create_first: 最初の年度を作成
+        this_year: 今年
+        revenue: "売上: %{amount}"
+        expenses: "経費: %{amount}"
+      new:
+        title: 新規 確定申告年度
+      edit:
+        title: 設定変更
+      form:
+        year: 年度
+        year_example: "例: 2025"
+        filing_type: 申告種別
+        filing_type_notes:
+          blue_65: e-Tax + 複式簿記
+          blue_10: 簡易簿記
+          white: 特別控除なし
+        consumption_tax_timing: 消費税を経費にする時期
+        consumption_tax_timing_hint: 税込経理では、納める消費税が租税公課（経費）になります。未払計上はこの年の、納付時は翌年の所得から引きます（ダッシュボードの事業利益には含めません）。
+        business_profit_target: 事業利益の目標
+        business_profit_target_example: "例: 5000000"
+        business_profit_target_hint: 任意。売上 − 経費（按分後）の年間目標額（円）。空欄なら目標なし。
+  flash:
+    fiscal_years:
+      created: 確定申告年度を作成しました。
+      updated: 確定申告年度を更新しました。
+      destroyed: 確定申告年度を削除しました。

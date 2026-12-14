@@ -1,6 +1,1 @@
-app/controllers/fiscal_years_controller.rb
-app/views/fiscal_years/edit.rb
-app/views/fiscal_years/form.rb
-app/views/fiscal_years/index.rb
-app/views/fiscal_years/new.rb
-app/views/fiscal_years/show.rb
+

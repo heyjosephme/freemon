@@ -13,7 +13,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
     get fiscal_year_url(@fiscal_year)
 
     sections = [ 'id="year-summary"', 'id="business-profit"', 'id="catch-up"', 'id="quick-add-expense"',
-                 "売上 (Revenue)</h2>", "給与所得 (Salary Income)", "所得控除 (Deductions)" ]
+                 "売上</h2>", ">給与所得</p>", ">所得控除</p>" ]
     positions = sections.map { |section| response.body.index(section) }
     assert positions.all?, "every section is on the page"
     assert_equal positions.sort, positions
@@ -163,9 +163,9 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     # 利益 80,000 ÷ 目標 300,000 = 26.6…% → 26%; 残り 220,000
-    assert_select "#business-profit-target", text: /目標 \(Target\)\s*¥300,000/
+    assert_select "#business-profit-target", text: /目標\s*¥300,000/
     assert_select "#business-profit-target [role=meter][aria-valuenow='26'] div[style='width: 26%']"
-    assert_select "#business-profit-target", text: /目標まであと \(To go\)\s*¥220,000/
+    assert_select "#business-profit-target", text: /目標まであと\s*¥220,000/
   end
 
   test "past the target the meter stays full and the surplus is in the text" do

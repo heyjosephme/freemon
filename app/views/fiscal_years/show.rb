@@ -23,9 +23,9 @@ class Views::FiscalYears::Show < Views::Base
 
   def view_template
     div(class: "mb-6 flex flex-wrap items-center gap-3") do
-      h1(class: "font-display text-3xl font-semibold tracking-wide text-ink") { "#{@fiscal_year.year}年" }
+      h1(class: "font-display text-3xl font-semibold tracking-wide text-ink") { t("common.year", year: @fiscal_year.year) }
       render Badge.new(text: @fiscal_year.filing_type_label, color: @fiscal_year.white? ? :gray : :indigo)
-      render Badge.new(text: "今年", color: :green) if current_year?
+      render Badge.new(text: t(".this_year"), color: :green) if current_year?
     end
 
     filing_banner
@@ -51,15 +51,17 @@ class Views::FiscalYears::Show < Views::Base
   def filing_banner
     return unless @filing_year
 
-    deadlines = @filing_year.open_filing_deadlines.map { |tax, date| "#{term(tax)} #{date.month}/#{date.day}まで" }.join("・")
+    deadlines = @filing_year.open_filing_deadlines.map do |tax, date|
+      t(".filing.deadline", tax: term(tax), date: l(date, format: :month_day_in_text))
+    end.join(t(".list_separator"))
     div(class: "mb-6") do
       a(href: tax_summary_fiscal_year_path(@filing_year), class: "block") do
         div(class: "rounded-lg border border-warning-line bg-warning-soft px-5 py-4 flex items-center justify-between gap-4 hover:border-warning transition-colors") do
           div do
-            p(class: "text-sm font-semibold text-warning") { "#{@filing_year.year}年分の確定申告 (Tax filing)" }
-            p(class: "text-xs text-warning mt-0.5") { "期限: #{deadlines}" }
+            p(class: "text-sm font-semibold text-warning") { t(".filing.title", year: @filing_year.year) }
+            p(class: "text-xs text-warning mt-0.5") { t(".filing.deadlines", deadlines: deadlines) }
           end
-          span(class: "text-sm font-medium text-warning whitespace-nowrap") { "税額計算 →" }
+          span(class: "text-sm font-medium text-warning whitespace-nowrap") { t(".filing.link") }
         end
       end
     end
@@ -71,10 +73,10 @@ class Views::FiscalYears::Show < Views::Base
     year = FiscalYear.current_year
     div(class: "mb-6 rounded-lg border border-positive-line bg-positive-soft px-5 py-4 flex items-center justify-between gap-4") do
       div do
-        p(class: "text-sm font-semibold text-positive") { "#{year}年の記録がまだありません" }
-        p(class: "text-xs text-positive mt-0.5") { "申告種別（#{@fiscal_year.filing_type_label}）を引き継いで作成します。" }
+        p(class: "text-sm font-semibold text-positive") { t(".start_year.title", year: year) }
+        p(class: "text-xs text-positive mt-0.5") { t(".start_year.note", filing_type: @fiscal_year.filing_type_label) }
       end
-      button_to "#{year}年の帳簿を始める", fiscal_years_path,
+      button_to t(".start_year.button", year: year), fiscal_years_path,
         params: { fiscal_year: { year: year, filing_type: @fiscal_year.filing_type } },
         class: Button.classes(size: :sm)
     end
@@ -97,16 +99,16 @@ class Views::FiscalYears::Show < Views::Base
   end
 
   def revenue_stat
-    stat("売上 (Revenue)", yen(@fiscal_year.total_revenue)) { "#{@fiscal_year.revenues.count}件" }
+    stat(t(".revenue"), yen(@fiscal_year.total_revenue)) { t(".entries", count: @fiscal_year.revenues.count) }
   end
 
   def expense_stat
     expenses = @fiscal_year.expenses
-    stat("経費 (Expenses)", yen(@fiscal_year.total_expenses), id: "expense-totals") do
-      plain "按分後 · #{expenses.count}件"
+    stat(t(".expenses"), yen(@fiscal_year.total_expenses), id: "expense-totals") do
+      plain "#{t(".after_apportionment")} · #{t(".entries", count: expenses.count)}"
       if current_year?
         br
-        plain "今月 #{yen(expenses.where(date: Date.current.all_month).sum(:amount))}"
+        plain t(".this_month", amount: yen(expenses.where(date: Date.current.all_month).sum(:amount)))
       end
     end
   end
@@ -114,12 +116,12 @@ class Views::FiscalYears::Show < Views::Base
   # 所得税・消費税・住民税・国保 together, once there is income to tax.
   def reserve_stat
     unless @fiscal_year.total_revenue.positive? || @fiscal_year.salary_income.present?
-      return stat("納税準備の目安 (Set aside)", "—") { "収入を入力すると計算されます" }
+      return stat(t(".reserve"), "—") { t(".reserve_empty") }
     end
 
-    stat("納税準備の目安 (Set aside)", yen(@reserve[:total]), href: tax_reserve_fiscal_year_path(@fiscal_year)) do
-      plain "売上の約#{@reserve[:reserve_rate]}% · " if @reserve[:revenue].positive?
-      plain "内訳 →"
+    stat(t(".reserve"), yen(@reserve[:total]), href: tax_reserve_fiscal_year_path(@fiscal_year)) do
+      plain "#{t(".reserve_rate", rate: @reserve[:reserve_rate])} · " if @reserve[:revenue].positive?
+      plain t(".breakdown_link")
     end
   end
 
@@ -140,10 +142,10 @@ class Views::FiscalYears::Show < Views::Base
     div(class: "mt-6") do
       div(class: "mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-muted") do
         div(class: "flex items-center gap-4") do
-          legend_item("bg-primary", "収入")
-          legend_item("bg-negative", "支出（実額）")
+          legend_item("bg-primary", t(".cash_in"))
+          legend_item("bg-negative", t(".cash_out"))
         end
-        a(href: cashflow_fiscal_year_path(@fiscal_year), class: LINK) { "キャッシュフロー →" }
+        a(href: cashflow_fiscal_year_path(@fiscal_year), class: LINK) { t(".cashflow_link") }
       end
       render Components::Charts::MonthlyCashflow.new(months: @months, height: 150, cumulative: false,
                                                      current_month: (Date.current.month if current_year?))
@@ -165,7 +167,7 @@ class Views::FiscalYears::Show < Views::Base
       render Card.new do
         div(id: "catch-up") do
           div(class: "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3") do
-            h2(class: "text-base font-semibold text-ink") { "前回からの確認 (Catch up)" }
+            h2(class: "text-base font-semibold text-ink") { t(".catch_up.title") }
             p(class: "text-xs text-muted") { entered_through }
           end
           recurring_bills
@@ -174,7 +176,7 @@ class Views::FiscalYears::Show < Views::Base
               notes.each { |note| li(class: "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2", &note) }
             end
           elsif @recurring_bills.empty? && !@fiscal_year.book.recurring_expenses.exists?
-            p(class: "text-sm text-muted") { "確認が必要なものはありません ✓" }
+            p(class: "text-sm text-muted") { t(".catch_up.nothing") }
           end
         end
       end
@@ -182,10 +184,14 @@ class Views::FiscalYears::Show < Views::Base
   end
 
   def entered_through
-    last = { "経費" => @fiscal_year.expenses.maximum(:date), "売上" => @fiscal_year.revenues.maximum(:date) }.compact
-    return "まだ入力がありません" if last.empty?
+    expenses = @fiscal_year.expenses.maximum(:date)
+    revenues = @fiscal_year.revenues.maximum(:date)
+    last = []
+    last << t(".catch_up.expenses_through", date: l(expenses, format: :month_day_in_text)) if expenses
+    last << t(".catch_up.revenues_through", date: l(revenues, format: :month_day_in_text)) if revenues
+    return t(".catch_up.no_entries") if last.empty?
 
-    "入力済み: " + last.map { |label, date| "#{label} #{date.month}/#{date.day} まで" }.join(" · ")
+    t(".catch_up.entered", entries: last.join(" · "))
   end
 
   def catch_up_notes
@@ -193,19 +199,19 @@ class Views::FiscalYears::Show < Views::Base
     if (months = months_without_revenue).any?
       notes << proc do
         span(class: "text-ink") do
-          span(class: "text-warning") { "売上の入力がない月: " }
-          plain months.map { |month| "#{month}月" }.join("・")
+          span(class: "text-warning") { t(".catch_up.months_without_revenue") }
+          plain months.map { |month| l(Date.new(@fiscal_year.year, month), format: :month) }.join(t(".list_separator"))
         end
-        a(href: new_fiscal_year_revenue_path(@fiscal_year, return_to: "dashboard"), class: LINK) { "売上を追加 →" }
+        a(href: new_fiscal_year_revenue_path(@fiscal_year, return_to: "dashboard"), class: LINK) { t(".catch_up.add_revenue") }
       end
     end
     if (count = receipts_missing).positive?
       notes << proc do
         span(class: "text-ink") do
-          span(class: "text-warning") { "領収書が未添付の経費: " }
-          plain "#{count}件"
+          span(class: "text-warning") { t(".catch_up.receipts_missing") }
+          plain t(".catch_up.count", count: count)
         end
-        a(href: fiscal_year_expenses_path(@fiscal_year), class: LINK) { "経費一覧で確認 →" }
+        a(href: fiscal_year_expenses_path(@fiscal_year), class: LINK) { t(".catch_up.check_expenses") }
       end
     end
     notes
@@ -229,13 +235,13 @@ class Views::FiscalYears::Show < Views::Base
   def expense_section
     expenses = @fiscal_year.expenses
     render Card.new do
-      section_header("経費 (Expenses)") do
-        render Button.new(href: new_fiscal_year_expense_path(@fiscal_year, return_to: "dashboard"), variant: :secondary, size: :sm) { "詳細入力" }
+      section_header(t(".expenses")) do
+        render Button.new(href: new_fiscal_year_expense_path(@fiscal_year, return_to: "dashboard"), variant: :secondary, size: :sm) { t(".detailed_entry") }
       end
       quick_add_expense
 
       recent_entries(
-        id: "recent-expenses", label: :description, empty: "まだ経費がありません。上の行から追加できます。",
+        id: "recent-expenses", label: :description, empty: t(".no_expenses"),
         records: expenses.order(date: :desc, id: :desc).limit(RECENT_EXPENSES), by_month: true,
         edit_path: ->(expense) { edit_fiscal_year_expense_path(@fiscal_year, expense, return_to: "dashboard") }
       )
@@ -251,19 +257,19 @@ class Views::FiscalYears::Show < Views::Base
               id: "quick-add-expense", class: "space-y-2 mb-5") do |f|
       input(type: "hidden", name: "return_to", value: "dashboard")
       div(class: "flex flex-wrap gap-2") do
-        f.label :date, "日付", class: "sr-only"
+        f.label :date, t("common.date"), class: "sr-only"
         f.date_field :date, required: true, class: "#{INPUT} w-40"
-        f.label :description, "内容", class: "sr-only"
-        f.text_field :description, required: true, placeholder: "内容", autofocus: @entry_date.present?, class: "#{INPUT} min-w-0 flex-1 basis-40"
-        f.label :amount, "金額（税込）", class: "sr-only"
-        f.number_field :amount, required: true, min: 1, placeholder: "金額（税込）", class: "#{INPUT} w-36"
+        f.label :description, t("common.description"), class: "sr-only"
+        f.text_field :description, required: true, placeholder: t("common.description"), autofocus: @entry_date.present?, class: "#{INPUT} min-w-0 flex-1 basis-40"
+        f.label :amount, t(".amount_with_tax"), class: "sr-only"
+        f.number_field :amount, required: true, min: 1, placeholder: t(".amount_with_tax"), class: "#{INPUT} w-36"
       end
       div(class: "flex flex-wrap items-center gap-2") do
-        f.label :category, "カテゴリ", class: "sr-only"
+        f.label :category, t("common.category"), class: "sr-only"
         f.select :category, Expense.category_choices, {}, class: "#{INPUT} w-44"
-        f.label :purchase_channel, "購入方法", class: "sr-only"
+        f.label :purchase_channel, t(".purchase_channel"), class: "sr-only"
         f.select :purchase_channel, Expense.enum_choices(:purchase_channel), {}, class: "#{INPUT} w-36"
-        f.submit "追加", class: "ml-auto #{Button.classes(size: :sm)}"
+        f.submit t("common.add"), class: "ml-auto #{Button.classes(size: :sm)}"
       end
     end
   end
@@ -276,16 +282,17 @@ class Views::FiscalYears::Show < Views::Base
       return unless @fiscal_year.book.recurring_expenses.exists?
 
       p(id: "recurring-bills", class: "mb-2 text-sm text-muted") do
-        plain "定期経費: 未登録はありません ✓ "
-        a(href: recurring_expenses_path, class: LINK) { "管理" }
+        plain t(".recurring.none_pending")
+        whitespace
+        a(href: recurring_expenses_path, class: LINK) { t(".recurring.manage") }
       end
       return
     end
 
     div(id: "recurring-bills", class: "mb-3 rounded-md border border-warning-line bg-warning-soft px-3 py-2") do
       div(class: "flex items-center justify-between gap-3") do
-        h3(class: "text-sm font-semibold text-warning") { "定期経費 (Recurring) 未登録 #{@recurring_bills.size}件" }
-        a(href: recurring_expenses_path, class: "text-xs #{LINK}") { "管理 →" }
+        h3(class: "text-sm font-semibold text-warning") { t(".recurring.pending", count: @recurring_bills.size) }
+        a(href: recurring_expenses_path, class: "text-xs #{LINK}") { t(".recurring.manage_link") }
       end
       # A backlog (after months away, or a template started long ago) scrolls inside the box
       # rather than pushing the rest of the dashboard down.
@@ -296,7 +303,7 @@ class Views::FiscalYears::Show < Views::Base
 
   def recurring_bill(bill)
     template = bill.recurring_expense
-    name = "#{template.description} #{bill.month.month}月分"
+    name = { description: template.description, month: l(bill.month, format: :month_name) } # "電気 5月分", in each sentence's own order
     amount_id = "bill-#{template.id}-#{bill.month.strftime("%Y%m")}-amount"
 
     li do
@@ -304,17 +311,17 @@ class Views::FiscalYears::Show < Views::Base
       # (formaction) without needing an amount (formnovalidate).
       form_with(url: record_recurring_expense_path(template), class: "flex flex-wrap items-center gap-2 py-2") do
         input(type: "hidden", name: "month", value: bill.month.iso8601)
-        span(class: "w-12 shrink-0 tabular-nums text-sm text-muted") { bill.date.strftime("%m/%d") }
+        span(class: "w-12 shrink-0 tabular-nums text-sm text-muted") { l(bill.date, format: :month_day) }
         span(class: "min-w-0 flex-1 basis-32 truncate text-sm text-ink") do
           plain template.description
-          span(class: "ml-2 text-xs text-muted") { "按分#{template.business_ratio}%" } if template.business_ratio < 100
+          span(class: "ml-2 text-xs text-muted") { t(".recurring.ratio", ratio: template.business_ratio) } if template.business_ratio < 100
         end
-        label(for: amount_id, class: "sr-only") { "#{name}の金額" }
-        input(type: "number", id: amount_id, name: "amount", value: template.amount, required: true, min: 1, placeholder: "金額",
+        label(for: amount_id, class: "sr-only") { t(".recurring.amount_label", **name) }
+        input(type: "number", id: amount_id, name: "amount", value: template.amount, required: true, min: 1, placeholder: t("common.amount"),
               class: "#{INPUT} w-28 text-right")
-        button(type: "submit", class: Button.classes(size: :sm)) { "登録" }
+        button(type: "submit", class: Button.classes(size: :sm)) { t("common.register") }
         button(type: "submit", formaction: skip_recurring_expense_path(template), formnovalidate: true,
-               class: "text-xs text-muted hover:text-ink cursor-pointer", data: { turbo_confirm: "#{name}をスキップしますか？" }) { "スキップ" }
+               class: "text-xs text-muted hover:text-ink cursor-pointer", data: { turbo_confirm: t(".recurring.skip_confirm", **name) }) { t(".recurring.skip") }
       end
     end
   end
@@ -324,7 +331,7 @@ class Views::FiscalYears::Show < Views::Base
     return if fixed < 2
 
     div(class: "pt-1 pb-1 text-right") do
-      button_to "固定額の#{fixed}件をまとめて登録", record_all_recurring_expenses_path, params: { fiscal_year_id: @fiscal_year.id },
+      button_to t(".recurring.record_all", count: fixed), record_all_recurring_expenses_path, params: { fiscal_year_id: @fiscal_year.id },
         class: "text-sm font-medium #{LINK} cursor-pointer"
     end
   end
@@ -332,20 +339,20 @@ class Views::FiscalYears::Show < Views::Base
   def revenue_section
     revenues = @fiscal_year.revenues
     render Card.new do
-      section_header("売上 (Revenue)") do
-        render Button.new(href: new_fiscal_year_revenue_path(@fiscal_year, return_to: "dashboard"), variant: :secondary, size: :sm) { "＋ 売上を追加" }
+      section_header(t(".revenue")) do
+        render Button.new(href: new_fiscal_year_revenue_path(@fiscal_year, return_to: "dashboard"), variant: :secondary, size: :sm) { t(".add_revenue") }
       end
 
       if revenues.none? && (previous = previous_year_to_copy_from)
         # In January, December's revenue to copy is in last year's list.
         p(class: "text-sm text-muted py-2") do
-          plain "まだ売上がありません。毎月の売上は"
-          a(href: fiscal_year_revenues_path(previous), class: LINK) { "#{previous.year}年の一覧" }
-          plain "から複製できます。"
+          plain t(".copy_from_previous.before")
+          a(href: fiscal_year_revenues_path(previous), class: LINK) { t(".copy_from_previous.link", year: previous.year) }
+          plain t(".copy_from_previous.after")
         end
       else
         recent_entries(
-          id: "recent-revenues", label: :client_name, empty: "まだ売上がありません。",
+          id: "recent-revenues", label: :client_name, empty: t(".no_revenues"),
           records: revenues.order(date: :desc, id: :desc).limit(RECENT_REVENUES),
           edit_path: ->(revenue) { edit_fiscal_year_revenue_path(@fiscal_year, revenue, return_to: "dashboard") },
           copy_path: ->(revenue) { copy_revenue_path(revenue) }
@@ -360,13 +367,13 @@ class Views::FiscalYears::Show < Views::Base
   def business_profit
     profit = @fiscal_year.business_profit
     div(id: "business-profit") do
-      h2(class: "text-sm font-medium text-muted") { "事業利益 (Net business income)" }
+      h2(class: "text-sm font-medium text-muted") { t(".business_profit.title") }
       p(class: "mt-2 font-display text-4xl font-semibold tabular-nums #{profit.negative? ? "text-negative" : "text-ink"}") do
         plain profit.negative? ? "-#{yen(profit.abs)}" : yen(profit)
       end
       p(class: "mt-2 text-xs text-muted") do
-        plain "売上 − 経費（按分後）"
-        plain " · 青色申告特別控除前" if @fiscal_year.blue?
+        plain t(".business_profit.formula")
+        plain " · #{t(".business_profit.before_blue_deduction")}" if @fiscal_year.blue?
       end
       business_profit_target(profit)
     end
@@ -377,7 +384,7 @@ class Views::FiscalYears::Show < Views::Base
   def business_profit_target(profit)
     target = @fiscal_year.business_profit_target
     unless target
-      p(class: "mt-4 text-sm") { a(href: edit_fiscal_year_path(@fiscal_year), class: LINK) { "目標を設定 →" } }
+      p(class: "mt-4 text-sm") { a(href: edit_fiscal_year_path(@fiscal_year), class: LINK) { t(".target.set") } }
       return
     end
 
@@ -386,25 +393,26 @@ class Views::FiscalYears::Show < Views::Base
     div(id: "business-profit-target", class: "mt-5") do
       div(class: "flex items-baseline justify-between gap-3 text-sm") do
         span(class: "text-muted") do
-          plain "目標 (Target) "
+          plain t(".target.label")
+          whitespace
           span(class: "ml-1 font-semibold tabular-nums text-ink") { yen(target) }
         end
         span(class: "font-semibold tabular-nums text-ink") { "#{progress}%" }
       end
-      div(class: "mt-2 h-3 w-full rounded-full bg-primary-soft", role: "meter", aria_label: "事業利益の目標達成率",
+      div(class: "mt-2 h-3 w-full rounded-full bg-primary-soft", role: "meter", aria_label: t(".target.meter"),
           aria_valuemin: 0, aria_valuemax: 100, aria_valuenow: [ progress, 100 ].min, aria_valuetext: "#{progress}%") do
         div(class: "h-3 rounded-full bg-primary", style: "width: #{[ progress, 100 ].min}%") if progress.positive?
       end
       div(class: "mt-2 flex items-baseline justify-between gap-3 text-sm") do
         if reached
-          span(class: "font-medium text-positive") { "✓ 目標達成 (Reached)" }
+          span(class: "font-medium text-positive") { t(".target.reached") }
           span(class: "tabular-nums text-muted") { "+#{yen(profit - target)}" } if profit > target
         else
-          span(class: "text-muted") { "目標まであと (To go)" }
+          span(class: "text-muted") { t(".target.to_go") }
           span(class: "font-semibold tabular-nums text-ink") { yen(target - profit) }
         end
       end
-      p(class: "mt-2 text-right text-xs") { a(href: edit_fiscal_year_path(@fiscal_year), class: LINK) { "目標を変更" } }
+      p(class: "mt-2 text-right text-xs") { a(href: edit_fiscal_year_path(@fiscal_year), class: LINK) { t(".target.change") } }
     end
   end
 
@@ -424,10 +432,10 @@ class Views::FiscalYears::Show < Views::Base
   def salary_summary
     salary = @fiscal_year.salary_income
     if salary
-      summary_card("給与所得 (Salary Income)", value: yen(salary.salary_income_amount), detail: "支払金額 #{yen(salary.gross_salary)}",
-                   link_text: "詳細", link_path: fiscal_year_salary_income_path(@fiscal_year))
+      summary_card(term(:salary_income), value: yen(salary.salary_income_amount), detail: "#{term(:gross_salary)} #{yen(salary.gross_salary)}",
+                   link_text: t(".details"), link_path: fiscal_year_salary_income_path(@fiscal_year))
     else
-      summary_card("給与所得 (Salary Income)", detail: "未入力", link_text: "入力", link_path: new_fiscal_year_salary_income_path(@fiscal_year))
+      summary_card(term(:salary_income), detail: t(".not_entered"), link_text: t(".enter"), link_path: new_fiscal_year_salary_income_path(@fiscal_year))
     end
   end
 
@@ -435,11 +443,12 @@ class Views::FiscalYears::Show < Views::Base
     deductions = @fiscal_year.deductions
     count = deductions.count
     if count.positive?
-      summary_card("所得控除 (Deductions)", value: yen(deductions.sum(:amount)), detail: "#{count}件 · 基礎控除は自動で計算",
-                   link_text: "一覧", link_path: fiscal_year_deductions_path(@fiscal_year))
+      summary_card(term(:income_deductions), value: yen(deductions.sum(:amount)),
+                   detail: "#{t(".entries", count: count)} · #{t(".basic_deduction_automatic")}",
+                   link_text: t(".list"), link_path: fiscal_year_deductions_path(@fiscal_year))
     else
-      summary_card("所得控除 (Deductions)", detail: "未入力 · 基礎控除は自動で計算",
-                   link_text: "追加", link_path: new_fiscal_year_deduction_path(@fiscal_year))
+      summary_card(term(:income_deductions), detail: "#{t(".not_entered")} · #{t(".basic_deduction_automatic")}",
+                   link_text: t("common.add"), link_path: new_fiscal_year_deduction_path(@fiscal_year))
     end
   end
 
@@ -467,13 +476,13 @@ class Views::FiscalYears::Show < Views::Base
         li do
           div(class: "flex items-center gap-3") do
             a(href: edit_path.(record), class: "flex min-w-0 flex-1 items-baseline gap-3 py-2 px-2 -mx-2 rounded-md text-sm hover:bg-sunken") do
-              span(class: "w-12 shrink-0 tabular-nums text-subtle") { record.date.strftime("%m/%d") }
+              span(class: "w-12 shrink-0 tabular-nums text-subtle") { l(record.date, format: :month_day) }
               span(class: "min-w-0 flex-1 truncate text-ink") { record.public_send(label) }
               span(class: "tabular-nums text-ink") { yen(record.amount) }
             end
             if copy
-              a(href: copy, title: "翌月分として複製", data: { turbo_frame: Views::Revenues::CopyRow.frame_id(record) },
-                class: "shrink-0 text-xs #{LINK}") { "複製" }
+              a(href: copy, title: t(".duplicate_title"), data: { turbo_frame: Views::Revenues::CopyRow.frame_id(record) },
+                class: "shrink-0 text-xs #{LINK}") { t(".duplicate") }
             end
           end
           turbo_frame(id: Views::Revenues::CopyRow.frame_id(record), class: "block") if copy
@@ -484,14 +493,14 @@ class Views::FiscalYears::Show < Views::Base
 
   def month_heading(month)
     li(class: "flex items-baseline justify-between gap-3 bg-sunken px-2 py-1 -mx-2 text-xs text-muted") do
-      span(class: "font-semibold text-ink") { "#{month}月" }
-      span(class: "tabular-nums") { "支出 #{yen(@months[month - 1].expense)}" }
+      span(class: "font-semibold text-ink") { l(Date.new(@fiscal_year.year, month), format: :month_name) }
+      span(class: "tabular-nums") { t(".month_spent", amount: yen(@months[month - 1].expense)) }
     end
   end
 
   def list_link(path)
     div(class: "mt-3 text-right") do
-      a(href: path, class: "text-sm #{LINK}") { "一覧 →" }
+      a(href: path, class: "text-sm #{LINK}") { t(".list_link") }
     end
   end
 
@@ -501,7 +510,7 @@ class Views::FiscalYears::Show < Views::Base
       div(class: "min-w-0") do
         p(class: "text-sm font-medium text-muted") { title }
         p(class: "text-lg font-semibold tabular-nums text-ink") { value } if value
-        p(class: "text-xs text-muted truncate") { detail }
+        p(class: "text-xs text-muted") { detail }
       end
       a(href: link_path, class: "shrink-0 text-sm #{LINK}") { link_text }
     end
