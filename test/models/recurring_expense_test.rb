@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecurringExpenseTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
   end
 
   test "a monthly bill falls on its day each month, and on the last day of shorter months" do
@@ -122,7 +122,7 @@ class RecurringExpenseTest < ActiveSupport::TestCase
   private
 
   def template(**attributes)
-    RecurringExpense.new({ description: "家賃", amount: 100_000, category: :office, starts_on: Date.new(2030, 1, 1) }.merge(attributes))
+    book.recurring_expenses.new({ description: "家賃", amount: 100_000, category: :office, starts_on: Date.new(2030, 1, 1) }.merge(attributes))
   end
 
   def create_template(**attributes) = template(**attributes).tap(&:save!)

@@ -5,8 +5,10 @@ require "application_system_test_case"
 # The JavaScript side of the 請求書 form (Chrome): adding and removing rows,
 # and totals that follow the lines as they're typed.
 class DocumentFormTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   setup do
-    Client.create!(name: "株式会社テックコープ")
+    book.clients.create!(name: "株式会社テックコープ")
   end
 
   teardown do
@@ -60,7 +62,7 @@ class DocumentFormTest < ApplicationSystemTestCase
 
 
   test "choosing a client with 支払条件 fills the due date, and follows the issue date until the user types one" do
-    Client.create!(name: "合同会社デザインラボ", payment_terms: :end_of_next_month)
+    book.clients.create!(name: "合同会社デザインラボ", payment_terms: :end_of_next_month)
     visit new_document_path
     assert_field "支払期限 (Payment due)", with: ""
 
@@ -81,7 +83,7 @@ class DocumentFormTest < ApplicationSystemTestCase
 
 
   test "複製 lands on the first quantity with its value selected, so typing the hours and Enter saves next month's draft" do
-    source = Document.new(client: Client.first, issued_on: Date.new(2030, 11, 30), subject: "開発 (11月分)")
+    source = book.documents.new(client: Client.first, issued_on: Date.new(2030, 11, 30), subject: "開発 (11月分)")
     source.lines.build(description: "開発", quantity: 160, unit: "時間", unit_price: 5_000)
     source.save!
 
@@ -101,7 +103,7 @@ class DocumentFormTest < ApplicationSystemTestCase
 
 
   test "the preview beside the form follows what's typed, and says what's missing until it can render" do
-    BusinessProfile.create!(trade_name: "山田デザイン事務所")
+    book.create_business_profile!(trade_name: "山田デザイン事務所")
     page.current_window.resize_to(1600, 1100) # two columns from xl up
     visit new_document_path
 
@@ -124,7 +126,7 @@ class DocumentFormTest < ApplicationSystemTestCase
   end
 
   test "on a narrower window there's no preview and no preview request" do
-    BusinessProfile.create!(trade_name: "山田デザイン事務所")
+    book.create_business_profile!(trade_name: "山田デザイン事務所")
     page.current_window.resize_to(1100, 1000)
     visit new_document_path
     select "株式会社テックコープ", from: "取引先 (Client)"

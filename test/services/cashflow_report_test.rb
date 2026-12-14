@@ -4,7 +4,7 @@ require "test_helper"
 
 class CashflowReportTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     @fiscal_year.revenues.create!(client_name: "Client A", amount: 300_000, date: Date.new(2099, 1, 15))
     @fiscal_year.revenues.create!(client_name: "Client A", amount: 200_000, date: Date.new(2099, 3, 10))
     @fiscal_year.revenues.create!(client_name: "Client B", amount: 600_000, date: Date.new(2099, 3, 20))
@@ -57,7 +57,7 @@ class CashflowReportTest < ActiveSupport::TestCase
   end
 
   test "empty fiscal year yields zero totals and empty breakdowns" do
-    empty = CashflowReport.new(FiscalYear.create!(year: 2098, filing_type: :white))
+    empty = CashflowReport.new(book.fiscal_years.create!(year: 2098, filing_type: :white))
     assert_equal({ revenue: 0, expense: 0, net: 0 }, empty.totals)
     assert_empty empty.by_client
     assert_empty empty.by_category

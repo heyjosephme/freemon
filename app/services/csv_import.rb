@@ -9,8 +9,8 @@ require "csv"
 #
 # Every row is parsed and checked up front. #save! then creates the new rows
 # in one transaction, and only when no row has an error. Each row goes to the
-# fiscal year of its date, and rows identical to an existing record are
-# skipped, so re-running a file is safe.
+# fiscal year of its date in the given book, and rows identical to an existing
+# record are skipped, so re-running a file is safe.
 class CsvImport
   Invalid = Class.new(StandardError)
 
@@ -26,15 +26,17 @@ class CsvImport
   attr_reader :rows, :problems, :warnings
 
   # Reads UTF-8 (with or without a BOM) or Shift_JIS, which Excel writes on Japanese Windows.
-  def self.from_file(path)
+  def self.from_file(path, book:)
     bytes = File.binread(path).delete_prefix("\xEF\xBB\xBF".b)
     utf8 = bytes.dup.force_encoding(Encoding::UTF_8)
-    new(utf8.valid_encoding? ? utf8 : bytes.encode(Encoding::UTF_8, Encoding::Windows_31J))
+    new(utf8.valid_encoding? ? utf8 : bytes.encode(Encoding::UTF_8, Encoding::Windows_31J), book: book)
   rescue EncodingError
-    new("", problem: "文字コードを判別できません（UTF-8 か Shift_JIS で保存してください）")
+    new("", book: book, problem: "文字コードを判別できません（UTF-8 か Shift_JIS で保存してください）")
   end
 
-  def initialize(csv_text, problem: nil)
+  # `book` is the book the rows go into: its years are the only ones looked at.
+  def initialize(csv_text, book:, problem: nil)
+    @book = book
     @problems = Array(problem)
     @warnings = []
     @rows = problem ? [] : parse(csv_text)
@@ -168,7 +170,7 @@ class CsvImport
   def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def fiscal_years
-    @fiscal_years ||= FiscalYear.all.index_by(&:year)
+    @fiscal_years ||= @book.fiscal_years.index_by(&:year)
   end
 
   def warn_about_repeated_rows

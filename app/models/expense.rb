@@ -2,6 +2,7 @@
 
 class Expense < ApplicationRecord
   belongs_to :fiscal_year
+  delegate :book, to: :fiscal_year, allow_nil: true
   # Set when it was recorded from a 定期経費, with the month it pays (the 1st).
   belongs_to :recurring_expense, optional: true
   # One entry, or for assets spread over years, one when bought plus one per year.
@@ -94,6 +95,7 @@ class Expense < ApplicationRecord
   validate :accounting_method_fits, if: :asset?
   validates :recurring_month, uniqueness: { scope: :recurring_expense_id, message: "この月の分はもう登録されています" },
                               if: :recurring_expense_id?
+  validate :recurring_expense_in_the_same_book, if: :recurring_expense
 
   # Deductible amount after applying business use ratio (家事按分)
   def deductible_amount
@@ -170,6 +172,10 @@ class Expense < ApplicationRecord
 
   private
 
+  def recurring_expense_in_the_same_book
+    errors.add(:recurring_expense, "この帳簿の定期経費ではありません") if fiscal_year && recurring_expense.book_id != fiscal_year.book_id
+  end
+
   def settle_asset_fields
     if ordinary?
       self.accounting_method = nil
@@ -244,7 +250,7 @@ class Expense < ApplicationRecord
   end
 
   def sync_journal_entry
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     JournalEntrySync.sync(self)
     JournalEntrySync.sync(fiscal_year) # its 消費税 follows sales and purchases
@@ -252,6 +258,6 @@ class Expense < ApplicationRecord
 
   def destroy_journal_entry
     JournalEntrySync.destroy(self)
-    JournalEntrySync.sync(fiscal_year) if Account.any? && !destroyed_by_association
+    JournalEntrySync.sync(fiscal_year) if book.accounts.exists? && !destroyed_by_association
   end
 end

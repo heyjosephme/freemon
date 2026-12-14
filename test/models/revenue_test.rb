@@ -4,7 +4,7 @@ require "test_helper"
 
 class RevenueTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
   end
 
   test "a copy is dated a month later, and a month-end date stays at month-end" do
@@ -22,7 +22,7 @@ class RevenueTest < ActiveSupport::TestCase
     assert_equal @fiscal_year, november.next_month_fiscal_year
     assert_nil december.next_month_fiscal_year
 
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
     assert_equal following, december.next_month_fiscal_year
   end
 

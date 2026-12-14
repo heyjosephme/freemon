@@ -4,7 +4,7 @@ require "test_helper"
 
 class TaxSavingSimulatorTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2099, 6, 1))
     @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2099, 6, 1))
     @result = TaxSavingSimulator.new(@fiscal_year).calculate
@@ -43,7 +43,7 @@ class TaxSavingSimulatorTest < ActiveSupport::TestCase
   end
 
   test "no savings when there is no taxable income" do
-    empty = TaxSavingSimulator.new(FiscalYear.create!(year: 2097, filing_type: :white)).calculate
+    empty = TaxSavingSimulator.new(book.fiscal_years.create!(year: 2097, filing_type: :white)).calculate
     assert_equal 0, empty[:taxable_income]
     assert(empty[:results].all? { |r| r.max_savings == 0 })
   end

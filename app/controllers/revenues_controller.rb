@@ -2,6 +2,7 @@
 
 class RevenuesController < ApplicationController
   include ReturnsToDashboard
+  include ServesStoredFiles
 
   before_action :set_fiscal_year
   before_action :set_revenue, only: [ :edit, :update, :destroy ]
@@ -14,7 +15,7 @@ class RevenuesController < ApplicationController
   # 複製 (?from_revenue=ID) fills the form from another revenue. Loaded into the
   # frame under that revenue, it's just an inline row; otherwise the full form.
   def new
-    source = Revenue.find_by(id: params[:from_revenue])
+    source = Current.book.revenues.find_by(id: params[:from_revenue])
     @revenue = @fiscal_year.revenues.build(source ? copied_attributes(source) : { date: @fiscal_year.default_entry_date })
     if source && turbo_frame_request?
       render Views::Revenues::CopyRow.new(fiscal_year: @fiscal_year, revenue: @revenue, source: source, return_to: return_to)
@@ -54,7 +55,7 @@ class RevenuesController < ApplicationController
   private
 
   def set_fiscal_year
-    @fiscal_year = FiscalYear.find(params[:fiscal_year_id])
+    @fiscal_year = Current.book.fiscal_years.find(params[:fiscal_year_id])
   end
 
   def set_revenue
@@ -70,7 +71,11 @@ class RevenuesController < ApplicationController
   end
 
   def revenue_params
-    params.expect(revenue: [ :client_name, :amount, :withholding_tax, :date, invoices: [] ])
-          .then { |permitted| Freemon::Demo.enabled? ? permitted.except(:invoices) : permitted }
+    params.expect(revenue: [ :client_name, :amount, :withholding_tax, :date, invoices: [] ]).then do |permitted|
+      next permitted.except(:invoices) if Freemon::Demo.enabled?
+      next permitted unless permitted.key?(:invoices)
+
+      permitted.merge(invoices: own_files(permitted[:invoices], @revenue ? @revenue.invoices_attachments : []))
+    end
   end
 end

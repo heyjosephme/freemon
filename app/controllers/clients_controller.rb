@@ -4,15 +4,15 @@ class ClientsController < ApplicationController
   before_action :set_client, only: [ :edit, :update, :destroy ]
 
   def index
-    render Views::Clients::Index.new(clients: Client.ordered)
+    render Views::Clients::Index.new(clients: Current.book.clients.ordered)
   end
 
   def new
-    render Views::Clients::New.new(client: Client.new)
+    render Views::Clients::New.new(client: Current.book.clients.new)
   end
 
   def create
-    @client = Client.new(client_params)
+    @client = Current.book.clients.new(client_params)
     if @client.save
       redirect_to clients_path, notice: "取引先を追加しました。"
     else
@@ -44,7 +44,7 @@ class ClientsController < ApplicationController
   private
 
   def set_client
-    @client = Client.find(params[:id])
+    @client = Current.book.clients.find(params[:id])
   end
 
   def client_params

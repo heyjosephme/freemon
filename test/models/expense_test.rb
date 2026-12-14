@@ -4,9 +4,9 @@ require "test_helper"
 
 class ExpenseTest < ActiveSupport::TestCase
   setup do
-    @expense = FiscalYear.create!(year: 2099).expenses.create!(description: "コーヒー豆", amount: 1_200, category: :other,
+    @expense = book.fiscal_years.create!(year: 2099).expenses.create!(description: "コーヒー豆", amount: 1_200, category: :other,
                                                               date: Date.new(2099, 1, 1))
-    @blue = FiscalYear.create!(year: 2030)
+    @blue = book.fiscal_years.create!(year: 2030)
   end
 
   test "expenses default to in-person" do
@@ -29,7 +29,7 @@ class ExpenseTest < ActiveSupport::TestCase
       assert_equal method, suggested_method(@blue, amount), amount
     end
 
-    white = FiscalYear.create!(year: 2031, filing_type: :white)
+    white = book.fiscal_years.create!(year: 2031, filing_type: :white)
     assert_equal "lump_sum_3_year", suggested_method(white, 150_000)
     assert_equal "normal_depreciation", suggested_method(white, 250_000)
   end
@@ -45,7 +45,7 @@ class ExpenseTest < ActiveSupport::TestCase
   end
 
   test "the special measure is for 青色申告 and ¥3,000,000 of assets a year" do
-    white = FiscalYear.create!(year: 2031, filing_type: :white)
+    white = book.fiscal_years.create!(year: 2031, filing_type: :white)
     plain = asset(300_000, :small_asset_special, fiscal_year: white)
     assert_not plain.valid?
     assert_match "青色申告", plain.errors[:accounting_method].first
@@ -61,7 +61,7 @@ class ExpenseTest < ActiveSupport::TestCase
   end
 
   test "the special measure's limit was ¥300,000 for assets bought before April 2026" do
-    year = FiscalYear.create!(year: 2026)
+    year = book.fiscal_years.create!(year: 2026)
     assert asset(299_999, :small_asset_special, fiscal_year: year, date: Date.new(2026, 3, 31)).valid?
     march = asset(300_000, :small_asset_special, fiscal_year: year, date: Date.new(2026, 3, 31))
     assert_not march.valid?

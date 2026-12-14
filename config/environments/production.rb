@@ -37,14 +37,13 @@ Rails.application.configure do
   # Only its hostname is accepted, which blocks DNS rebinding against an app
   # with no login; traffic is HTTPS-only; and assets are served live instead
   # of being precompiled into the repo, where they'd shadow development's.
-  if ENV["FREEMON_HOST"].present?
+  if config.x.personal
     config.hosts = [ ENV["FREEMON_HOST"] ]
     config.force_ssl = true
     config.assets.server = true
-  end
-
-  # The public demo sits behind Kamal's proxy, which terminates TLS.
-  if config.x.demo
+  else
+    # A hosted instance and the public demo sit behind a proxy that terminates
+    # TLS (Kamal's). Session cookies are only ever sent over HTTPS.
     config.assume_ssl = true
     config.force_ssl = true
   end
@@ -74,7 +73,8 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
+  # APP_HOST is the public hostname of a hosted instance (password reset links).
+  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

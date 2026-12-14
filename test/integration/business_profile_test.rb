@@ -3,6 +3,8 @@
 require "test_helper"
 
 class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   test "with nothing saved the page is the form, and saving shows the details" do
     get business_profile_url
     assert_response :success
@@ -13,7 +15,7 @@ class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to business_profile_url
     follow_redirect!
 
-    assert_select "form", count: 0
+    assert_select "main form", count: 0 # the details, not the form (the sidebar has ログアウト)
     assert_select "dd", text: "山田デザイン事務所"
     assert_select "dd", text: "みずほ銀行"
     assert_select "a[href='#{edit_business_profile_path}']", text: "編集"
@@ -21,7 +23,7 @@ class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "the edit form updates the one record and keeps the sidebar link current" do
-    BusinessProfile.create!(name: "山田 太郎")
+    book.create_business_profile!(name: "山田 太郎")
 
     get edit_business_profile_url
     assert_select "input[name='business_profile[name]'][value='山田 太郎']"
@@ -35,12 +37,12 @@ class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
     get documents_url
     assert_select "a[href='#{business_profile_path}']", text: "事業者情報を登録"
 
-    BusinessProfile.create!(name: "山田 太郎")
+    book.create_business_profile!(name: "山田 太郎")
     get documents_url
     assert_select "a", text: "事業者情報を登録", count: 0
     assert_select "a[href='#{new_client_path}']", text: "取引先を追加"
 
-    Client.create!(name: "株式会社テックコープ")
+    book.clients.create!(name: "株式会社テックコープ")
     get documents_url
     assert_select "a", text: "取引先を追加", count: 0
     assert_no_match "先に", response.body

@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::Base
+  include Authentication
+
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
@@ -6,17 +8,38 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   # The public demo takes writes from anyone, so slow down scripted ones.
-  rate_limit to: 60, within: 1.minute, if: -> { Freemon::Demo.enabled? && !request.get? && !own_rate_limit? }
+  rate_limit to: 60, within: 1.minute, store: Freemon::RateLimit,
+             if: -> { Freemon::Demo.enabled? && !request.get? && !own_rate_limit? }
 
-  helper_method :navbar_fiscal_years
+  # Every form is sent with the book its page was showing (application.js adds
+  # `_book`). If the session has moved to another book since, in another tab,
+  # the form is not acted on: its records would land in the wrong book.
+  before_action :refuse_form_from_another_book
+
+  helper_method :navbar_fiscal_years, :navbar_books
 
   private
+
+  def refuse_form_from_another_book
+    return if request.get? || request.head? || Current.book.nil? || Freemon::Mode.demo? # the demo has one book
+    return if params[:_book].blank? || params[:_book].to_s == Current.book.id.to_s
+
+    redirect_to root_path, status: :see_other,
+                           alert: "別のタブで帳簿を切り替えたため、この操作は行いませんでした。いま表示しているのは「#{Current.book.name}」です。"
+  end
+
+  # The signed-in user's books, for the sidebar's switcher. One book, or the
+  # demo's shared one, needs no switcher.
+  def navbar_books
+    @navbar_books ||= Current.session ? Current.user.books.order(:id).to_a : []
+  end
 
   # For an action with a rate limit of its own (the document preview), so a
   # read-only POST doesn't use up the demo's allowance for writes.
   def own_rate_limit? = false
 
+  # The current book's years, for the sidebar's menu. Nothing before signing in.
   def navbar_fiscal_years
-    @navbar_fiscal_years ||= FiscalYear.order(year: :desc).to_a
+    @navbar_fiscal_years ||= Current.book ? Current.book.fiscal_years.order(year: :desc).to_a : []
   end
 end

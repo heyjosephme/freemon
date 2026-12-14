@@ -1,0 +1,10 @@
+<p>Freemon のパスワード再設定のご案内です。</p>
+
+<p>
+  <%= link_to "パスワードを再設定する", edit_password_url(@user.password_reset_token) %>
+</p>
+
+<p>
+  このリンクは<%= @user.password_reset_token_expires_in.in_minutes.to_i %>分間有効です。
+  心当たりがない場合は、このメールを破棄してください。パスワードは変更されません。
+</p>

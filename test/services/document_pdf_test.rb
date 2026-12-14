@@ -5,11 +5,11 @@ require "pdf/reader"
 
 class DocumentPdfTest < ActiveSupport::TestCase
   setup do
-    @profile = BusinessProfile.create!(trade_name: "山田デザイン事務所", name: "山田 太郎", address: "東京都渋谷区1-2-3",
+    @profile = book.create_business_profile!(trade_name: "山田デザイン事務所", name: "山田 太郎", address: "東京都渋谷区1-2-3",
                                        registration_number: "T1234567890123", bank_name: "みずほ銀行", bank_branch: "渋谷支店",
                                        bank_account_number: "7654321", bank_account_holder: "ヤマダ タロウ")
-    @client = Client.create!(name: "株式会社テックコープ", honorific: :onchu)
-    @document = Document.new(client: @client, issued_on: Date.new(2030, 6, 30), transacted_on: Date.new(2030, 5, 31),
+    @client = book.clients.create!(name: "株式会社テックコープ", honorific: :onchu)
+    @document = book.documents.new(client: @client, issued_on: Date.new(2030, 6, 30), transacted_on: Date.new(2030, 5, 31),
                              due_on: Date.new(2030, 7, 31), subject: "サイト制作", notes: "よろしくお願いいたします。")
     @document.lines.build(description: "ウェブデザイン制作", unit: "式", unit_price: 1_200_000)
     @document.lines.build(description: "お茶菓子", quantity: 3, unit_price: 1_280, tax_rate: :reduced)
@@ -61,7 +61,7 @@ class DocumentPdfTest < ActiveSupport::TestCase
   end
 
   test "a receipt says 領収書, prints its proviso and leaves the bank details out" do
-    receipt = Document.new(kind: :receipt, client: @client, issued_on: Date.new(2030, 7, 31), proviso: "サイト制作費として")
+    receipt = book.documents.new(kind: :receipt, client: @client, issued_on: Date.new(2030, 7, 31), proviso: "サイト制作費として")
     receipt.lines.build(description: "ウェブデザイン制作", unit_price: 1_200_000)
     receipt.save!
 

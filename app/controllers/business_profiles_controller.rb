@@ -5,7 +5,7 @@
 # until the form is submitted.
 class BusinessProfilesController < ApplicationController
   def show
-    business_profile = BusinessProfile.instance
+    business_profile = Current.book.profile
     if business_profile.persisted?
       render Views::BusinessProfiles::Show.new(business_profile: business_profile)
     else
@@ -14,11 +14,11 @@ class BusinessProfilesController < ApplicationController
   end
 
   def edit
-    render Views::BusinessProfiles::Edit.new(business_profile: BusinessProfile.instance)
+    render Views::BusinessProfiles::Edit.new(business_profile: Current.book.profile)
   end
 
   def update
-    business_profile = BusinessProfile.instance
+    business_profile = Current.book.profile
     if business_profile.update(business_profile_params)
       redirect_to business_profile_path, notice: "事業者情報を保存しました。"
     else

@@ -30,7 +30,8 @@ class Views::Revenues::Form < Views::Base
             p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
           end
 
-          render AttachedFiles.new(attachments: @revenue.invoices, field_name: "revenue[invoices][]")
+          render AttachedFiles.new(attachments: @revenue.invoices, field_name: "revenue[invoices][]",
+                                   file_path: ->(invoice) { fiscal_year_revenue_invoice_path(@fiscal_year, @revenue, invoice) })
         end
 
         div(class: "flex gap-3 pt-4") do

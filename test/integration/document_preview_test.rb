@@ -5,11 +5,13 @@ require "pdf/reader"
 
 # documents#preview: the form's params in, the PDF out, nothing written.
 class DocumentPreviewTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   WRITES = [ "Document.count", "DocumentLine.count", "ActiveStorage::Blob.count", "ActiveStorage::Attachment.count" ].freeze
 
   setup do
-    BusinessProfile.create!(trade_name: "山田デザイン事務所", registration_number: "T1234567890123")
-    @client = Client.create!(name: "株式会社テックコープ")
+    book.create_business_profile!(trade_name: "山田デザイン事務所", registration_number: "T1234567890123")
+    @client = book.clients.create!(name: "株式会社テックコープ")
   end
 
   test "valid form params come back as the draft PDF, and nothing is written" do
@@ -38,7 +40,7 @@ class DocumentPreviewTest < ActionDispatch::IntegrationTest
   end
 
   test "the edit form's params preview without touching the saved draft" do
-    document = Document.new(client: @client, issued_on: Date.new(2099, 6, 30), subject: "保存済み")
+    document = book.documents.new(client: @client, issued_on: Date.new(2099, 6, 30), subject: "保存済み")
     document.lines.build(description: "保存済みの行", unit_price: 1_000)
     document.lines.build(description: "消す行", unit_price: 2_000)
     document.save!

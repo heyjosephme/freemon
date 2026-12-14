@@ -1,0 +1,7 @@
+Freemon のパスワード再設定のご案内です。
+
+次のページでパスワードを再設定できます:
+<%= edit_password_url(@user.password_reset_token) %>
+
+このリンクは<%= @user.password_reset_token_expires_in.in_minutes.to_i %>分間有効です。
+心当たりがない場合は、このメールを破棄してください。パスワードは変更されません。

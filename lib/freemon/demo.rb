@@ -10,31 +10,47 @@ module Freemon
   module Demo
     class NotDemoError < StandardError; end
 
+    # Who the demo's book belongs to. Nobody signs in as them: every visitor is
+    # simply given the book (Authentication#visit_demo).
+    USER_EMAIL = "demo@freemon.localhost"
+    BOOK_NAME = "フリーモン制作室"
+
     CLIENTS = { "株式会社テックコープ" => 550_000, "合同会社デザインラボ" => 220_000 }.freeze
     POWER_BILLS = [ 11_200, 10_400, 9_100, 7_800, 6_900, 8_300, 11_800, 12_600, 9_400, 7_600, 8_800, 10_900 ].freeze
 
     module_function
 
-    def enabled? = Rails.configuration.x.demo == true
+    def enabled? = Freemon::Mode.demo?
 
-    # Deletes everything and loads the seeds again. Only ever in demo mode:
-    # bin/freemon runs the user's real books in production too.
+    # The one book every visitor shares. The demo's database holds nothing else.
+    def book = Book.order(:id).first
+
+    # Deletes everything, users and books included, and loads the seeds again.
+    # Only ever in demo mode: bin/freemon runs the user's real books in
+    # production too.
     def reset!
       raise NotDemoError, "Refusing to reset: this instance isn't running with DEMO_MODE" unless enabled?
 
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.delete_all
-        [ DocumentLine, Document, Client, BusinessProfile,
-          JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account ].each(&:delete_all)
+        [ ReceiptScanItem, ReceiptScan, DocumentLine, Document, Client, BusinessProfile,
+          JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account,
+          Session, Book, User ].each(&:delete_all)
         load Rails.root.join("db/seeds.rb")
       end
       ActiveStorage::Blob.unattached.find_each(&:purge)
       Rails.cache.clear
     end
 
-    def seed_sample_data(today: Date.current)
-      last_year = FiscalYear.create!(year: today.year - 1, filing_type: :blue_65)
-      this_year = FiscalYear.create!(year: today.year, filing_type: :blue_65, business_profit_target: 4_000_000)
+    # The demo's user and book, filled with sample data.
+    def seed
+      user = User.create!(email_address: USER_EMAIL, password: SecureRandom.base58(32))
+      user.books.create!(name: BOOK_NAME).tap { |book| seed_sample_data(book) }
+    end
+
+    def seed_sample_data(book, today: Date.current)
+      last_year = book.fiscal_years.create!(year: today.year - 1, filing_type: :blue_65)
+      this_year = book.fiscal_years.create!(year: today.year, filing_type: :blue_65, business_profit_target: 4_000_000)
       finished = ->(date) { date < today.beginning_of_month }
 
       [ last_year, this_year ].each do |fiscal_year|
@@ -45,8 +61,8 @@ module Freemon
         seed_expenses(fiscal_year, finished)
       end
       seed_assets(last_year)
-      seed_recurring_expenses(last_year, finished)
-      seed_documents(today)
+      seed_recurring_expenses(book, last_year, finished)
+      seed_documents(book, today)
     end
 
     # The main client pays every month-end; the second one every third month.
@@ -90,11 +106,11 @@ module Freemon
 
     # 定期経費: a fixed bill and a varying one, recorded through last month, so
     # this month's are waiting on the dashboard.
-    def seed_recurring_expenses(first_year, finished)
+    def seed_recurring_expenses(book, first_year, finished)
       start = Date.new(first_year.year, 1, 1)
-      internet = RecurringExpense.create!(description: "インターネット回線", amount: 6_000, category: :communication,
+      internet = book.recurring_expenses.create!(description: "インターネット回線", amount: 6_000, category: :communication,
                                           business_ratio: 50, invoice_eligible: true, starts_on: start + 26)
-      power = RecurringExpense.create!(description: "電気代", category: :utilities, business_ratio: 30,
+      power = book.recurring_expenses.create!(description: "電気代", category: :utilities, business_ratio: 30,
                                        invoice_eligible: true, starts_on: start + 25)
 
       0.upto(23) do |offset|
@@ -108,21 +124,21 @@ module Freemon
 
     # 請求書・領収書: the issuer, the two clients, last month's 請求書 to the main
     # client (issued, and linked to that month's sale) and a draft for this month.
-    def seed_documents(today)
-      BusinessProfile.create!(trade_name: "フリーモン制作室", name: "山田 太郎", postal_code: "150-0001", address: "東京都渋谷区神宮前1-2-3",
+    def seed_documents(book, today)
+      book.create_business_profile!(trade_name: "フリーモン制作室", name: "山田 太郎", postal_code: "150-0001", address: "東京都渋谷区神宮前1-2-3",
                               email: "taro@example.com", registration_number: "T1234567890123", bank_name: "サンプル銀行",
                               bank_branch: "渋谷支店", bank_account_number: "1234567", bank_account_holder: "ヤマダ タロウ")
-      main, second = CLIENTS.keys.map { |name| Client.create!(name:, postal_code: "100-0005", address: "東京都千代田区丸の内1-1-1") }
+      main, second = CLIENTS.keys.map { |name| book.clients.create!(name:, postal_code: "100-0005", address: "東京都千代田区丸の内1-1-1") }
       last_month = today.prev_month.end_of_month
 
-      invoice = Document.new(client: main, issued_on: last_month, due_on: last_month.next_month.end_of_month,
+      invoice = book.documents.new(client: main, issued_on: last_month, due_on: last_month.next_month.end_of_month,
                              subject: "開発業務委託 (#{last_month.month}月分)")
       invoice.lines.build(description: "開発業務委託", unit_price: 500_000)
       invoice.save!
       invoice.issue!
-      invoice.update!(revenue: Revenue.find_by(client_name: main.name, date: last_month))
+      invoice.update!(revenue: book.revenues.find_by(client_name: main.name, date: last_month))
 
-      draft = Document.new(client: second, issued_on: today, subject: "ロゴデザイン")
+      draft = book.documents.new(client: second, issued_on: today, subject: "ロゴデザイン")
       draft.lines.build(description: "ロゴデザイン制作", unit_price: 180_000)
       draft.lines.build(description: "修正対応 (時間)", quantity: 2.5, unit_price: 8_000)
       draft.save!

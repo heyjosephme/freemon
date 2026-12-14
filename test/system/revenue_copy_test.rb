@@ -4,8 +4,10 @@ require "application_system_test_case"
 
 # Real browser: 複製's row loads into a turbo-frame, and Esc/キャンセル run in JavaScript.
 class RevenueCopyTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2031)
+    @fiscal_year = book.fiscal_years.create!(year: 2031)
     @revenue = @fiscal_year.revenues.create!(client_name: "株式会社テックコープ", amount: 550_000, date: Date.new(2031, 5, 31))
   end
 

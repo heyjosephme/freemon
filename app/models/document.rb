@@ -30,6 +30,7 @@ class Document < ApplicationRecord
   # First, so it stops the delete before the lines go.
   before_destroy :ensure_draft, prepend: true
 
+  belongs_to :book
   belongs_to :client, optional: true # validated below, for a Japanese message
   belongs_to :revenue, optional: true
   belongs_to :source_document, class_name: "Document", optional: true
@@ -47,14 +48,16 @@ class Document < ApplicationRecord
 
   validates :client, presence: { message: "選択してください" }
   validates :number, presence: { message: "入力してください" },
-                     uniqueness: { scope: :kind, message: "すでに使われています" }
+                     uniqueness: { scope: [ :book_id, :kind ], message: "すでに使われています" }
   validates :issued_on, presence: { message: "入力してください" }
   validate :has_lines_and_amount
+  validate :references_in_the_same_book
   validate :content_unchanged, on: :update, if: :locked?
 
   scope :newest_first, -> { order(issued_on: :desc, id: :desc) }
 
   # The next free number for a kind and year: INV-2026-001, INV-2026-002, …
+  # Numbers run per book: book.documents.next_number(kind, year).
   def self.next_number(kind, year)
     prefix = "#{NUMBER_PREFIXES.fetch(kind.to_s)}-#{year}-"
     last = where(kind:).where("number LIKE ?", "#{sanitize_sql_like(prefix)}%").pluck(:number)
@@ -64,7 +67,7 @@ class Document < ApplicationRecord
 
   # A 領収書 for an issued 請求書: the same client, lines and tax settings.
   def self.receipt_from(invoice, issued_on: Date.current)
-    new(kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
+    new(book: invoice.book, kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
         proviso: invoice.subject.presence && "#{invoice.subject}として",
         tax_inclusive: invoice.tax_inclusive, withholding: invoice.withholding, source_document: invoice) do |receipt|
       invoice.lines.each { |line| receipt.lines.build(line.slice(*DocumentLine::COPIED)) }
@@ -76,7 +79,7 @@ class Document < ApplicationRecord
   # so do the months written in 件名, 但し書き and the line descriptions
   # (MonthShift). A source without a 支払期限 gets one from the client's 支払条件.
   def self.copy_of(source)
-    new(kind: source.kind, client: source.client, notes: source.notes,
+    new(book: source.book, kind: source.kind, client: source.client, notes: source.notes,
         tax_inclusive: source.tax_inclusive, withholding: source.withholding,
         issued_on: MonthShift.date(source.issued_on),
         transacted_on: source.transacted_on && MonthShift.date(source.transacted_on),
@@ -120,7 +123,7 @@ class Document < ApplicationRecord
   # stores no files, so there the PDF is rendered again on each request.
   def issue!
     raise NotIssuable, "下書きではありません" unless draft?
-    raise NotIssuable, "事業者情報が未登録です" unless BusinessProfile.exists?
+    raise NotIssuable, "事業者情報が未登録です" unless book.reload_business_profile # as saved now, not as first loaded
 
     transaction do
       update!(status: :issued, recipient_name: client.name, recipient_honorific: client.honorific_label,
@@ -148,7 +151,7 @@ class Document < ApplicationRecord
   def register_revenue!
     raise NotRegistrable, "売上として登録できません" unless revenue_registrable?
 
-    fiscal_year = FiscalYear.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
+    fiscal_year = book.fiscal_years.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
 
     transaction do
       sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total,
@@ -164,7 +167,15 @@ class Document < ApplicationRecord
   private
 
   def assign_number
-    self.number = self.class.next_number(kind, issued_on.year) if number.blank? && issued_on
+    self.number = book.documents.next_number(kind, issued_on.year) if number.blank? && issued_on && book
+  end
+
+  # A document's client, the 請求書 a 領収書 came from and the sale it was
+  # registered as are all in its own book, whatever ids a form sends.
+  def references_in_the_same_book
+    errors.add(:client, "この帳簿の取引先を選択してください") if client && client.book_id != book_id
+    errors.add(:source_document, "この帳簿の請求書ではありません") if source_document && source_document.book_id != book_id
+    errors.add(:revenue, "この帳簿の売上ではありません") if revenue && revenue.book&.id != book_id
   end
 
   # Only while it stays a draft: issuing must not touch the lines.

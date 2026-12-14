@@ -8,12 +8,13 @@ class ImportTasksTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?("revenues:import")
     Rake::Task["revenues:import"].reenable
     Rake::Task["expenses:import"].reenable
-    @fiscal_year = FiscalYear.create!(year: 2025)
+    @fiscal_year = book.fiscal_years.create!(year: 2025)
   end
 
   teardown do
     ENV.delete("FILE")
     ENV.delete("COMMIT")
+    ENV.delete("BOOK")
   end
 
   test "a revenue dry run lists the rows and saves nothing" do
@@ -41,6 +42,38 @@ class ImportTasksTest < ActiveSupport::TestCase
       assert_match "エラー   3行目  取引先が空です", output
       assert_match "何も保存していません", output
     end
+    assert_equal 0, Revenue.count
+  end
+
+  test "with one book in the database the import goes there without being told" do
+    assert_match "行 → 帳簿「テスト帳簿」", run_task("revenues:import", FILE: file_fixture("revenues.csv").to_s)
+  end
+
+  test "with several books the task lists them and saves nothing until BOOK says which" do
+    other = create_book(name: "合同会社の帳簿")
+    other_year = other.fiscal_years.create!(year: 2025)
+
+    output = run_task("revenues:import", FILE: file_fixture("revenues.csv").to_s, COMMIT: "1", expect_exit: true)
+    assert_match "帳簿が複数あります。BOOK=ID で取り込み先を指定してください", output
+    assert_match(/BOOK=#{book.id}\s+テスト帳簿（#{Regexp.escape(user.email_address)}）/, output)
+    assert_match(/BOOK=#{other.id}\s+合同会社の帳簿/, output)
+    assert_equal 0, Revenue.count
+
+    Rake::Task["revenues:import"].reenable
+    output = run_task("revenues:import", FILE: file_fixture("revenues.csv").to_s, COMMIT: "1", BOOK: other.id.to_s)
+    assert_match "帳簿「合同会社の帳簿」", output
+    assert_equal [ 0, 4 ], [ @fiscal_year.revenues.count, other_year.revenues.count ]
+  end
+
+  test "a BOOK that doesn't exist is refused" do
+    assert_match "帳簿が見つかりません: BOOK=0", run_task("revenues:import", FILE: file_fixture("revenues.csv").to_s, BOOK: "0", expect_exit: true)
+  end
+
+  test "an import only sees the years of its book" do
+    lonely = create_book(name: "年度のない帳簿")
+
+    output = run_task("revenues:import", FILE: file_fixture("revenues.csv").to_s, COMMIT: "1", BOOK: lonely.id.to_s, expect_exit: true)
+    assert_match "2025年の年度がありません", output # the other book's 2025 doesn't count
     assert_equal 0, Revenue.count
   end
 

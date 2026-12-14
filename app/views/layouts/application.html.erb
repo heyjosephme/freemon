@@ -23,8 +23,12 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-canvas text-ink font-sans antialiased min-h-screen lg:flex">
-    <%= render Components::Sidebar.new(fiscal_years: navbar_fiscal_years, active_fiscal_year: @fiscal_year, current_path: request.path) %>
+  <body class="bg-canvas text-ink font-sans antialiased min-h-screen lg:flex" data-book="<%= Current.book&.id %>">
+    <%# The pages before signing in have no navigation. %>
+    <% unless @bare_layout %>
+      <%= render Components::Sidebar.new(fiscal_years: navbar_fiscal_years, active_fiscal_year: @fiscal_year, current_path: request.path,
+                                         book: Current.book, books: navbar_books, user: (Current.user if Freemon::Mode.hosted?)) %>
+    <% end %>
 
     <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
       <div class="mx-auto <%= @wide_layout ? "max-w-[100rem]" : "max-w-5xl" %>">

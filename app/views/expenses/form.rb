@@ -54,7 +54,8 @@ class Views::Expenses::Form < Views::Base
             p(class: "mt-1 text-sm text-muted") { "PDF, PNG, JPG (複数選択可)" }
           end
 
-          render AttachedFiles.new(attachments: @expense.receipts, field_name: "expense[receipts][]")
+          render AttachedFiles.new(attachments: @expense.receipts, field_name: "expense[receipts][]",
+                                   file_path: ->(receipt) { fiscal_year_expense_receipt_path(@fiscal_year, @expense, receipt) })
         end
 
         div(class: "flex gap-3 pt-4") do

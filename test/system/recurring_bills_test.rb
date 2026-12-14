@@ -3,11 +3,13 @@
 require "application_system_test_case"
 
 class RecurringBillsTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   driven_by :rack_test
 
   setup do
     travel_to Date.new(2031, 6, 15)
-    @fiscal_year = FiscalYear.create!(year: 2031)
+    @fiscal_year = book.fiscal_years.create!(year: 2031)
   end
 
   teardown do

@@ -10,6 +10,7 @@ class Client < ApplicationRecord
     "end_of_month_after_next" => "翌々月末", "net_30" => "発行日から30日"
   }.freeze
 
+  belongs_to :book
   has_many :documents, dependent: :restrict_with_error
 
   enum :honorific, { onchu: 0, sama: 1 }, default: :onchu

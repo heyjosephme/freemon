@@ -3,8 +3,10 @@
 require "test_helper"
 
 class FiscalYearsControllerTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     @fiscal_year.revenues.create!(client_name: "テスト社", amount: 5_000_000, date: Date.new(2099, 6, 1))
     @fiscal_year.expenses.create!(description: "PC", amount: 1_000_000, category: :equipment, business_ratio: 100, date: Date.new(2099, 6, 1))
   end

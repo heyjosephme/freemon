@@ -4,17 +4,17 @@ class AccountsController < ApplicationController
   before_action :set_account, only: [ :edit, :update ]
 
   def index
-    @accounts = Account.ordered
+    @accounts = Current.book.accounts.ordered
     render Views::Accounts::Index.new(accounts: @accounts)
   end
 
   def new
-    @account = Account.new
+    @account = Current.book.accounts.new
     render Views::Accounts::New.new(account: @account)
   end
 
   def create
-    @account = Account.new(account_params)
+    @account = Current.book.accounts.new(account_params)
     if @account.save
       redirect_to accounts_path, notice: "勘定科目を作成しました。"
     else
@@ -37,7 +37,7 @@ class AccountsController < ApplicationController
   private
 
   def set_account
-    @account = Account.find(params[:id])
+    @account = Current.book.accounts.find(params[:id])
   end
 
   def account_params

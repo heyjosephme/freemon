@@ -1,11 +1,23 @@
 Rails.application.routes.draw do
   root "fiscal_years#current"
 
+  # Signing in and out, and password reset by email.
+  resource :session, only: [ :new, :create, :destroy ]
+  resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
+  # Only while sign-up is open (OPEN_SIGNUP); otherwise both answer 404.
+  get "sign_up", to: "registrations#new"
+  post "sign_up", to: "registrations#create"
+
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
-    resources :revenues
-    resources :expenses
-    resources :deductions
+    # Attached files are served here, to the book's owner, and nowhere else.
+    resources :revenues, except: :show do
+      resources :invoices, only: :show, controller: "revenue_invoices"
+    end
+    resources :expenses, except: :show do
+      resources :receipts, only: :show, controller: "expense_receipts"
+    end
+    resources :deductions, except: :show
     resources :journal_entries, only: [ :index, :new, :create, :edit, :update, :destroy ]
 
     member do
@@ -22,6 +34,11 @@ Rails.application.routes.draw do
       get :tax_reserve
       get :tax_saving
     end
+  end
+
+  # 帳簿: a user's own books. 切り替え changes which one the session looks at.
+  resources :books, only: [ :index, :new, :create, :edit, :update ] do
+    post :switch, on: :member
   end
 
   resources :accounts, only: [ :index, :new, :create, :edit, :update ]

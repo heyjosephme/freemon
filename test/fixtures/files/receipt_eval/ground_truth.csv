@@ -1,0 +1,7 @@
+file,date,total,vendor,registration_number,category,amount_10,amount_8
+01_clean.jpg,2026-12-03,3520,テスト商店,T1234567890123,その他,3520,-
+02_misread_total.jpg,2026-12-03,"¥3,520",テスト商店,,,3520,
+03_misread_date.heic,2026/11/3,3520,山田文具,T1234567890123,その他,,
+04_two_receipts.jpg,2026-12-03,1188,コンビニA,-,,540,648
+04_two_receipts.jpg,2026-12-05,2300,タクシーB,,交通費,,
+06_thumbnail.png,2026-12-01,980,,,,,

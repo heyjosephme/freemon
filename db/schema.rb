@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_080000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -19,7 +19,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.boolean "system_default", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["code"], name: "index_accounts_on_code", unique: true
+    t.integer "book_id", null: false
+    t.index ["book_id", "code"], name: "index_accounts_on_book_id_and_code", unique: true
   end
 
   create_table "active_storage_attachments", force: :cascade do |t|
@@ -50,6 +51,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "books", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.integer "entity_type", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_books_on_user_id"
+  end
+
   create_table "business_profiles", force: :cascade do |t|
     t.string "trade_name"
     t.string "name"
@@ -65,6 +75,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.string "bank_account_holder"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "book_id", null: false
+    t.index ["book_id"], name: "index_business_profiles_on_book_id", unique: true
   end
 
   create_table "clients", force: :cascade do |t|
@@ -76,6 +88,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "payment_terms"
+    t.integer "book_id", null: false
+    t.index ["book_id"], name: "index_clients_on_book_id"
   end
 
   create_table "deductions", force: :cascade do |t|
@@ -121,8 +135,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.integer "revenue_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "book_id", null: false
+    t.index ["book_id", "kind", "number"], name: "index_documents_on_book_id_and_kind_and_number", unique: true
     t.index ["client_id"], name: "index_documents_on_client_id"
-    t.index ["kind", "number"], name: "index_documents_on_kind_and_number", unique: true
     t.index ["revenue_id"], name: "index_documents_on_revenue_id"
     t.index ["source_document_id"], name: "index_documents_on_source_document_id"
   end
@@ -154,7 +169,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.datetime "updated_at", null: false
     t.integer "business_profit_target"
     t.integer "consumption_tax_timing", default: 0, null: false
-    t.index ["year"], name: "index_fiscal_years_on_year", unique: true
+    t.integer "book_id", null: false
+    t.index ["book_id", "year"], name: "index_fiscal_years_on_book_id_and_year", unique: true
   end
 
   create_table "journal_entries", force: :cascade do |t|
@@ -181,6 +197,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.index ["journal_entry_id"], name: "index_journal_entry_lines_on_journal_entry_id"
   end
 
+  create_table "receipt_scan_items", force: :cascade do |t|
+    t.integer "receipt_scan_id", null: false
+    t.integer "position", null: false
+    t.json "extracted", null: false
+    t.json "checks", null: false
+    t.json "confirmed"
+    t.datetime "confirmed_at"
+    t.integer "expense_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expense_id"], name: "index_receipt_scan_items_on_expense_id"
+    t.index ["receipt_scan_id", "position"], name: "index_receipt_scan_items_on_receipt_scan_id_and_position", unique: true
+    t.index ["receipt_scan_id"], name: "index_receipt_scan_items_on_receipt_scan_id"
+  end
+
+  create_table "receipt_scans", force: :cascade do |t|
+    t.string "original_filename", null: false
+    t.string "content_type"
+    t.integer "byte_size", null: false
+    t.string "sha256", null: false
+    t.integer "status", null: false
+    t.string "failure_reason"
+    t.string "image_type"
+    t.string "provider"
+    t.string "model"
+    t.string "effort"
+    t.string "prompt_version"
+    t.json "raw_response"
+    t.integer "input_tokens"
+    t.integer "output_tokens"
+    t.integer "duration_ms"
+    t.string "stop_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "book_id", null: false
+    t.index ["book_id", "sha256"], name: "index_receipt_scans_on_book_id_and_sha256"
+  end
+
   create_table "recurring_expenses", force: :cascade do |t|
     t.string "description", null: false
     t.integer "category", default: 6, null: false
@@ -194,6 +248,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.json "skipped_months", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "book_id", null: false
+    t.index ["book_id"], name: "index_recurring_expenses_on_book_id"
   end
 
   create_table "revenues", force: :cascade do |t|
@@ -217,18 +273,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_060000) do
     t.index ["fiscal_year_id"], name: "index_salary_incomes_on_fiscal_year_id", unique: true
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "book_id"
+    t.index ["book_id"], name: "index_sessions_on_book_id"
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+  end
+
+  add_foreign_key "accounts", "books"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "books", "users"
+  add_foreign_key "business_profiles", "books"
+  add_foreign_key "clients", "books"
   add_foreign_key "deductions", "fiscal_years"
   add_foreign_key "document_lines", "documents"
+  add_foreign_key "documents", "books"
   add_foreign_key "documents", "clients"
   add_foreign_key "documents", "documents", column: "source_document_id"
   add_foreign_key "documents", "revenues", on_delete: :nullify
   add_foreign_key "expenses", "fiscal_years"
   add_foreign_key "expenses", "recurring_expenses"
+  add_foreign_key "fiscal_years", "books"
   add_foreign_key "journal_entries", "fiscal_years"
   add_foreign_key "journal_entry_lines", "accounts"
   add_foreign_key "journal_entry_lines", "journal_entries"
+  add_foreign_key "receipt_scan_items", "expenses", on_delete: :nullify
+  add_foreign_key "receipt_scan_items", "receipt_scans"
+  add_foreign_key "receipt_scans", "books"
+  add_foreign_key "recurring_expenses", "books"
   add_foreign_key "revenues", "fiscal_years"
   add_foreign_key "salary_incomes", "fiscal_years"
+  add_foreign_key "sessions", "books", on_delete: :nullify
+  add_foreign_key "sessions", "users"
 end

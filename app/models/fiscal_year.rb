@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class FiscalYear < ApplicationRecord
+  belongs_to :book
   has_one :salary_income, dependent: :destroy
   has_many :revenues, dependent: :destroy
   has_many :expenses, dependent: :destroy
@@ -21,7 +22,7 @@ class FiscalYear < ApplicationRecord
   # 確定申告 deadlines (month, day) in the spring after the year ends.
   FILING_DEADLINES = { "所得税" => [ 3, 15 ], "消費税" => [ 3, 31 ] }.freeze
 
-  validates :year, presence: true, uniqueness: true, numericality: { in: 2020..2099, only_integer: true }
+  validates :year, presence: true, uniqueness: { scope: :book_id }, numericality: { in: 2020..2099, only_integer: true }
   validates :filing_type, presence: true
   # Optional: the year's goal for #business_profit.
   validates :business_profit_target, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
@@ -33,6 +34,7 @@ class FiscalYear < ApplicationRecord
   # A 個人事業主's accounting period is the calendar year.
   def self.current_year = Date.current.year
 
+  # The three below are asked of one book's years: book.fiscal_years.home.
   def self.latest = order(year: :desc).first
 
   # Where the home page lands: this year, else the most recent earlier year, else the latest.
@@ -90,7 +92,7 @@ class FiscalYear < ApplicationRecord
 
   # Lump-sum and depreciated assets with a share in this year, bought this year or before.
   def depreciable_assets
-    Expense.depreciable.where(date: ..Date.new(year, 12, 31)).order(:date, :id).select { |asset| asset.write_off_schedule.key?(year) }
+    book.expenses.depreciable.where(date: ..Date.new(year, 12, 31)).order(:date, :id).select { |asset| asset.write_off_schedule.key?(year) }
   end
 
   # The rows of this year's 減価償却費の計算: lump-sum and depreciated assets with a share this
@@ -119,9 +121,10 @@ class FiscalYear < ApplicationRecord
     previous&.consumption_tax_when_paid? ? previous.consumption_tax_payable : 0
   end
 
-  def previous_year = self.class.find_by(year: year - 1)
+  # The neighbouring years of the same book.
+  def previous_year = book.fiscal_years.find_by(year: year - 1)
 
-  def following_year = self.class.find_by(year: year + 1)
+  def following_year = book.fiscal_years.find_by(year: year + 1)
 
   # 売上 − 経費（按分後）, before 消費税（租税公課）and 青色申告特別控除. Negative in a loss.
   # The dashboard's figure; the tax calculation takes #consumption_tax_expense off as well.
@@ -141,15 +144,15 @@ class FiscalYear < ApplicationRecord
 
   # Reposts the 消費税 entries of this year and of last year (whose payment lands in this one).
   def sync_consumption_tax_entries
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     [ previous_year, self ].compact.each { |fiscal_year| JournalEntrySync.sync(fiscal_year) }
   end
 
   # A year created after assets were bought picks up its share of their depreciation.
   def post_depreciation_of_earlier_assets
-    return unless Account.any?
+    return unless book.accounts.exists?
 
-    Expense.depreciable.where(date: ...Date.new(year, 1, 1)).find_each { |asset| JournalEntrySync.sync(asset) }
+    book.expenses.depreciable.where(date: ...Date.new(year, 1, 1)).find_each { |asset| JournalEntrySync.sync(asset) }
   end
 end

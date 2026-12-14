@@ -3,10 +3,12 @@
 require "test_helper"
 
 class CurrentYearTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   test "the home page opens this year's dashboard" do
     travel_to Date.new(2031, 6, 1) do
-      FiscalYear.create!(year: 2030)
-      current = FiscalYear.create!(year: 2031)
+      book.fiscal_years.create!(year: 2030)
+      current = book.fiscal_years.create!(year: 2031)
 
       get root_url
       assert_redirected_to fiscal_year_url(current)
@@ -15,8 +17,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "the year turns over at midnight Japan time" do
     travel_to Time.utc(2030, 12, 31, 15, 30) do # 2031-01-01 00:30 JST
-      FiscalYear.create!(year: 2030)
-      current = FiscalYear.create!(year: 2031)
+      book.fiscal_years.create!(year: 2030)
+      current = book.fiscal_years.create!(year: 2031)
 
       get root_url
       assert_redirected_to fiscal_year_url(current)
@@ -25,8 +27,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "without this year's record it opens the latest earlier year, which offers to start one" do
     travel_to Date.new(2031, 6, 1) do
-      FiscalYear.create!(year: 2029)
-      latest = FiscalYear.create!(year: 2030, filing_type: :white)
+      book.fiscal_years.create!(year: 2029)
+      latest = book.fiscal_years.create!(year: 2030, filing_type: :white)
 
       get root_url
       assert_redirected_to fiscal_year_url(latest)
@@ -47,8 +49,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "from January to March the open filing is linked from this year's and last year's dashboards" do
     travel_to Date.new(2031, 2, 1) do
-      previous = FiscalYear.create!(year: 2030)
-      current = FiscalYear.create!(year: 2031)
+      previous = book.fiscal_years.create!(year: 2030)
+      current = book.fiscal_years.create!(year: 2031)
 
       [ current, previous ].each do |fiscal_year|
         get fiscal_year_url(fiscal_year)
@@ -60,8 +62,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "no filing reminder after March" do
     travel_to Date.new(2031, 4, 1) do
-      FiscalYear.create!(year: 2030)
-      current = FiscalYear.create!(year: 2031)
+      book.fiscal_years.create!(year: 2030)
+      current = book.fiscal_years.create!(year: 2031)
 
       get fiscal_year_url(current)
       assert_no_match "年分の確定申告", response.body
@@ -70,7 +72,7 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "the create form suggests this year and the latest filing type" do
     travel_to Date.new(2031, 6, 1) do
-      FiscalYear.create!(year: 2030, filing_type: :blue_10)
+      book.fiscal_years.create!(year: 2030, filing_type: :blue_10)
 
       get new_fiscal_year_url
       assert_select "input[name='fiscal_year[year]'][value='2031']"
@@ -80,8 +82,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
 
   test "once this year exists the create form suggests the most recent missing earlier year" do
     travel_to Date.new(2031, 6, 1) do
-      FiscalYear.create!(year: 2031)
-      FiscalYear.create!(year: 2030)
+      book.fiscal_years.create!(year: 2031)
+      book.fiscal_years.create!(year: 2030)
 
       get new_fiscal_year_url
       assert_select "input[name='fiscal_year[year]'][value='2029']"
@@ -89,8 +91,8 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
   end
 
   test "the navbar lists every year and the year list" do
-    older = FiscalYear.create!(year: 2030)
-    newer = FiscalYear.create!(year: 2031)
+    older = book.fiscal_years.create!(year: 2030)
+    newer = book.fiscal_years.create!(year: 2031)
 
     get fiscal_year_url(older)
     assert_select "nav details summary", text: /2030年/

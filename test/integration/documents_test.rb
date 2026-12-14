@@ -3,10 +3,12 @@
 require "test_helper"
 
 class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
-    BusinessProfile.create!(trade_name: "山田デザイン事務所", registration_number: "T1234567890123")
-    @client = Client.create!(name: "株式会社テックコープ")
-    @document = Document.new(client: @client, issued_on: Date.new(2099, 6, 30))
+    book.create_business_profile!(trade_name: "山田デザイン事務所", registration_number: "T1234567890123")
+    @client = book.clients.create!(name: "株式会社テックコープ")
+    @document = book.documents.new(client: @client, issued_on: Date.new(2099, 6, 30))
     @document.lines.build(description: "制作費", unit_price: 100_000)
     @document.save!
   end
@@ -33,7 +35,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
     post issue_document_url(@document)
     assert_equal "すでに発行されています。", flash[:alert]
 
-    draft = Document.new(client: @client, issued_on: Date.new(2099, 7, 1)).tap { |d| d.lines.build(description: "A", unit_price: 1) }
+    draft = book.documents.new(client: @client, issued_on: Date.new(2099, 7, 1)).tap { |d| d.lines.build(description: "A", unit_price: 1) }
     draft.save!
     assert_difference("Document.count", -1) { delete document_url(draft) }
   end
@@ -59,7 +61,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "registering twice keeps one revenue, and deleting it brings the button back" do
-    fiscal_year = FiscalYear.create!(year: 2099)
+    fiscal_year = book.fiscal_years.create!(year: 2099)
     @document.issue!
 
     post register_revenue_document_url(@document)
@@ -87,7 +89,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "drafts and voided documents never reach the books" do
-    FiscalYear.create!(year: 2099)
+    book.fiscal_years.create!(year: 2099)
 
     post register_revenue_document_url(@document)
     assert_not Revenue.exists?
@@ -126,7 +128,7 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
 
   test "the demo stores no PDF: issuing still locks, and the PDF is rendered on request" do
     Rails.configuration.x.demo = true
-    fiscal_year = FiscalYear.create!(year: 2099)
+    fiscal_year = book.fiscal_years.create!(year: 2099)
 
     post issue_document_url(@document)
     assert @document.reload.issued?

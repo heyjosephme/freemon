@@ -4,12 +4,12 @@ class FiscalYearsController < ApplicationController
   before_action :set_fiscal_year, only: [ :show, :edit, :update, :destroy, :tax_summary, :journal, :general_ledger, :income_statement, :balance_sheet, :depreciation, :fixed_asset_tax, :cashflow, :tax_reserve, :tax_saving ]
 
   def index
-    @fiscal_years = FiscalYear.order(year: :desc)
+    @fiscal_years = fiscal_years.order(year: :desc)
     render Views::FiscalYears::Index.new(fiscal_years: @fiscal_years)
   end
 
   def current
-    fiscal_year = FiscalYear.home
+    fiscal_year = fiscal_years.home
     redirect_to fiscal_year ? fiscal_year_path(fiscal_year) : new_fiscal_year_path
   end
 
@@ -20,20 +20,20 @@ class FiscalYearsController < ApplicationController
       months: CashflowReport.new(@fiscal_year).months,
       filing_year: open_filing_year,
       start_current_year: start_current_year?,
-      recurring_bills: RecurringExpense.pending_in(@fiscal_year.year),
+      recurring_bills: Current.book.recurring_expenses.pending_in(@fiscal_year.year),
       entry_date: entry_date
     )
   end
 
   def new
-    latest = FiscalYear.latest
-    @fiscal_year = FiscalYear.new(year: FiscalYear.suggested_new_year, filing_type: latest&.filing_type || :blue_65,
+    latest = fiscal_years.latest
+    @fiscal_year = fiscal_years.new(year: fiscal_years.suggested_new_year, filing_type: latest&.filing_type || :blue_65,
                                   consumption_tax_timing: latest&.consumption_tax_timing || :accrued)
     render Views::FiscalYears::New.new(fiscal_year: @fiscal_year)
   end
 
   def create
-    @fiscal_year = FiscalYear.new(fiscal_year_params)
+    @fiscal_year = fiscal_years.new(fiscal_year_params)
     if @fiscal_year.save
       redirect_to @fiscal_year, notice: "確定申告年度を作成しました。"
     else
@@ -64,12 +64,13 @@ class FiscalYearsController < ApplicationController
   end
 
   def general_ledger
-    @account = params[:account_id].present? ? Account.find(params[:account_id]) : Account.ordered.first
+    accounts = Current.book.accounts.ordered
+    @account = params[:account_id].present? ? accounts.find(params[:account_id]) : accounts.first
     entries = @fiscal_year.journal_entries
       .joins(:lines).where(journal_entry_lines: { account_id: @account&.id })
       .includes(lines: :account).distinct.chronological
     render Views::FiscalYears::GeneralLedger.new(
-      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: Account.ordered
+      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts
     )
   end
 
@@ -125,7 +126,7 @@ class FiscalYearsController < ApplicationController
   # Last year's return while its 確定申告 is open (January–March), for its own
   # dashboard and this year's.
   def open_filing_year
-    filing_year = FiscalYear.find_by(year: FiscalYear.current_year - 1)
+    filing_year = fiscal_years.find_by(year: FiscalYear.current_year - 1)
     return unless filing_year&.open_filing_deadlines&.any?
 
     filing_year if @fiscal_year.year.in?([ filing_year.year, filing_year.year + 1 ])
@@ -140,11 +141,14 @@ class FiscalYearsController < ApplicationController
 
   # Until this year has a record, the dashboard the home page lands on offers to create it.
   def start_current_year?
-    !FiscalYear.exists?(year: FiscalYear.current_year) && @fiscal_year == FiscalYear.home
+    !fiscal_years.exists?(year: FiscalYear.current_year) && @fiscal_year == fiscal_years.home
   end
 
+  # The current book's years: another book's id is a 404.
+  def fiscal_years = Current.book.fiscal_years
+
   def set_fiscal_year
-    @fiscal_year = FiscalYear.find(params[:id])
+    @fiscal_year = fiscal_years.find(params[:id])
   end
 
   def fiscal_year_params

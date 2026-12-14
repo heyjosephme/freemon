@@ -4,8 +4,8 @@ require "test_helper"
 
 class DocumentTest < ActiveSupport::TestCase
   setup do
-    @profile = BusinessProfile.create!(trade_name: "テスト事務所", registration_number: "T1234567890123")
-    @client = Client.create!(name: "株式会社テスト", honorific: :onchu, address: "東京都千代田区1-1")
+    @profile = book.create_business_profile!(trade_name: "テスト事務所", registration_number: "T1234567890123")
+    @client = book.clients.create!(name: "株式会社テスト", honorific: :onchu, address: "東京都千代田区1-1")
   end
 
   test "numbers run per kind and per year" do
@@ -37,10 +37,10 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "a document needs a client, a line and a positive total" do
-    assert_includes Document.new(issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:client], "選択してください"
-    assert_includes Document.new(client: @client, issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:base], "明細を1行以上入力してください"
+    assert_includes book.documents.new(issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:client], "選択してください"
+    assert_includes book.documents.new(client: @client, issued_on: Date.new(2030, 1, 1)).tap(&:valid?).errors[:base], "明細を1行以上入力してください"
 
-    free = Document.new(client: @client, issued_on: Date.new(2030, 1, 1))
+    free = book.documents.new(client: @client, issued_on: Date.new(2030, 1, 1))
     free.lines.build(description: "サービス", unit_price: 0)
     assert_includes free.tap(&:valid?).errors[:base], "合計が1円以上になるようにしてください"
   end
@@ -82,7 +82,7 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "registering revenue files the tax-inclusive total before withholding under the issue date's year" do
-    fiscal_year = FiscalYear.create!(year: 2030)
+    fiscal_year = book.fiscal_years.create!(year: 2030)
     document = create_document(issued_on: Date.new(2030, 6, 30), withholding: true)
     document.issue!
 
@@ -101,7 +101,7 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "registering revenue carries 源泉徴収 above ¥1,000,000, and none when the document has none" do
-    FiscalYear.create!(year: 2030)
+    book.fiscal_years.create!(year: 2030)
     large = build_document(withholding: true)
     large.lines.first.unit_price = 1_500_000
     large.save!
@@ -115,7 +115,7 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "a document registers once, and again only after its revenue is deleted" do
-    FiscalYear.create!(year: 2030)
+    book.fiscal_years.create!(year: 2030)
     document = create_document(issued_on: Date.new(2030, 6, 30))
     document.issue!
     revenue = document.register_revenue!
@@ -141,7 +141,7 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "drafts, receipts and voided documents can't be registered as revenue" do
-    FiscalYear.create!(year: 2030)
+    book.fiscal_years.create!(year: 2030)
     draft = create_document
     receipt = create_document(kind: :receipt).tap(&:issue!)
     voided = create_document.tap(&:issue!).tap(&:void!)
@@ -151,7 +151,7 @@ class DocumentTest < ActiveSupport::TestCase
   end
 
   test "an issued document can be voided, but not while it's registered as revenue" do
-    FiscalYear.create!(year: 2030)
+    book.fiscal_years.create!(year: 2030)
     document = create_document
     assert_raises(Document::NotVoidable) { document.void! } # still a draft
 
@@ -189,7 +189,7 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal "T1234567890123", @profile.registration_number
     assert_not @profile.update(registration_number: "T12345")
     assert_not @profile.update(registration_number: "1234567890123")
-    assert_not BusinessProfile.new(address: "東京都").valid? # neither 屋号 nor 氏名
+    assert_not BusinessProfile.new(book: book, address: "東京都").valid? # neither 屋号 nor 氏名
   end
 
   test "a client with documents can't be deleted" do
@@ -257,7 +257,7 @@ class DocumentTest < ActiveSupport::TestCase
   private
 
   def build_document(**attributes)
-    Document.new(client: @client, issued_on: Date.new(2030, 6, 30), **attributes).tap do |document|
+    book.documents.new(client: @client, issued_on: Date.new(2030, 6, 30), **attributes).tap do |document|
       document.lines.build(description: "制作費", unit_price: 100_000)
     end
   end

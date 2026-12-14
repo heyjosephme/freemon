@@ -4,8 +4,7 @@ require "test_helper"
 
 class JournalEntrySyncTest < ActiveSupport::TestCase
   setup do
-    load Rails.root.join("db/seeds.rb") # the chart of accounts; sample data is for development and the demo
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
   end
 
   test "an expense posts its business share to its category's account and the rest to 事業主貸" do
@@ -45,7 +44,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
                  lines(depreciated)
     assert_equal 2, pc.journal_entries.count, "no entries yet for years that don't exist"
 
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
     assert_equal [ [ "debit", "減価償却費", 100_000 ], [ "debit", "事業主貸", 25_000 ], [ "credit", "工具器具備品", 125_000 ] ],
                  lines(following.journal_entries.find_by!(source: pc))
   end
@@ -84,7 +83,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
 
   test "the accrued 消費税 is settled from the bank on 3/31 once the following year exists" do
     @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
 
     payment = following.journal_entries.find_by!(source: @fiscal_year)
     assert_equal Date.new(2031, 3, 31), payment.date
@@ -94,7 +93,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
 
   test "switching to 納付時 moves the 租税公課 into the following year" do
     @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
 
     @fiscal_year.update!(consumption_tax_timing: :when_paid)
 
@@ -108,7 +107,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
 
   test "deleting a year removes its 消費税 payment from the following year" do
     @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    FiscalYear.create!(year: 2031)
+    book.fiscal_years.create!(year: 2031)
 
     @fiscal_year.destroy!
     assert_empty JournalEntry.where(source_type: "FiscalYear")
@@ -123,7 +122,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "deleting an asset removes its entries in every year" do
-    FiscalYear.create!(year: 2031)
+    book.fiscal_years.create!(year: 2031)
     pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4)
 
     assert_difference -> { JournalEntry.count }, -3 do

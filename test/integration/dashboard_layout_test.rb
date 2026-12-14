@@ -3,8 +3,10 @@
 require "test_helper"
 
 class DashboardLayoutTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099)
+    @fiscal_year = book.fiscal_years.create!(year: 2099)
   end
 
   test "the year's result comes first, then catching up, entry and the once-a-year sections" do
@@ -38,7 +40,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   test "every sidebar link has an icon to the left of its label" do
     get fiscal_year_url(@fiscal_year)
 
-    assert_select "nav a[class~=rounded-md]", count: 22 do |links|
+    assert_select "nav a[class~=rounded-md]", count: 23 do |links| # 帳簿 makes 23
       links.each do |link|
         assert_equal "svg", link.elements.first.name, link.text
         assert_equal "true", link.elements.first["aria-hidden"]
@@ -65,7 +67,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
       assert_select "#year-summary svg rect.fill-primary", count: 1
       assert_select "#year-summary svg text.fill-ink", text: "3"
 
-      get fiscal_year_url(FiscalYear.create!(year: 2098))
+      get fiscal_year_url(book.fiscal_years.create!(year: 2098))
       assert_select "#year-summary svg text.fill-ink", count: 0
     end
   end
@@ -93,7 +95,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
 
   test "a finished year isn't asked about its empty months" do
     travel_to Date.new(2099, 6, 10) do
-      previous = FiscalYear.create!(year: 2097)
+      previous = book.fiscal_years.create!(year: 2097)
       previous.revenues.create!(client_name: "取引先", amount: 100_000, date: Date.new(2097, 2, 28))
 
       get fiscal_year_url(previous)
@@ -102,7 +104,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   end
 
   test "this month's spending shows for the current year only" do
-    previous = FiscalYear.create!(year: 2098)
+    previous = book.fiscal_years.create!(year: 2098)
     travel_to Date.new(2099, 3, 10) do
       @fiscal_year.expenses.create!(description: "今月", amount: 1_000, category: :other, date: Date.new(2099, 3, 1))
       @fiscal_year.expenses.create!(description: "先月", amount: 5_000, category: :other, business_ratio: 50,
@@ -187,8 +189,8 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   end
 
   test "the target must be a positive whole number of yen, or blank" do
-    assert_not FiscalYear.new(year: 2098, business_profit_target: 0).valid?
-    assert_not FiscalYear.new(year: 2098, business_profit_target: -1).valid?
+    assert_not book.fiscal_years.new(year: 2098, business_profit_target: 0).valid?
+    assert_not book.fiscal_years.new(year: 2098, business_profit_target: -1).valid?
 
     @fiscal_year.update!(business_profit_target: 50_000)
     patch fiscal_year_url(@fiscal_year), params: { fiscal_year: { business_profit_target: "" } }

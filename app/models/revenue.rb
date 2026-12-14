@@ -2,6 +2,7 @@
 
 class Revenue < ApplicationRecord
   belongs_to :fiscal_year
+  delegate :book, to: :fiscal_year, allow_nil: true
   has_one :journal_entry, as: :source, dependent: :destroy
   has_many_attached :invoices
   # The 請求書 it was registered from, which can be registered again once this is deleted.
@@ -33,7 +34,7 @@ class Revenue < ApplicationRecord
   # The fiscal year the copy belongs in, or nil until that year has been started.
   def next_month_fiscal_year
     year = next_month_date.year
-    year == fiscal_year.year ? fiscal_year : FiscalYear.find_by(year:)
+    year == fiscal_year.year ? fiscal_year : book.fiscal_years.find_by(year:)
   end
 
   private
@@ -45,7 +46,7 @@ class Revenue < ApplicationRecord
   end
 
   def sync_journal_entry
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     JournalEntrySync.sync(self)
     JournalEntrySync.sync(fiscal_year) # its 消費税 follows sales and purchases
@@ -53,6 +54,6 @@ class Revenue < ApplicationRecord
 
   def destroy_journal_entry
     JournalEntrySync.destroy(self)
-    JournalEntrySync.sync(fiscal_year) if Account.any? && !destroyed_by_association
+    JournalEntrySync.sync(fiscal_year) if book.accounts.exists? && !destroyed_by_association
   end
 end

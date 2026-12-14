@@ -3,12 +3,14 @@
 require "test_helper"
 
 class RecurringExpensesTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     travel_to Date.new(2030, 6, 3)
-    @fiscal_year = FiscalYear.create!(year: 2030)
-    @rent = RecurringExpense.create!(description: "家賃", amount: 120_000, category: :office, business_ratio: 30,
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
+    @rent = book.recurring_expenses.create!(description: "家賃", amount: 120_000, category: :office, business_ratio: 30,
                                      starts_on: Date.new(2030, 5, 27))
-    @power = RecurringExpense.create!(description: "電気", category: :utilities, business_ratio: 30, starts_on: Date.new(2030, 6, 26))
+    @power = book.recurring_expenses.create!(description: "電気", category: :utilities, business_ratio: 30, starts_on: Date.new(2030, 6, 26))
   end
 
   teardown do
@@ -89,8 +91,8 @@ class RecurringExpensesTest < ActionDispatch::IntegrationTest
   test "once everything is recorded the dashboard says so; past years list theirs, future years nothing" do
     @power.update!(starts_on: Date.new(2030, 7, 26))
     @rent.update!(starts_on: Date.new(2029, 11, 27))
-    previous = FiscalYear.create!(year: 2029)
-    following = FiscalYear.create!(year: 2031)
+    previous = book.fiscal_years.create!(year: 2029)
+    following = book.fiscal_years.create!(year: 2031)
 
     get fiscal_year_url(previous)
     assert_select "#recurring-bills li", count: 2 # November and December 2029

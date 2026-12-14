@@ -5,7 +5,7 @@ require "test_helper"
 class IncomeTaxCalculatorTest < ActiveSupport::TestCase
   # Sole proprietor, blue 65, no salary: ¥5,000,000 revenue, ¥1,000,000 expenses.
   def build_year
-    fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2099, 6, 1))
     fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2099, 6, 1))
     fiscal_year
@@ -53,7 +53,7 @@ class IncomeTaxCalculatorTest < ActiveSupport::TestCase
   end
 
   test "marginal rate is zero when there is no taxable income" do
-    fiscal_year = FiscalYear.create!(year: 2098, filing_type: :white)
+    fiscal_year = book.fiscal_years.create!(year: 2098, filing_type: :white)
     result = IncomeTaxCalculator.new(fiscal_year).calculate
 
     assert_equal 0, result[:taxable_income]
@@ -92,7 +92,7 @@ class IncomeTaxCalculatorTest < ActiveSupport::TestCase
   end
 
   test "withholding beyond the tax owed is refunded" do
-    fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     # ¥1,000,000 before tax, 10.21% withheld
     fiscal_year.revenues.create!(client_name: "C", amount: 1_100_000, withholding_tax: 102_100, date: Date.new(2099, 6, 1))
 
