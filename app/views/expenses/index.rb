@@ -58,7 +58,7 @@ class Views::Expenses::Index < Views::Base
                     button_to "削除", fiscal_year_expense_path(@fiscal_year, expense),
                       method: :delete,
                       class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-                      data: { turbo_confirm: "「#{expense.description}」¥#{ActiveSupport::NumberHelper.number_to_delimited(expense.amount)} を削除しますか？" }
+                      data: { turbo_confirm: "「#{expense.description}」#{yen(expense.amount)} を削除しますか？" }
                   end
                 end
               end
@@ -97,7 +97,6 @@ class Views::Expenses::Index < Views::Base
 
   private
 
-  def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

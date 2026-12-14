@@ -30,12 +30,12 @@ class Views::Revenues::Index < Views::Base
                 td(class: "#{td_classes} whitespace-nowrap") { revenue.date.to_s }
                 td(class: td_classes) { revenue.client_name }
                 td(class: "#{td_classes} text-right") do
-                  plain helpers.number_to_currency(revenue.amount, unit: "¥", precision: 0)
+                  plain yen(revenue.amount)
                   if revenue.withholding_tax.positive?
-                    p(class: "text-xs text-muted") { "源泉徴収 ¥#{ActiveSupport::NumberHelper.number_to_delimited(revenue.withholding_tax)}" }
+                    p(class: "text-xs text-muted") { "源泉徴収 #{yen(revenue.withholding_tax)}" }
                   end
                 end
-                td(class: "#{td_classes} text-right text-muted") { helpers.number_to_currency(revenue.consumption_tax_component, unit: "¥", precision: 0) }
+                td(class: "#{td_classes} text-right text-muted") { yen(revenue.consumption_tax_component) }
                 td(class: "#{td_classes} text-right") do
                   div(class: "flex gap-3 justify-end") do
                     a(href: edit_fiscal_year_revenue_path(@fiscal_year, revenue), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
@@ -49,7 +49,7 @@ class Views::Revenues::Index < Views::Base
                     button_to "削除", fiscal_year_revenue_path(@fiscal_year, revenue),
                       method: :delete,
                       class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-                      data: { turbo_confirm: "「#{revenue.client_name}」の売上 ¥#{ActiveSupport::NumberHelper.number_to_delimited(revenue.amount)} を削除しますか？" }
+                      data: { turbo_confirm: "「#{revenue.client_name}」の売上 #{yen(revenue.amount)} を削除しますか？" }
                   end
                 end
               end
@@ -64,8 +64,8 @@ class Views::Revenues::Index < Views::Base
           tfoot do
             tr(class: "bg-sunken") do
               td(class: "#{td_classes} font-medium", colspan: 2) { "合計" }
-              td(class: "#{td_classes} text-right font-bold") { helpers.number_to_currency(@revenues.sum(:amount), unit: "¥", precision: 0) }
-              td(class: "#{td_classes} text-right text-muted") { helpers.number_to_currency(@revenues.sum { |r| r.consumption_tax_component }, unit: "¥", precision: 0) }
+              td(class: "#{td_classes} text-right font-bold") { yen(@revenues.sum(:amount)) }
+              td(class: "#{td_classes} text-right text-muted") { yen(@revenues.sum { |r| r.consumption_tax_component }) }
               td { "" }
             end
           end

@@ -82,9 +82,9 @@ class Views::FiscalYears::BalanceSheet < Views::Base
             p(class: "text-positive font-medium") { "資産 = 負債 + 資本 ✓ (Balance checks out)" }
           else
             p(class: "text-negative font-medium") do
-              plain "資産 (#{format_yen(total_assets)}) ≠ 負債+資本 (#{format_yen(total_liabilities_and_equity)})"
+              plain "資産 (#{yen(total_assets)}) ≠ 負債+資本 (#{yen(total_liabilities_and_equity)})"
             end
-            p(class: "text-sm text-muted mt-1") { "差額: #{format_yen(total_assets - total_liabilities_and_equity)}" }
+            p(class: "text-sm text-muted mt-1") { "差額: #{yen(total_assets - total_liabilities_and_equity)}" }
           end
         end
       end
@@ -122,13 +122,5 @@ class Views::FiscalYears::BalanceSheet < Views::Base
   def income(lines)
     by_type = ->(type, side) { lines.joins(:account).where(accounts: { account_type: type }, side: side).sum(:amount) }
     (by_type.(:revenue, :credit) - by_type.(:revenue, :debit)) - (by_type.(:expense, :debit) - by_type.(:expense, :credit))
-  end
-
-  def format_yen(amount)
-    if amount < 0
-      "-¥#{ActiveSupport::NumberHelper.number_to_delimited(-amount)}"
-    else
-      "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-    end
   end
 end

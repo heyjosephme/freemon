@@ -115,7 +115,6 @@ class Views::FiscalYears::Depreciation < Views::Base
     end
   end
 
-  def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def th_classes = "px-3 py-3 text-left text-xs font-medium text-muted whitespace-nowrap"
 

@@ -237,6 +237,4 @@ class Views::Documents::Form < Views::Base
   def quantity_value(line)
     line.quantity && ActiveSupport::NumberHelper.number_to_rounded(line.quantity, precision: 2, strip_insignificant_zeros: true)
   end
-
-  def yen(amount) = "#{"-" if amount.negative?}¥#{ActiveSupport::NumberHelper.number_to_delimited(amount.abs)}"
 end

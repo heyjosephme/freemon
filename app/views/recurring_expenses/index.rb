@@ -70,7 +70,6 @@ class Views::RecurringExpenses::Index < Views::Base
     end
   end
 
-  def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

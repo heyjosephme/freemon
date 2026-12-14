@@ -40,8 +40,8 @@ class Views::FiscalYears::Index < Views::Base
               end
             end
             div(class: "text-right text-sm tabular-nums text-muted") do
-              p { "売上: #{ActiveSupport::NumberHelper.number_to_currency(fy.total_revenue, unit: '¥', precision: 0)}" }
-              p { "経費: #{ActiveSupport::NumberHelper.number_to_currency(fy.total_expenses, unit: '¥', precision: 0)}" }
+              p { "売上: #{yen(fy.total_revenue)}" }
+              p { "経費: #{yen(fy.total_expenses)}" }
             end
           end
         end

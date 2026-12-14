@@ -34,10 +34,10 @@ class Views::FiscalYears::TaxSummary < Views::Base
       div(class: "text-center") do
         h2(class: "text-lg font-semibold text-ink mb-2") { "所得税 最終結果 (Income Tax Result)" }
         if @it[:final_tax] > 0
-          p(class: "font-display font-semibold tabular-nums text-3xl text-negative") { "納付: #{format_money(@it[:final_tax])}" }
+          p(class: "font-display font-semibold tabular-nums text-3xl text-negative") { "納付: #{yen(@it[:final_tax])}" }
           p(class: "text-sm text-muted mt-1") { "Amount to pay" }
         elsif @it[:final_tax] < 0
-          p(class: "font-display font-semibold tabular-nums text-3xl text-positive") { "還付: #{format_money(-@it[:final_tax])}" }
+          p(class: "font-display font-semibold tabular-nums text-3xl text-positive") { "還付: #{yen(-@it[:final_tax])}" }
           p(class: "text-sm text-muted mt-1") { "Refund" }
         else
           p(class: "font-display font-semibold tabular-nums text-3xl text-muted") { "¥0" }
@@ -137,14 +137,10 @@ class Views::FiscalYears::TaxSummary < Views::Base
       end
       h4(class: "text-sm font-medium text-ink mt-2") { METHOD_LABELS[method_key] }
       if amount < 0
-        p(class: "text-xl font-semibold tabular-nums text-positive mt-1") { "還付 #{format_money(-amount)}" }
+        p(class: "text-xl font-semibold tabular-nums text-positive mt-1") { "還付 #{yen(-amount)}" }
       else
-        p(class: "text-xl font-semibold tabular-nums text-ink mt-1") { format_money(amount) }
+        p(class: "text-xl font-semibold tabular-nums text-ink mt-1") { yen(amount) }
       end
     end
-  end
-
-  def format_money(amount)
-    "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
   end
 end

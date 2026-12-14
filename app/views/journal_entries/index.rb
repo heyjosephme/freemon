@@ -64,9 +64,9 @@ class Views::JournalEntries::Index < Views::Base
         credit = credits[i]
 
         td(class: td_classes) { debit&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { debit ? format_yen(debit.amount) : "" }
+        td(class: "#{td_classes} text-right") { debit ? yen(debit.amount) : "" }
         td(class: td_classes) { credit&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { credit ? format_yen(credit.amount) : "" }
+        td(class: "#{td_classes} text-right") { credit ? yen(credit.amount) : "" }
 
         if i == 0
           td(class: "#{td_classes} text-right", rowspan: max_lines > 1 ? max_lines : nil) do
@@ -79,9 +79,6 @@ class Views::JournalEntries::Index < Views::Base
     end
   end
 
-  def format_yen(amount)
-    "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-  end
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

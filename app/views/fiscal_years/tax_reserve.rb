@@ -76,8 +76,4 @@ class Views::FiscalYears::TaxReserve < Views::Base
       end
     end
   end
-
-  def yen(amount)
-    "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-  end
 end

@@ -65,9 +65,9 @@ class Views::FiscalYears::GeneralLedger < Views::Base
                   tr do
                     td(class: "#{td_classes} whitespace-nowrap") { je.date.to_s }
                     td(class: td_classes) { je.description }
-                    td(class: "#{td_classes} text-right") { debit_amount > 0 ? format_yen(debit_amount) : "" }
-                    td(class: "#{td_classes} text-right") { credit_amount > 0 ? format_yen(credit_amount) : "" }
-                    td(class: "#{td_classes} text-right font-medium") { format_yen(running_balance) }
+                    td(class: "#{td_classes} text-right") { debit_amount > 0 ? yen(debit_amount) : "" }
+                    td(class: "#{td_classes} text-right") { credit_amount > 0 ? yen(credit_amount) : "" }
+                    td(class: "#{td_classes} text-right font-medium") { yen(running_balance) }
                   end
                 end
               end
@@ -75,7 +75,7 @@ class Views::FiscalYears::GeneralLedger < Views::Base
             tfoot do
               tr(class: "bg-sunken") do
                 td(class: "#{td_classes} font-bold", colspan: 4) { "期末残高" }
-                td(class: "#{td_classes} text-right font-bold") { format_yen(running_balance) }
+                td(class: "#{td_classes} text-right font-bold") { yen(running_balance) }
               end
             end
           end
@@ -88,13 +88,6 @@ class Views::FiscalYears::GeneralLedger < Views::Base
 
   private
 
-  def format_yen(amount)
-    if amount < 0
-      "-¥#{ActiveSupport::NumberHelper.number_to_delimited(-amount)}"
-    else
-      "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-    end
-  end
 
   def input_classes
     "block w-full #{INPUT}"

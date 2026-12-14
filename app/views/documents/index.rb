@@ -65,7 +65,7 @@ class Views::Documents::Index < Views::Base
       td(class: TD) { document.issued_on.to_s }
       td(class: TD) { document.recipient.name }
       td(class: "#{TD} text-muted") { document.subject }
-      td(class: "#{TD} text-right") { "¥#{ActiveSupport::NumberHelper.number_to_delimited(document.totals.total)}" }
+      td(class: "#{TD} text-right") { "#{yen(document.totals.total)}" }
       td(class: TD) do
         render DocumentStatus.new(document: document)
         span(class: "ml-2") { render Badge.new(text: "売上登録済み", color: :gray) } if document.revenue

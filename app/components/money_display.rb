@@ -13,19 +13,10 @@ class Components::MoneyDisplay < Components::Base
       @amount.negative? ? "text-negative" : "text-ink"
     ].join(" ")
 
-    span(class: classes) { formatted_amount }
+    span(class: classes) { yen(@amount) }
   end
 
   private
-
-  def formatted_amount
-    abs = ActiveSupport::NumberHelper.number_to_delimited(@amount.abs)
-    if @amount.negative?
-      "-¥#{abs}"
-    else
-      "¥#{abs}"
-    end
-  end
 
   def size_classes
     case @size

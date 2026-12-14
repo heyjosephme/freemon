@@ -78,9 +78,4 @@ class Views::FiscalYears::Cashflow < Views::Base
       end
     end
   end
-
-  def yen(amount)
-    sign = amount.negative? ? "-" : ""
-    "#{sign}¥#{ActiveSupport::NumberHelper.number_to_delimited(amount.abs)}"
-  end
 end

@@ -166,6 +166,4 @@ class Views::Documents::Show < Views::Base
       end
     end
   end
-
-  def yen(amount) = "#{"-" if amount.negative?}¥#{ActiveSupport::NumberHelper.number_to_delimited(amount.abs)}"
 end

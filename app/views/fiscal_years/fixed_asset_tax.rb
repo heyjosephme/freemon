@@ -135,7 +135,6 @@ class Views::FiscalYears::FixedAssetTax < Views::Base
 
   def date(day) = "#{day.year}年#{day.month}月#{day.day}日"
 
-  def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 
   def th_classes = "px-3 py-3 text-left text-xs font-medium text-muted whitespace-nowrap"
 

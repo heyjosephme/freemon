@@ -46,16 +46,13 @@ class Views::FiscalYears::Journal < Views::Base
         td(class: td_classes) { i == 0 ? je.date.to_s : "" }
         td(class: td_classes) { i == 0 ? je.description : "" }
         td(class: td_classes) { debits[i]&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { debits[i] ? format_yen(debits[i].amount) : "" }
+        td(class: "#{td_classes} text-right") { debits[i] ? yen(debits[i].amount) : "" }
         td(class: td_classes) { credits[i]&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { credits[i] ? format_yen(credits[i].amount) : "" }
+        td(class: "#{td_classes} text-right") { credits[i] ? yen(credits[i].amount) : "" }
       end
     end
   end
 
-  def format_yen(amount)
-    "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-  end
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

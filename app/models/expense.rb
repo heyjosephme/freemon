@@ -218,7 +218,7 @@ class Expense < ApplicationRecord
       elsif !fiscal_year&.blue?
         errors.add(:accounting_method, "少額減価償却資産の特例は青色申告だけで使えます")
       elsif amount > small_asset_room
-        errors.add(:accounting_method, "少額減価償却資産の特例は年300万円までです（この年の残り ¥#{small_asset_room.to_fs(:delimited)}）")
+        errors.add(:accounting_method, "少額減価償却資産の特例は年300万円までです（この年の残り #{Freemon::Yen.format(small_asset_room)}）")
       elsif useful_life.present? && !useful_life.between?(2, 50)
         errors.add(:useful_life, "耐用年数を2〜50年で入力してください（例: パソコン 4年）")
       end

@@ -57,7 +57,7 @@ class Views::FiscalYears::IncomeStatement < Views::Base
       div(class: "text-center py-4") do
         h3(class: "text-lg font-semibold text-ink") { "当期純利益 (Net Income)" }
         p(class: "font-display font-semibold tabular-nums text-3xl mt-2 #{net_income >= 0 ? 'text-positive' : 'text-negative'}") do
-          plain format_yen(net_income)
+          plain yen(net_income)
         end
       end
     end
@@ -75,13 +75,5 @@ class Views::FiscalYears::IncomeStatement < Views::Base
       result[account] = balance
     end
     result
-  end
-
-  def format_yen(amount)
-    if amount < 0
-      "-¥#{ActiveSupport::NumberHelper.number_to_delimited(-amount)}"
-    else
-      "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
-    end
   end
 end

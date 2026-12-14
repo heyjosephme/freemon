@@ -18,6 +18,9 @@ class Components::Base < Phlex::HTML
   LINK = "text-primary hover:text-primary-hover hover:underline underline-offset-4"
   CHECKBOX = "h-4 w-4 rounded border-line-strong accent-primary"
 
+  # ¥1,234,567: the one way an amount is written, in every language.
+  def yen(amount) = Freemon::Yen.format(amount)
+
   if Rails.env.development?
     def before_template
       comment { "Before #{self.class.name}" }

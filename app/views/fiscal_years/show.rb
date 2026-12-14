@@ -508,6 +508,4 @@ class Views::FiscalYears::Show < Views::Base
       a(href: link_path, class: "shrink-0 text-sm #{LINK}") { link_text }
     end
   end
-
-  def yen(amount) = "¥#{ActiveSupport::NumberHelper.number_to_delimited(amount)}"
 end
