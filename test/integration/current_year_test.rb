@@ -3,6 +3,8 @@
 require "test_helper"
 
 class CurrentYearTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   test "the home page opens this year's dashboard" do
     travel_to Date.new(2031, 6, 1) do
       FiscalYear.create!(year: 2030)

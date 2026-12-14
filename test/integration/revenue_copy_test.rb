@@ -3,6 +3,8 @@
 require "test_helper"
 
 class RevenueCopyTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     @fiscal_year = FiscalYear.create!(year: 2030)
     @revenue = @fiscal_year.revenues.create!(client_name: "株式会社テックコープ", amount: 550_000, date: Date.new(2030, 9, 30))

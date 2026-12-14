@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DemoModeTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     @fiscal_year = FiscalYear.create!(year: 2099)
   end

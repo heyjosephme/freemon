@@ -3,6 +3,8 @@
 require "test_helper"
 
 class RecurringExpensesTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     travel_to Date.new(2030, 6, 3)
     @fiscal_year = FiscalYear.create!(year: 2030)

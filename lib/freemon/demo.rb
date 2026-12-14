@@ -15,7 +15,7 @@ module Freemon
 
     module_function
 
-    def enabled? = Rails.configuration.x.demo == true
+    def enabled? = Freemon::Mode.demo?
 
     # Deletes everything and loads the seeds again. Only ever in demo mode:
     # bin/freemon runs the user's real books in production too.

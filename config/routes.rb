@@ -1,6 +1,10 @@
 Rails.application.routes.draw do
   root "fiscal_years#current"
 
+  # Signing in and out, and password reset by email.
+  resource :session, only: [ :new, :create, :destroy ]
+  resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
+
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
     resources :revenues

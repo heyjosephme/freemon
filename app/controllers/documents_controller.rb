@@ -14,7 +14,7 @@ class DocumentsController < ApplicationController
   }.freeze
 
   # The preview is requested while typing (debounced in the browser), by anyone in the demo.
-  rate_limit to: 30, within: 1.minute, only: :preview, name: "preview"
+  rate_limit to: 30, within: 1.minute, only: :preview, name: "preview", store: Freemon::RateLimit
 
   before_action :set_document, only: [ :show, :edit, :update, :destroy, :issue, :void, :register_revenue, :pdf ]
   before_action :require_draft, only: [ :edit, :update, :destroy ]

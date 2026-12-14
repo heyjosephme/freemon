@@ -3,6 +3,8 @@
 require "application_system_test_case"
 
 class DocumentsTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   # The forms work without JavaScript; rack_test submits them as rendered.
   driven_by :rack_test
 

@@ -3,6 +3,8 @@
 require "application_system_test_case"
 
 class StartYearTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   driven_by :rack_test
 
   test "starting this year's books from the latest year's dashboard" do

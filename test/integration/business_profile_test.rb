@@ -3,6 +3,8 @@
 require "test_helper"
 
 class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   test "with nothing saved the page is the form, and saving shows the details" do
     get business_profile_url
     assert_response :success
@@ -13,7 +15,7 @@ class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to business_profile_url
     follow_redirect!
 
-    assert_select "form", count: 0
+    assert_select "main form", count: 0 # the details, not the form (the sidebar has ログアウト)
     assert_select "dd", text: "山田デザイン事務所"
     assert_select "dd", text: "みずほ銀行"
     assert_select "a[href='#{edit_business_profile_path}']", text: "編集"

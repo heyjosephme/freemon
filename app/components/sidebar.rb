@@ -9,7 +9,9 @@ class Components::Sidebar < Components::Base
   ITEM = "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm"
   HEADING = "hidden lg:block px-3 pt-5 pb-1 text-xs font-medium text-subtle"
 
-  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil)
+  # `user` is whoever signed in; nil where there is no login screen.
+  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, user: nil)
+    @user = user
     @fiscal_years = fiscal_years
     @active = active_fiscal_year if active_fiscal_year&.persisted?
     @year = @active || FiscalYear.home
@@ -33,6 +35,7 @@ class Components::Sidebar < Components::Base
         item "定期経費", "repeat", recurring_expenses_path
         item "勘定科目", "list-tree", accounts_path
         item "ソースコード", "code", Rails.configuration.x.source_url
+        account if @user
       end
     end
   end
@@ -66,7 +69,15 @@ class Components::Sidebar < Components::Base
     item "設定", "settings", edit_fiscal_year_path(@year)
   end
 
-  def heading(text) = p(class: HEADING) { text }
+  # Who is signed in, and the way out.
+  def account
+    heading @user.email_address
+    button_to(session_path, method: :delete, class: "#{ITEM} w-full cursor-pointer text-muted hover:bg-sunken hover:text-ink") do
+      icon_and_label("log-out", "ログアウト")
+    end
+  end
+
+  def heading(text) = p(class: "#{HEADING} truncate") { text }
 
   def item(text, icon, href, exact: false)
     current = @current_path == href || (!exact && @current_path.to_s.start_with?("#{href}/"))

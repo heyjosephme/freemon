@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_063617) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -254,6 +254,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
     t.index ["fiscal_year_id"], name: "index_salary_incomes_on_fiscal_year_id", unique: true
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "deductions", "fiscal_years"
@@ -270,4 +287,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_070000) do
   add_foreign_key "receipt_scan_items", "receipt_scans"
   add_foreign_key "revenues", "fiscal_years"
   add_foreign_key "salary_incomes", "fiscal_years"
+  add_foreign_key "sessions", "users"
 end

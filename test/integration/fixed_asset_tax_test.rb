@@ -3,6 +3,8 @@
 require "test_helper"
 
 class FixedAssetTaxTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     @fiscal_year = FiscalYear.create!(year: 2030)
   end

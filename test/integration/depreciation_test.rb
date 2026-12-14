@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DepreciationTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     load Rails.root.join("db/seeds.rb") # the chart of accounts
     @bought = FiscalYear.create!(year: 2030)

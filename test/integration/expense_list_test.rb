@@ -3,6 +3,8 @@
 require "test_helper"
 
 class ExpenseListTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   test "online purchases are marked, and in-person ones are flagged until a receipt is attached" do
     fiscal_year = FiscalYear.create!(year: 2099)
     fiscal_year.expenses.create!(description: "クラウド", amount: 1_300, category: :software, purchase_channel: :online,

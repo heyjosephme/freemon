@@ -4,6 +4,8 @@ require "application_system_test_case"
 
 # Runs in a real browser: closing the menu on an outside click is JavaScript.
 class YearSwitcherTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   test "the navbar menu switches years and closes on an outside click" do
     older = FiscalYear.create!(year: 2030)
     FiscalYear.create!(year: 2031)

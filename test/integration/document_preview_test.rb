@@ -5,6 +5,8 @@ require "pdf/reader"
 
 # documents#preview: the form's params in, the PDF out, nothing written.
 class DocumentPreviewTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   WRITES = [ "Document.count", "DocumentLine.count", "ActiveStorage::Blob.count", "ActiveStorage::Attachment.count" ].freeze
 
   setup do

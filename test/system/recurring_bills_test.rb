@@ -3,6 +3,8 @@
 require "application_system_test_case"
 
 class RecurringBillsTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   driven_by :rack_test
 
   setup do

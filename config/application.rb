@@ -24,9 +24,13 @@ module Freemon
     # Japan-only app: "today" (and so the current fiscal year) follows JST.
     config.time_zone = "Tokyo"
 
+    # How this instance runs (lib/freemon/mode.rb): personal when bin/freemon
+    # started it (only the launcher sets FREEMON_HOST), the public demo with
+    # DEMO_MODE, and otherwise hosted, where people sign in.
+    config.x.personal = ENV["FREEMON_HOST"].present?
     # The public demo (lib/freemon/demo.rb): sample data only, reset every night.
-    # Never together with bin/freemon, which sets FREEMON_HOST and holds real books.
-    config.x.demo = ENV["DEMO_MODE"].present? && ENV["FREEMON_HOST"].blank?
+    # Never together with bin/freemon, which holds real books.
+    config.x.demo = ENV["DEMO_MODE"].present? && !config.x.personal
     # No uploads in the demo, so no Active Storage endpoints either.
     config.active_storage.draw_routes = !config.x.demo
     # Where this instance's source code is (AGPL-3.0 section 13: a modified

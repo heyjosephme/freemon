@@ -5,6 +5,8 @@ require "application_system_test_case"
 # The JavaScript side of the 請求書 form (Chrome): adding and removing rows,
 # and totals that follow the lines as they're typed.
 class DocumentFormTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   setup do
     Client.create!(name: "株式会社テックコープ")
   end

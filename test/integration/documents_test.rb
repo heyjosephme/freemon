@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
+  setup { sign_in }
+
   setup do
     BusinessProfile.create!(trade_name: "山田デザイン事務所", registration_number: "T1234567890123")
     @client = Client.create!(name: "株式会社テックコープ")

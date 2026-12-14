@@ -3,6 +3,8 @@
 require "application_system_test_case"
 
 class AttachmentsTest < ApplicationSystemTestCase
+  setup { sign_in }
+
   # These forms work without JavaScript, and rack_test submits them exactly as
   # rendered (hidden fields, checkboxes, file inputs), so no browser is needed.
   driven_by :rack_test
