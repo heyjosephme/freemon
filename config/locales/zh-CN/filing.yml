@@ -1,0 +1,102 @@
+# 申告: 給与所得, 所得控除 and the three tax pages (税額計算, 納税準備,
+# 節税シミュレーション). Most labels on these pages are official terms and come
+# from config/glossary.yml; what is here is the rest.
+zh-CN:
+  views:
+    salary_incomes:
+      new:
+        title: "输入工资信息"
+      edit:
+        title: "编辑工资信息"
+      form:
+        heading: "源泉征收票（源泉徴収票）上的信息"
+        intro: "请输入工作单位发给您的源泉征收票（源泉徴収票）上记载的金额。"
+        gross_salary_hint: "源泉征收票（源泉徴収票）的“支付金额（支払金額）”一栏"
+        tax_withheld_hint: "源泉征收票（源泉徴収票）的“源泉征收税额（源泉徴収税額）”一栏"
+        social_insurance_hint: "源泉征收票（源泉徴収票）的“社会保险费等金额（社会保険料等の金額）”一栏"
+    deductions:
+      index:
+        add: "＋ 添加扣除"
+        automatic: "自动适用的扣除"
+        social_insurance_from_salary: "社会保险费扣除（社会保険料控除），来自工资"
+        additional: "追加的扣除"
+        type: "种类"
+        confirm_delete: "要删除“%{deduction}”%{amount} 吗？"
+        additional_total: "追加扣除合计"
+        empty: "还没有登记追加的所得扣除（所得控除）。"
+        empty_action: "添加扣除"
+      new:
+        title: "添加扣除"
+      edit:
+        title: "编辑扣除"
+      form:
+        deduction_type: "扣除的种类"
+    fiscal_years:
+      tax_summary:
+        title: "税额计算结果"
+        result_heading: "所得税 最终结果"
+        to_pay: "应缴：%{amount}"
+        refund: "退税：%{amount}"
+        income_tax_heading: "所得税的计算"
+        expenses: "经费"
+        consumption_tax_expense: "消费税（消費税）・税金及规费（租税公課）"
+        loss_offset_note: "用事业的亏损抵减工资所得（給与所得）"
+        social_insurance_from_salary: "社会保险费扣除（社会保険料控除），来自工资"
+        other_deductions: "其他扣除"
+        total_deductions: "所得扣除（所得控除）合计"
+        income_tax_amount: "所得税额"
+        reconstruction_tax: "复兴特别所得税（復興特別所得税）2.1%"
+        total_tax: "税额合计"
+        withheld_from_salary: "源泉征收税额（源泉徴収税額），工资"
+        withheld_by_clients: "源泉征收税额（源泉徴収税額），销售"
+        amount_to_pay: "应缴税额"
+        refund_amount: "退税额"
+        consumption_tax_heading: "消费税（消費税）的比较"
+        output_tax: "销售中包含的消费税（消費税）"
+        # The amount is shown between the two parts.
+        non_eligible:
+          before: "※ 没有合格发票（インボイス）或未设置的经费，其消费税（消費税） "
+          after: " 在一般课税（本則課税）下不能抵扣。"
+        recommended: "推荐"
+        method_refund: "退税 %{amount}"
+      tax_reserve:
+        title: "纳税准备"
+        cashflow: "现金流"
+        tax_summary: "税额计算"
+        heading: "纳税准备参考额"
+        # One line under the total: share_before, the share of sales (23.4%),
+        # monthly_before, the amount a month.
+        share_before: "约为销售的 "
+        monthly_before: " ／ 每月预留参考额 约 "
+        breakdown: "明细"
+        timing: "缴纳时间：%{timing}"
+        # By ConsumptionTaxCalculator's recommended method.
+        consumption_method:
+          standard: "※ 消费税（消費税）按一般课税（本則課税）计算，这是对您最有利的方式。"
+          simplified: "※ 消费税（消費税）按简易课税（簡易課税）计算，这是对您最有利的方式。"
+          special: "※ 消费税（消費税）按2成特例（2割特例）计算，这是对您最有利的方式。"
+        assumptions: "前提与注意事项"
+        resident_tax_note: "住民税按“按所得计算的部分（所得割）10% ＋ 按人头均摊的部分（均等割）¥5,000”、基础扣除（基礎控除）¥430,000估算（各自治体有所不同）。"
+        health_insurance_note: "国民健康保险（国民健康保険）按东京23区的标准费率估算，不包含护理保险部分（40〜64岁）。"
+        prepayment_note: "不包含根据上一年实际情况缴纳的预定纳税（予定納税），即所得税、消费税（消費税）的期中缴纳。"
+        income_tax_note: "所得税是扣除源泉征收税额（源泉徴収税額）之后预计要缴纳的金额。"
+      tax_saving:
+        title: "节税模拟"
+        tax_reserve: "纳税准备"
+        tax_summary: "税额计算"
+        no_taxable_income: "目前的应税所得（課税所得）为¥0。有了所得之后，这里会显示各项制度的节税效果。"
+        marginal_rate: "您的边际税率"
+        marginal_rate_note: "应税所得（課税所得）每减少1日元，所得税和住民税合计约减轻%{rate}%（所得税%{income_rate}% ＋ 复兴税 ＋ 住民税10%）。"
+        monthly: "每月 %{amount}"
+        annual: "每年 %{amount}"
+        maximum: "上限"
+        effective_rate: "实际相当于返还 %{rate}%"
+  flash:
+    salary_incomes:
+      created: "已登记工资信息。"
+      updated: "已更新工资信息。"
+      deleted: "已删除工资信息。"
+    deductions:
+      created: "已登记扣除。"
+      updated: "已更新扣除。"
+      deleted: "已删除扣除。"

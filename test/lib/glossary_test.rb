@@ -66,6 +66,23 @@ class GlossaryTest < ActionDispatch::IntegrationTest
     assert_equal "所得税", Freemon::Glossary.gloss("所得税", "所得税", locale: "zh-CN")
   end
 
+  test "a term in Chinese is the translation, then the original in full-width brackets" do
+    assert_equal "蓝色申报（青色申告）", Freemon::Glossary.term(:blue_return, locale: "zh-CN")
+    assert_equal "所得税", Freemon::Glossary.term(:income_tax, locale: "zh-CN") # written the same: once
+    assert_equal "住民税", Freemon::Glossary.term(:resident_tax, locale: :"zh-CN")
+    I18n.with_locale(:"zh-CN") do
+      assert_equal "102 普通存款（普通預金）", book.accounts.find_by!(code: "102").display_name
+      assert_equal "房租・办公室（地代家賃）", Expense.category_label("office")
+      assert_equal "水电燃气费（水道光熱費）", Expense.category_label("utilities")
+    end
+  end
+
+  test "on a Chinese page a term written the same in both languages is not singled out as Japanese" do
+    marked = Freemon::JapaneseMarkup.mark("<p>所得税 和 蓝色申报（青色申告）</p>", locale: :"zh-CN")
+
+    assert_equal '<p>所得税 和 蓝色申报（<span lang="ja" class="ja">青色申告</span>）</p>', marked
+  end
+
   test "asking for a term that isn't in the glossary is an error, not a blank" do
     assert_raises(Freemon::Glossary::UnknownTerm) { Freemon::Glossary.term(:no_such_term) }
   end
@@ -133,6 +150,16 @@ class GlossaryTest < ActionDispatch::IntegrationTest
     assert_select "td", text: "103 Accounts receivable (売掛金)"
     assert_select "td span[lang=ja]", text: "売掛金"
     assert_select "td[lang=ja]", text: "売上: クライアントA" # a description the app wrote is Japanese as a whole
+  end
+
+  test "a page in Chinese shows translation and original too, in full-width brackets" do
+    user.update!(locale: "zh-CN")
+    sign_in
+
+    get accounts_url
+    assert_select "h2", text: "资产（資産）"
+    assert_select "h2 span[lang=ja]", text: "資産"
+    assert_select "td", text: "普通預金" # the stored name, as data
   end
 
   # --- the sentences in config/locales

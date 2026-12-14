@@ -1,0 +1,68 @@
+# Signing in, signing up and password reset, with the mail it sends.
+zh-CN:
+  views:
+    sessions:
+      new:
+        title: 登录
+        email_address: 邮箱地址
+        password: 密码
+        submit: 登录
+        forgot_password: 忘记密码？
+        sign_up: 创建账号
+    registrations:
+      new:
+        title: 创建账号
+        email_address: 邮箱地址
+        password: 密码
+        password_hint: "至少%{count}个字符"
+        password_confirmation: 再次输入
+        submit: 创建账号
+        sign_in: 已有账号？请登录
+    passwords:
+      new:
+        title: 重设密码
+        intro: 我们会向您注册的邮箱地址发送重设密码的链接。
+        email_address: 邮箱地址
+        submit: 发送重设链接
+        back_to_sign_in: 返回登录
+      edit:
+        title: 新密码
+        password: 新密码
+        password_hint: "至少%{count}个字符"
+        password_confirmation: 再次输入
+        submit: 修改密码
+  flash:
+    sessions:
+      invalid: 邮箱地址或密码不正确。
+    sign_in_pages:
+      try_later: 尝试次数过多，请稍后再试。
+    registrations:
+      welcome: 欢迎使用。已为您准备好%{year}年的账簿。申报类型可以在“设置”中修改。
+      refused: 无法注册。请检查输入内容后再试一次。
+    passwords:
+      sent: 如果该邮箱地址已注册，我们已向其发送重设密码的说明。
+      changed: 密码已修改，请使用新密码登录。
+      invalid_link: 重设链接无效或已过期，请重新操作。
+  passwords_mailer:
+    reset:
+      subject: 重设 Freemon 密码
+      intro: 这是重设 Freemon 密码的说明。
+      link: 重设密码
+      link_follows: "请在以下页面重设密码："
+      expiry: 此链接在%{minutes}分钟内有效。
+      ignore: 如果这不是您本人的操作，请忽略本邮件，密码不会被更改。
+  activerecord:
+    errors:
+      models:
+        user:
+          attributes:
+            email_address:
+              blank: 请输入邮箱地址
+              invalid: 邮箱地址格式不正确
+              taken: 该邮箱地址无法使用
+            password:
+              blank: 请输入密码
+              too_short: 密码至少需要%{count}个字符
+              too_many_bytes: 密码过长（最多%{count}字节）
+            password_confirmation:
+              confirmation: 两次输入的密码不一致

@@ -33,6 +33,20 @@ class PasswordsMailerTest < ActionMailer::TestCase
     assert_includes mail.text_part.body.decoded, "15分間有効"
   end
 
+  test "the email exists in every language of the interface, with a link that works" do
+    I18n.available_locales.each do |locale|
+      user.update!(locale: locale.to_s)
+      mail = PasswordsMailer.reset(user)
+
+      assert_equal I18n.t("passwords_mailer.reset.subject", locale: locale), mail.subject
+      [ mail.text_part, mail.html_part ].each do |part|
+        assert_includes part.body.decoded, I18n.t("passwords_mailer.reset.intro", locale: locale)
+        token = part.body.decoded[%r{/passwords/([^/"\s]+)/edit}, 1]
+        assert_equal user, User.find_by_password_reset_token!(CGI.unescape(token))
+      end
+    end
+  end
+
   test "an email sent later by the queue is still in its reader's language" do
     user.update!(locale: "en")
 

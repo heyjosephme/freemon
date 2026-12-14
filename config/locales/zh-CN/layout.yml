@@ -1,0 +1,49 @@
+# The frame every page sits in: sidebar, switchers, banners, shared components.
+zh-CN:
+  layouts:
+    application:
+      demo_banner: "演示：这里是示例数据。可以随意输入和修改，但每天凌晨4点（日本时间）会重置。请不要输入真实数字。"
+  flash:
+    application:
+      book_switched_elsewhere: 您已在另一个标签页切换了账簿，因此本次操作没有执行。现在显示的是“%{book}”。
+  components:
+    language_switcher:
+      label: 显示语言
+    sidebar:
+      home: 首页
+      expenses: 经费
+      revenues: 销售
+      filing: 申报
+      tax_summary: 税额计算
+      tax_reserve: 纳税准备
+      tax_saving: 节税模拟
+      reports: 报表
+      cashflow: 现金流
+      bookkeeping: 账簿
+      settings: 设置
+      billing: 开票
+      documents: 账单・收据
+      clients: 客户
+      business_profile: 经营者信息
+      shared: 通用
+      recurring_expenses: 定期经费
+      accounts: 会计科目（勘定科目）
+      books: 账簿
+      manage_books: 管理账簿
+      source_code: 源代码
+      sign_out: 退出登录
+      choose_year: 年度
+      all_years: 所有年度
+    alert:
+      close: 关闭
+    attached_files:
+      heading: "已上传的文件："
+      hint: 取消勾选并保存后，该文件将被删除。
+    disclaimer:
+      heading: "注意："
+      body: 本工具用于税务模拟，结果仅供参考。正式申报请咨询税理士。
+    charts:
+      monthly_cashflow:
+        label: 每月现金流
+      proportion_bars:
+        empty: 暂无数据。

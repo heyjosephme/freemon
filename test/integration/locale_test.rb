@@ -29,6 +29,31 @@ class LocaleTest < ActionDispatch::IntegrationTest
     assert_language "ja"
   end
 
+  test "a Chinese browser is answered in Simplified Chinese, and the switcher offers all three" do
+    get new_session_url, headers: { "Accept-Language" => "zh-CN,zh;q=0.9,en;q=0.8" }
+
+    assert_language "zh-CN"
+    assert_select "h1", text: "登录"
+    assert_select "#language-switcher button[name=locale]", count: 2
+    assert_equal %w[日本語 English 简体中文], css_select("#language-switcher [lang]").map { |choice| choice.text.strip }
+  end
+
+  test "a user who reads Chinese gets the app, its mistakes and its mail in Chinese" do
+    user.update!(locale: "zh-CN")
+    fiscal_year = book.fiscal_years.create!(year: 2099)
+    sign_in
+
+    get fiscal_year_expenses_url(fiscal_year), headers: JAPANESE_BROWSER
+    assert_language "zh-CN"
+    assert_select "nav a", text: "经费"
+
+    post fiscal_year_expenses_url(fiscal_year), params: { expense: { description: "", amount: 1_000, date: "2099-05-01" } }
+    assert_response :unprocessable_entity
+    assert_select "p", text: "请填写此项"
+
+    assert_equal "重设 Freemon 密码", PasswordsMailer.reset(user).subject
+  end
+
   test "signed out, the switcher's choice is remembered over the browser's language" do
     get new_session_url, headers: JAPANESE_BROWSER
     assert_select "#language-switcher button[name=locale][value=en]", text: "English"

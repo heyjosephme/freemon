@@ -1,0 +1,33 @@
+# Words and formats every area uses. A phrase that belongs to one page goes
+# in that page's own file instead.
+zh-CN:
+  common:
+    back: ← 返回
+    cancel: 取消
+    create: 创建
+    update: 更新
+    register: 登记
+    add: 添加
+    edit: 编辑
+    delete: 删除
+    total: 合计
+    date: 日期
+    description: 内容
+    amount: 金额
+    category: 类别
+    client: 客户
+    save: 保存
+    notes: 备注
+    choose: 请选择…
+    # A year by itself.
+    year: "%{year}年"
+    year_title: "%{year}年 %{title}"
+  date:
+    formats:
+      month_day: "%-m/%-d"
+      # The same inside a sentence, where nothing lines up in a column.
+      month_day_in_text: "%-m月%-d日"
+      year_month: "%Y年%-m月"
+      month: "%-m月"
+      full: "%Y年%-m月%-d日"
+      month_name: "%-m月"

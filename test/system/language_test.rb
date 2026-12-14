@@ -57,6 +57,14 @@ class LanguageTest < ApplicationSystemTestCase
     assert_selector "h2 span[lang=ja]", text: "資産"
     assert_match(/\A"?Hiragino Sans/, font_family("h2 span[lang=ja]"))
     assert_match(/\A"?Hiragino Sans/, font_family("#language-switcher [lang=ja]"))
+    assert_match(/\A"?PingFang SC/, font_family("#language-switcher [lang=zh-CN]"))
+
+    within("#language-switcher") { click_on "简体中文" }
+    assert_selector "html[lang=zh-CN]"
+    assert_match(/\A"?PingFang SC/, font_family("body"))
+    assert_match(/\A"?Songti SC/, font_family("h1"))
+    assert_selector "h2 span[lang=ja]", text: "資産"
+    assert_match(/\A"?Hiragino Sans/, font_family("h2 span[lang=ja]"))
   end
 
   # Which font the browser really drew with, where the fonts are installed
@@ -75,6 +83,26 @@ class LanguageTest < ApplicationSystemTestCase
     assert_includes drawn_with("h2"), "Hiragino Sans"
     assert_empty drawn_with("h2") & CHINESE_FONTS
     assert_empty drawn_with("h1") & CHINESE_FONTS
+  end
+
+  test "on a Mac, Chinese is drawn with Chinese fonts, the Japanese inside it with Japanese ones, and a Japanese page with none of the Chinese" do
+    skip "needs macOS's fonts" unless RUBY_PLATFORM.include?("darwin")
+
+    book.fiscal_years.create!(year: 2099)
+    sign_in
+    visit accounts_path
+    assert_empty drawn_with("h1") & CHINESE_FONTS, "a Japanese heading"
+    assert_empty drawn_with("h2") & CHINESE_FONTS, "a Japanese card title"
+    assert_empty drawn_with("table") & CHINESE_FONTS, "Japanese account names"
+
+    user.update!(locale: "zh-CN")
+    visit accounts_path
+    assert_selector "html[lang=zh-CN]"
+    assert_includes drawn_with("h1"), "Songti SC"        # 会计科目（勘定科目）列表: the Chinese
+    assert_includes drawn_with("h1"), "Hiragino Mincho ProN" # and the original inside it
+    assert_includes drawn_with("h2"), "PingFang SC"      # 资产（資産）
+    assert_includes drawn_with("h2"), "Hiragino Sans"
+    assert_includes drawn_with("nav a[aria-current]"), "PingFang SC" # 会计科目 in the sidebar
   end
 
   private

@@ -40,6 +40,15 @@ class DocumentPdfTest < ActiveSupport::TestCase
     assert_not_includes text.lines(chomp: true), "書" # no 下書き watermark
   end
 
+  test "a document is the same Japanese document in every language its author might read" do
+    japanese = text_of(DocumentPdf.new(@document).render)
+
+    I18n.available_locales.each do |locale|
+      I18n.with_locale(locale) { assert_equal japanese, text_of(DocumentPdf.new(@document).render), "drawn while reading #{locale}" }
+    end
+    assert_no_match(/[蓝报销经费账单发开]/, japanese) # no Simplified Chinese crept in
+  end
+
   test "a document written by someone who reads English is the same Japanese document" do
     japanese = text_of(DocumentPdf.new(@document).render)
 

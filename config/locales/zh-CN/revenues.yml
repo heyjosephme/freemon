@@ -1,0 +1,31 @@
+# 売上: entering sales.
+zh-CN:
+  views:
+    revenues:
+      index:
+        add: "＋ 添加销售"
+        amount: "金额（含税）"
+        withheld: "源泉征收（源泉徴収）%{amount}"
+        duplicate: "复制"
+        duplicate_title: "复制为下个月的记录"
+        confirm_delete: "要删除“%{name}”的销售 %{amount} 吗？"
+        empty: "还没有登记任何销售。"
+        empty_action: "添加销售"
+      new:
+        title: "添加销售"
+      edit:
+        title: "编辑销售"
+      form:
+        client_name: "客户名称"
+        amount: "金额（含税）"
+        withholding_tax_hint: "如果客户代扣并代缴了所得税，请填写该金额。金额（含税）保持扣除前的数额。这笔税额在确定申报（確定申告）时会作为已缴税额扣除。"
+        no_files_in_demo: "演示版不能上传文件。"
+        invoices: "账单・凭证"
+        file_types: "PDF、PNG、JPG（可多选）"
+      copy_row:
+        amount: "金额（含税）"
+  flash:
+    revenues:
+      created: "已登记销售。"
+      updated: "已更新销售。"
+      deleted: "已删除销售。"

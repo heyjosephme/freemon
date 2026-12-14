@@ -40,7 +40,7 @@ module Freemon
     # one file per area of the app). Japanese is what everything that isn't the
     # interface is written in: PDFs, journal descriptions, sample data.
     config.i18n.default_locale = :ja
-    config.i18n.available_locales = %i[ja en]
+    config.i18n.available_locales = [ :ja, :en, :"zh-CN" ]
     config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
 
     # How this instance runs (lib/freemon/mode.rb): personal when bin/freemon

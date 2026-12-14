@@ -1,0 +1,211 @@
+# What the models say: validation messages and the labels of their choices.
+zh-CN:
+  errors:
+    # A message is shown by itself under its field, so each one is a whole
+    # sentence that doesn't need the field's name in front.
+    format: "%{attribute}：%{message}"
+    messages:
+      blank: 请填写此项
+      required: 请选择
+      taken: 已被使用
+      invalid: 格式不正确
+      inclusion: 请从列表中选择
+      confirmation: 与确认输入不一致
+      not_a_number: 请输入数字
+      not_an_integer: 请输入整数
+      greater_than: "请输入大于%{count}的数值"
+      greater_than_or_equal_to: "请输入%{count}以上的数值"
+      less_than: "请输入小于%{count}的数值"
+      less_than_or_equal_to: "请输入%{count}以下的数值"
+      in: "请输入%{count}范围内的数值"
+      too_short: "请至少输入%{count}个字符"
+      too_long: "请不要超过%{count}个字符"
+  # The labels of a model's choices: enums.<model>.<attribute>.<value>
+  # (ApplicationRecord.enum_label). Where one is an official term, it is
+  # written as the glossary writes it.
+  enums:
+    expense:
+      category:
+        equipment: 设备・器具
+        office: 房租・办公室
+        utilities: 水电燃气费（水道光熱費）
+        entertainment: 业务招待费（接待交際費）
+        communication: 通信费（通信費）
+        software: 软件
+        transportation: 交通费
+        books: 书籍・学习
+        other: 其他
+      purchase_channel:
+        in_person: 店内・当面
+        online: 网上
+      kind:
+        ordinary: 经费
+        asset: 设备・资产
+      accounting_method:
+        immediate_expense: 小额折旧资产（少額の減価償却資産）：不满10万日元，全额计入经费
+        lump_sum_3_year: 汇总折旧资产（一括償却資産）：10万日元以上、不满20万日元，分3年平均计入
+        small_asset_special: 小额折旧资产特例（少額減価償却資産の特例）：不满40万日元，全额计入经费，仅限蓝色申报
+        normal_depreciation: 普通折旧（減価償却），直线法（定額法）
+    deduction:
+      deduction_type:
+        kokumin_health: 国民健康保险（国民健康保険）
+        kokumin_pension: 国民年金
+        life_insurance: 人寿保险费扣除（生命保険料控除）
+        medical: 医疗费扣除（医療費控除）
+        furusato: 故乡纳税（ふるさと納税）
+        other_deduction: 其他
+    fiscal_year:
+      filing_type:
+        blue_65: 蓝色申报（青色申告），扣除65万日元
+        blue_10: 蓝色申报（青色申告），扣除10万日元
+        white: 白色申报（白色申告）
+      consumption_tax_timing:
+        accrued: 年末计提（未払計上）：计入当年的经费
+        when_paid: 缴纳时计入（納付時）：计入次年的经费
+    client:
+      payment_terms:
+        end_of_month: 当月月底
+        end_of_next_month: 次月月底
+        end_of_month_after_next: 再下个月月底
+        net_30: 开具日起30天
+    document:
+      kind:
+        invoice: 账单
+        receipt: 收据
+      status:
+        draft: 草稿
+        issued: 已开具
+        void: 作废
+    document_line:
+      tax_rate:
+        standard: 10%
+        reduced: 8%（轻减）
+        exempt: 不征税
+    recurring_expense:
+      interval:
+        monthly: 每月
+        bimonthly: 每2个月
+        yearly: 每年
+  models:
+    expense:
+      # A short note beside an asset in a list.
+      asset_summary:
+        immediate_expense: 资产・全额计入经费
+        lump_sum_3_year: 资产・3年汇总折旧
+        small_asset_special: 资产・小额特例
+        normal_depreciation: 资产・直线法（定額法）%{years}年
+    recurring_expense:
+      # When a bill falls due: "每月27日", "每2个月（偶数月）10日", "每年4月1日".
+      schedule:
+        monthly: 每月%{day}
+        bimonthly_even: 每2个月（偶数月）%{day}
+        bimonthly_odd: 每2个月（奇数月）%{day}
+        yearly: 每年%{month}%{day}
+        day: "%{day}日"
+        last_day: 最后一天
+      # From when to when: "2026年4月起", "2026年4月～2027年3月".
+      period:
+        open: "%{from}起"
+        closed: "%{from}～%{to}"
+  services:
+    tax_reserve_estimator:
+      income_tax:
+        label: 所得税
+        timing: 次年3月15日前
+      consumption_tax:
+        label: 消费税（消費税）
+        timing: 次年3月31日前
+      resident_tax:
+        label: 住民税 估算
+        timing: 次年6月起，按普通征收（普通徴収）分4期缴纳
+      health_insurance:
+        label: 国民健康保险（国民健康保険）估算
+        timing: 次年6月至后年3月
+    tax_saving_simulator:
+      shokibo:
+        name: 小规模企业共济（小規模企業共済）
+        note: 缴费可全额作为所得扣除（所得控除）。领取时按退职所得（退職所得）等征税，因此这是“延期纳税”的制度，而不是免税。
+      ideco:
+        name: iDeCo，个人型确定缴费年金（個人型確定拠出年金）
+        note: 第1号被保险人的上限为每月6.8万日元。缴费可全额作为所得扣除（所得控除），但原则上60岁之前不能取出。
+      sefuti:
+        name: 经营安全共济（経営セーフティ共済），又称防止破产共济（倒産防止共済）
+        note: 缴费计入必要经费（必要経費），因此事业所得（事業所得）和国民健康保险（国民健康保険）也会随之减少。解约时返还的金额要计入收入。缴满40个月以上可全额返还。
+  activerecord:
+    errors:
+      models:
+        expense:
+          attributes:
+            accounting_method:
+              blank: 请选择折旧方法
+              immediate_expense_limit: 作为小额折旧资产（少額の減価償却資産）全额计入经费，仅适用于不满10万日元的资产
+              lump_sum_range: 汇总折旧资产（一括償却資産）仅适用于10万日元以上、不满20万日元的资产
+              small_asset_range: 小额折旧资产特例（少額減価償却資産の特例）仅适用于10万日元以上、不满40万日元的资产
+              small_asset_range_before_raise: 小额折旧资产特例（少額減価償却資産の特例）仅适用于10万日元以上、不满30万日元的资产（2026年3月以前取得的资产上限为30万日元）
+              blue_return_only: 小额折旧资产特例（少額減価償却資産の特例）仅限蓝色申报（青色申告）使用
+              annual_cap: 小额折旧资产特例（少額減価償却資産の特例）每年上限为300万日元（今年还剩 %{room}）
+            useful_life:
+              out_of_range: "请输入2到50年之间的耐用年限（耐用年数）（例如电脑为4年）"
+            recurring_month:
+              taken: 这个月的账单已经登记过了
+            recurring_expense:
+              other_book: 这不是本账簿的定期经费
+        revenue:
+          attributes:
+            withholding_tax:
+              not_whole_yen: 源泉征收税额（源泉徴収税額）请输入0以上的整数
+              more_than_amount: 源泉征收税额（源泉徴収税額）不能超过金额
+        recurring_expense:
+          attributes:
+            description:
+              blank: 请输入内容
+            amount:
+              not_whole_yen: 金额请输入1日元以上（每次金额不同则留空）
+            business_ratio:
+              out_of_range: 业务使用比例（家事按分率）请输入1到100之间的数值
+            interval_months:
+              inclusion: 请选择间隔
+            starts_on:
+              blank: 请输入首次付款日
+            ends_on:
+              before_start: 结束日期必须晚于首次付款日
+        business_profile:
+          attributes:
+            base:
+              unnamed: 请输入商号（屋号）或姓名中的一项
+            registration_number:
+              invalid: 请输入“T”加13位数字
+            email:
+              invalid: 格式不正确
+        document:
+          attributes:
+            base:
+              no_lines: 请至少输入一行明细
+              no_total: 合计金额必须在1日元以上
+              locked: 已开具的票据不能修改
+              locked_against_deletion: 已开具的票据不能删除
+            client:
+              blank: 请选择
+              other_book: 请选择本账簿的客户
+            source_document:
+              other_book: 这不是本账簿的账单
+            revenue:
+              other_book: 这不是本账簿的销售记录
+        document_line:
+          attributes:
+            quantity:
+              not_positive: 请输入大于0的数
+            unit_price:
+              not_whole_yen: 请输入整数（日元）
+        journal_entry:
+          attributes:
+            base:
+              unbalanced: 借方合计与贷方合计不一致
+        journal_entry_line:
+          attributes:
+            account:
+              other_book: 请选择本账簿的会计科目（勘定科目）
+        receipt_scan_item:
+          attributes:
+            expense:
+              other_book: 这不是本账簿的经费

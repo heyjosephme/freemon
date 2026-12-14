@@ -9,6 +9,18 @@ class Freemon::LocaleTest < ActiveSupport::TestCase
     assert_equal "en", Freemon::Locale.from_accept_language("fr-FR,fr;q=0.9,en;q=0.5,ja;q=0.4")
   end
 
+  test "Chinese is Simplified Chinese; a reader of Traditional gets the next language they asked for" do
+    assert_equal "zh-CN", Freemon::Locale.from_accept_language("zh-CN,zh;q=0.9,en;q=0.8")
+    assert_equal "zh-CN", Freemon::Locale.from_accept_language("zh")
+    assert_equal "zh-CN", Freemon::Locale.from_accept_language("zh-Hans-CN, ja;q=0.5")
+    assert_equal "zh-CN", Freemon::Locale.from_accept_language("zh-SG")
+    assert_equal "en", Freemon::Locale.from_accept_language("zh-TW,en;q=0.8")
+    assert_equal "ja", Freemon::Locale.from_accept_language("zh-Hant-HK,ja;q=0.8,en;q=0.7")
+    assert_nil Freemon::Locale.from_accept_language("zh-HK")
+    assert_equal "zh-CN", Freemon::Locale.normalize("zh-cn")
+    assert_equal "简体中文", Freemon::Locale.choices.to_h.fetch("zh-CN")
+  end
+
   test "quality decides the order, not the position" do
     assert_equal "ja", Freemon::Locale.from_accept_language("en;q=0.3, ja;q=0.9")
     assert_equal "en", Freemon::Locale.from_accept_language("ja;q=0, en;q=0.1")

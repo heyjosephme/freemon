@@ -1,0 +1,101 @@
+# 経費 and 定期経費: entering expenses and the bills that come back.
+zh-CN:
+  views:
+    expenses:
+      index:
+        title: "经费列表"
+        add: "＋ 添加经费"
+        business_ratio: "分摊比例"
+        deductible: "可扣除额"
+        # Notes beside an expense's description, each shown in brackets.
+        high_value: "10万日元以上：是资产吗？"
+        no_invoice: "无合格发票（インボイス）"
+        recurring: "定期"
+        receipt_needed: "需要收据"
+        confirm_delete: "要删除“%{name}”%{amount} 吗？"
+        carried_depreciation: "以前年度取得的资产的折旧（減価償却）"
+        empty: "还没有登记任何经费。"
+        empty_action: "添加经费"
+      new:
+        title: "添加经费"
+      edit:
+        title: "编辑经费"
+        make_recurring: "设为定期经费"
+      form:
+        description_example: "例：共享办公空间使用费"
+        amount: "金额（含税）"
+        business_ratio_hint: "用于业务的比例（1-100%）"
+        invoice_unset: "未设置（不管理）"
+        invoice_yes: "有（有合格发票（適格請求書））"
+        invoice_no: "无"
+        invoice_hint: "在一般课税（本則課税）下，只有选择“有”的经费才能计入进项税额抵扣（仕入税額控除）。采用简易课税（簡易課税）或2成特例（2割特例）时可以不设置。"
+        purchase_channel: "购买方式"
+        purchase_channel_hint: "网上购买会通过邮件收到电子收据，不需要拍照。店内・当面购买请把纸质收据拍照后上传。"
+        no_files_in_demo: "演示版不能上传文件。"
+        receipts: "收据・账单"
+        file_types: "PDF、PNG、JPG（可多选）"
+        kind: "类别"
+        kind_hint: "10万日元以上的电脑、相机、家具等，选择“设备・资产”后，会按照折旧方法计入。"
+        asset_legend: "设备・资产的情况"
+        accounting_method: "折旧方法"
+        accounting_method_auto: "自动（根据金额判断）"
+        accounting_method_hint: "自动：不满10万日元全额计入经费；不满40万日元（2026年3月以前取得的为不满30万日元）适用小额折旧资产特例（少額減価償却資産の特例），需要蓝色申报（青色申告）；超过的按直线法（定額法）折旧。"
+        useful_life_hint: "采用直线法（定額法）时必填。适用小额折旧资产特例（少額減価償却資産の特例）时选填，用于折旧资产税（償却資産税）的估值。例如：电脑4年，服务器・相机・软件5年，普通汽车6年"
+    recurring_expenses:
+      index:
+        title: "定期经费"
+        add: "＋ 添加定期经费"
+        empty: "把房租、通信费（通信費）、水电费等每期都要支付的费用登记在这里，首页就会列出尚未登记的月份。"
+        empty_action: "添加定期经费"
+        business_ratio: "分摊比例"
+        payment_day: "付款日"
+        period: "期间"
+        note: "付款日在本月底之前、尚未登记的月份，会出现在该年度首页的经费栏中。登记后就成为普通的经费，之后即使修改定期经费，已登记的经费也不会改变。"
+        ended: "已结束"
+        amount_varies: "每次输入"
+        confirm_delete: "要删除定期经费“%{name}”吗？已登记的经费会保留。"
+      new:
+        title: "添加定期经费"
+      edit:
+        title: "编辑定期经费"
+      form:
+        description_example: "例：房租、网费、电费"
+        amount: "金额（含税）"
+        amount_hint: "每次金额相同时请填写。像电费、手机费这样每次不同的，请留空，在登记时再输入。"
+        business_ratio_hint: "用于业务的比例（1-100%）。每次都按这个比例登记。"
+        invoice_unset: "未设置（不管理）"
+        invoice_yes: "有（有合格发票（適格請求書））"
+        invoice_no: "无"
+        invoice_hint: "住宅的房租不征收消费税（消費税），请选择“无”或“未设置”。在一般课税（本則課税）下，只有选择“有”的经费才能计入进项税额抵扣（仕入税額控除）。"
+        purchase_channel: "购买方式"
+        purchase_channel_hint: "通过账户扣款、转账、刷卡支付，或收到电子账单的费用，请选择“网上”。这类经费不会被标记为“需要收据”。"
+        interval: "间隔"
+        interval_hint: "水费多为每2个月结算一次。"
+        starts_on: "首次付款日"
+        starts_on_hint: "从这一天的账单开始出现在首页，之后每期都以同一天（天数较少的月份为月末）的日期登记。请填写晚于已手动输入月份的日期。"
+        ends_on: "结束日期"
+        ends_on_hint: "因解约、搬家等停止支付后请填写。留空则一直持续。"
+        skipped_months: "已跳过的月份"
+        skipped_months_hint: "取消勾选并更新后，该月份会重新出现在首页。"
+  flash:
+    expenses:
+      created: "已登记经费。"
+      updated: "已更新经费。"
+      deleted: "已删除经费。"
+    recurring_expenses:
+      created: "已添加定期经费。"
+      updated: "已更新定期经费。"
+      deleted: "已删除定期经费。已登记的经费会原样保留。"
+      # One month's bill, as the messages below name it: "Rent (June)".
+      bill: "%{name}（%{month}）"
+      not_due: "%{bill}不在付款月份内。"
+      recorded: "已把%{bill}登记为经费。"
+      not_recorded: "无法登记%{bill}：%{problems}"
+      skipped: "已跳过%{bill}。可以在定期经费的编辑页面恢复。"
+      recorded_all:
+        other: "已登记%{count}笔定期经费。"
+      none_recorded: "无法登记（没有保存任何内容）：%{name} %{problems}"
+      # Why a bill couldn't be recorded: the amount, or else the expense's own
+      # messages with this between them.
+      amount_needed: "请输入1日元以上的金额"
+      problem_separator: "；"

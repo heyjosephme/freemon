@@ -1,0 +1,114 @@
+# The year dashboard, the list of years and a year's settings.
+zh-CN:
+  views:
+    fiscal_years:
+      show:
+        this_year: "今年"
+        # Between the items of a list written in a line: "Apr, May".
+        list_separator: "、"
+        entries:
+          other: "%{count}条"
+        filing:
+          title: "%{year}年度的确定申报（確定申告）"
+          deadlines: "期限：%{deadlines}"
+          deadline: "%{tax} %{date}前"
+          link: "税额计算 →"
+        start_year:
+          title: "还没有%{year}年的记录"
+          note: "将沿用申报类型（%{filing_type}）创建。"
+          button: "开始%{year}年的账簿"
+        revenue: "销售"
+        expenses: "经费"
+        after_apportionment: "家事分摊（家事按分）后"
+        this_month: "本月 %{amount}"
+        reserve: "纳税准备参考额"
+        reserve_empty: "输入收入后自动计算"
+        reserve_rate: "约为销售的%{rate}%"
+        breakdown_link: "明细 →"
+        cash_in: "收入"
+        cash_out: "支出（实际支付额）"
+        cashflow_link: "现金流 →"
+        catch_up:
+          title: "上次之后的待办"
+          nothing: "没有需要确认的事项 ✓"
+          no_entries: "还没有输入任何内容"
+          entered: "已输入：%{entries}"
+          expenses_through: "经费到%{date}"
+          revenues_through: "销售到%{date}"
+          months_without_revenue: "没有输入销售的月份："
+          add_revenue: "添加销售 →"
+          receipts_missing: "尚未上传收据的经费："
+          count: "%{count}条"
+          check_expenses: "在经费列表中确认 →"
+        recurring:
+          none_pending: "定期经费：没有未登记的账单 ✓"
+          manage: "管理"
+          manage_link: "管理 →"
+          pending:
+            other: "定期经费：%{count}笔未登记"
+          ratio: "业务使用%{ratio}%"
+          amount_label: "%{description} %{month}的金额"
+          skip: "跳过"
+          skip_confirm: "要跳过%{description} %{month}的这一笔吗？"
+          record_all: "一并登记%{count}笔固定金额的账单"
+        detailed_entry: "详细输入"
+        no_expenses: "还没有经费。可以从上面一行添加。"
+        amount_with_tax: "金额（含税）"
+        purchase_channel: "购买方式"
+        add_revenue: "＋ 添加销售"
+        no_revenues: "还没有销售。"
+        # One sentence around a link: before, the link, after.
+        copy_from_previous:
+          before: "还没有销售。每月固定的销售可以从"
+          link: "%{year}年的列表"
+          after: "复制过来。"
+        business_profit:
+          title: "事业利润"
+          formula: "销售 − 经费（家事分摊（家事按分）后）"
+          before_blue_deduction: "扣除蓝色申报特别扣除（青色申告特別控除）之前"
+        target:
+          set: "设定目标 →"
+          label: "目标"
+          meter: "事业利润目标的完成度"
+          reached: "✓ 已达成目标"
+          to_go: "距离目标还差"
+          change: "修改目标"
+        duplicate: "复制"
+        duplicate_title: "复制为下个月的记录"
+        month_spent: "支出 %{amount}"
+        list_link: "列表 →"
+        details: "详情"
+        not_entered: "未输入"
+        enter: "输入"
+        list: "列表"
+        basic_deduction_automatic: "基础扣除（基礎控除）自动计算"
+      index:
+        title: "年度列表"
+        new: "＋ 新建"
+        empty: "还没有开始任何年度。"
+        create_first: "创建第一个年度"
+        this_year: "今年"
+        revenue: "销售：%{amount}"
+        expenses: "经费：%{amount}"
+      new:
+        title: "新建年度"
+      edit:
+        title: "修改设置"
+      form:
+        year: "年度"
+        year_example: "例：2025"
+        filing_type: "申报类型"
+        filing_type_notes:
+          blue_65: "e-Tax ＋ 复式记账"
+          blue_10: "简易记账"
+          white: "没有特别扣除"
+        consumption_tax_timing: "把消费税（消費税）计入经费的时间"
+        consumption_tax_timing_hint: "采用含税记账时，缴纳的消费税（消費税）会作为税金及规费（租税公課）计入经费。年末计提（未払計上）从当年的所得中扣除，缴纳时计入（納付時）则从次年的所得中扣除（首页的事业利润不包含这一项）。"
+        business_profit_target: "事业利润目标"
+        business_profit_target_example: "例：5000000"
+        business_profit_target_hint: "选填。销售 − 经费（家事分摊（家事按分）后）的全年目标金额（日元）。留空则不设目标。"
+  flash:
+    fiscal_years:
+      created: "已创建年度。"
+      updated: "已更新年度。"
+      destroyed: "已删除年度。"

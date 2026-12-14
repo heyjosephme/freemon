@@ -1,0 +1,36 @@
+# 帳簿: a user's books.
+zh-CN:
+  views:
+    books:
+      index:
+        title: 账簿
+        add: ＋ 添加账簿
+        intro: 一套账簿是一位纳税人的全部记录（年度、销售与经费、会计分录、会计科目（勘定科目）、客户、账单），不会与其他账簿混在一起。
+        current: 当前显示
+        switch: 切换
+        rename: 重命名
+      new:
+        title: 添加账簿
+      edit:
+        title: 修改账簿名称
+      form:
+        name: 账簿名称
+        name_example: "例：山田设计事务所"
+        name_hint: 起一个自己能认出的名字即可，不会印在票据上。
+        new_book_note: 将作为个人事业主（個人事業主）的账簿创建，并附带标准的会计科目（勘定科目）。创建后会切换到这套账簿。
+  flash:
+    books:
+      created: 已创建账簿“%{name}”。
+      renamed: 已修改账簿名称。
+      switched: 已切换到账簿“%{name}”。
+  models:
+    book:
+      # What a user's first book is called until they rename it.
+      default_name: 我的账簿
+  activerecord:
+    errors:
+      models:
+        book:
+          attributes:
+            name:
+              blank: 请输入账簿名称

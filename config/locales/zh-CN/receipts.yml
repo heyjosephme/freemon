@@ -1,0 +1,16 @@
+# Receipt extraction: why a file was turned away or a scan failed.
+zh-CN:
+  receipt_extraction:
+    rejected:
+      empty: 文件是空的
+      too_large: 文件过大（%{size}MB，上限为%{limit}MB）
+      unsupported_type: 不支持这种文件格式（%{type}）。支持 JPEG、PNG、WebP、HEIC 和 PDF
+      too_small: 图片太小（%{width}×%{height}px，长边至少需要%{minimum}px）
+      unreadable_image: 无法打开图片（%{detail}）
+      too_many_pages: PDF 页数过多（%{pages}页，上限为%{limit}页）
+      no_pages: PDF 中没有页面
+      encrypted_pdf: 无法读取带密码的 PDF
+      unreadable_pdf: 无法打开 PDF（%{detail}）
+    failed:
+      incomplete: "应答没有完成（stop_reason: %{stop_reason}）"
+      off_schema: 应答不符合预定的格式

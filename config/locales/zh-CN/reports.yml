@@ -1,0 +1,176 @@
+# レポートと帳簿: cash flow, the financial reports, the journal and its
+# entries, 減価償却, 償却資産税 and the chart of accounts.
+zh-CN:
+  views:
+    fiscal_years:
+      cashflow:
+        title: "现金流"
+        tax_reserve: "纳税准备"
+        empty: "这个年度还没有收入和经费的记录。"
+        back_to_dashboard: "返回首页"
+        cash_in: "收入"
+        cash_out: "支出"
+        net: "收支差额"
+        cumulative: "累计余额"
+        monthly: "每月现金流"
+        note: "※ 这是实际的收支金额（经费为家事分摊（家事按分）之前的全额）。折线表示累计余额。"
+        by_client: "按客户统计的收入"
+        by_category: "按类别统计的经费"
+      income_statement:
+        revenue_section: "收益部分"
+        total_revenue: "收益合计"
+        expense_section: "费用部分"
+        total_expenses: "费用合计"
+      balance_sheet:
+        assets_section: "资产部分"
+        total_assets: "资产合计"
+        liabilities_and_equity_section: "负债・资本部分"
+        total_liabilities: "负债合计"
+        opening_capital: "期初的业主资本（元入金）"
+        total_liabilities_and_equity: "负债・资本合计"
+        balanced: "资产 = 负债 + 资本 ✓"
+        unbalanced: "资产（%{assets}）≠ 负债＋资本（%{liabilities_and_equity}）"
+        difference: "差额：%{amount}"
+      journal:
+        description: "摘要"
+        debit_account: "借方科目"
+        debit_amount: "借方金额"
+        credit_account: "贷方科目"
+        credit_amount: "贷方金额"
+        empty: "没有分录数据。"
+      general_ledger:
+        # The card over an account's entries: "102 Ordinary deposits (普通預金) · Assets (資産)".
+        account_heading: "%{account}（%{type}）"
+        description: "摘要"
+        balance: "余额"
+        closing_balance: "期末余额"
+        empty: "这个会计科目（勘定科目）没有交易。"
+      depreciation:
+        title: "折旧费（減価償却費）的计算"
+        empty: "这一年没有需要折旧的资产。设备・资产可以作为经费登记。"
+        to_expenses: "前往经费列表"
+        # The page's short names for an asset's method (the 償却資産税 page uses them too).
+        methods:
+          normal_depreciation: "直线法（定額法）"
+          lump_sum_3_year: "汇总折旧"
+          small_asset_special: "小额特例"
+        methods_note: "小额特例 = 小额折旧资产特例（少額減価償却資産の特例）（措法28条之2，每年上限300万日元）。汇总折旧 = 汇总折旧资产（一括償却資産）（分3年平均计入）。直线法（定額法）从取得的月份起按月计算，最后保留1日元。"
+        special_measure:
+          used: "本年的适用额（取得价额的合计，全额计入必要经费（必要経費））"
+          annual_limit: "全年限额"
+          remaining: "剩余"
+          # One sentence around a link: before, the link's text, after.
+          note_before: "这是蓝色申报（青色申告）者在取得10万日元以上、不满40万日元（2026年3月以前取得的为不满30万日元）的资产的当年，可以全额计入经费的特例。请在蓝色申报决算书（青色申告決算書）的“折旧费（減価償却費）的计算”的摘要栏写上“%{citation}”。使用了这项特例的资产，需要申报"
+          note_link: "折旧资产税（償却資産税）"
+          note_after: "。"
+          # What is written on the form, as it is written there.
+          citation_example: "措法28の2"
+        name: "名称"
+        acquired: "取得年月"
+        cost: "取得价额"
+        method: "折旧方法"
+        years:
+          other: "%{count}年"
+        rate: "折旧率"
+        period_this_year: "本年的折旧期间"
+        charge_this_year: "本年的折旧费"
+        business_share: "业务专用比例"
+        deductible_this_year: "本年计入必要经费（必要経費）的金额"
+        closing_book_value: "未折旧余额（期末）"
+      fixed_asset_tax:
+        title: "%{year}年度 折旧资产税（償却資産税）"
+        empty: "截至%{date}，没有需要申报的资产。不满10万日元的资产、汇总折旧资产（一括償却資産）和软件不在对象范围内。"
+        to_expenses: "前往经费列表"
+        estimated_tax: "%{year}年度的税额参考"
+        total_cost: "取得价额合计"
+        total_value: "评估额合计"
+        tax_base: "课税标准额（舍去不足千日元的部分）"
+        exemption_point: "免税点（课税标准额低于此数则不征税）"
+        tax: "税额（课税标准额 × 1.4%，舍去不足百日元的部分）"
+        declare_note: "请在%{declare_by}之前，向资产所在的市区町村（东京23区为都税事务所）申报%{assessed_on}当天持有的资产。即使低于免税点也需要申报。"
+        verdict:
+          exempt: "课税标准额低于免税点 %{threshold}，预计不会被征税。"
+          taxed: "每年分4次缴纳（东京23区为6月、9月、12月和次年2月）。缴纳的税额可以作为税金及规费（租税公課）计入经费（家事分摊（家事按分）后）。"
+        unvalued:
+          heading: "有尚未填写耐用年限（耐用年数）的资产。"
+          body: "由于无法计算评估额，下面的合计中没有包含这些资产。请填写耐用年限（耐用年数）："
+          # Each asset in the list that follows, and what goes between two of them.
+          asset: "%{name}（%{amount}）"
+          separator: "、"
+        declared_assets: "需要申报的资产"
+        name: "名称"
+        acquired: "取得年月"
+        cost: "取得价额"
+        income_tax_method: "所得税的折旧方法"
+        years:
+          other: "%{count}年"
+        rate: "减价率"
+        value: "评估额"
+        # Beside a value that has reached the floor of 5% of the cost.
+        floored: "（5%）"
+        notes:
+          title: "前提与注意事项"
+          scope: "对象是“设备・资产”中适用小额折旧资产特例（少額減価償却資産の特例）和直线法（定額法）的资产。不满10万日元并已全额计入经费的资产、汇总折旧资产（一括償却資産）和软件不在对象范围内。"
+          small_assets: "即使是按小额折旧资产特例（少額減価償却資産の特例）全额计入经费的资产，在折旧资产税（償却資産税）中也要按耐用年限（耐用年数）评估。10万日元以上、不满20万日元的资产如果作为汇总折旧资产（一括償却資産）处理，就不在对象范围内。"
+          valuation: "评估额 = 取得价额 ×（1 − 减价率 ÷ 2），从下一年度起为上一年度的评估额 ×（1 − 减价率）。下限是取得价额的5%。按家事分摊（家事按分）之前的取得价额（含税记账）评估。"
+          threshold: "免税点从2027年度起为180万日元（2026年度以前为150万日元）。税率为标准的1.4%。"
+          one_municipality: "计算时假定所有资产都在同一个市区町村。已出售、报废的资产以及要缴纳汽车税的车辆不在对象范围内，如有这类资产请自行扣除。"
+          not_in_reserve: "这项税额不包含在纳税准备参考额中。"
+    journal_entries:
+      index:
+        add: "＋ 手动分录"
+        description: "摘要"
+        debit_account: "借方科目"
+        debit_amount: "借方金额"
+        credit_account: "贷方科目"
+        credit_amount: "贷方金额"
+        # After the description of an entry the app made from a sale or an expense.
+        automatic: "（自动）"
+        empty: "还没有分录。登记销售或经费后会自动生成分录。"
+        add_first: "添加手动分录"
+      new:
+        title: "添加手动分录"
+      edit:
+        title: "编辑分录"
+      form:
+        description: "摘要"
+        description_placeholder: "交易内容"
+        lines: "分录明细"
+        add_line: "＋ 添加一行"
+        side: "借/贷"
+        # The line under the entry's lines, kept up to date by the browser,
+        # which puts the two totals in.
+        balance:
+          hint: "借方和贷方的合计必须一致。"
+          balanced: "借方 %{debits} = 贷方 %{credits} ✓"
+          unbalanced: "借方 %{debits} ≠ 贷方 %{credits}"
+    accounts:
+      index:
+        title: "会计科目（勘定科目）列表"
+        add: "＋ 添加科目"
+        code: "代码"
+        name: "科目名称"
+        name_en: "英文名称"
+      new:
+        title: "添加会计科目（勘定科目）"
+      edit:
+        title: "编辑会计科目（勘定科目）"
+      form:
+        code: "代码"
+        code_example: "例：511"
+        name: "科目名称"
+        name_example: "例：減価償却費"
+        name_en: "英文名称"
+        name_en_example: "例：Depreciation"
+        account_type: "科目种类"
+  flash:
+    journal_entries:
+      created: "已登记分录。"
+      updated: "已更新分录。"
+      destroyed: "已删除分录。"
+      generated_edit_source: "自动生成的分录不能编辑。请编辑原来的销售或经费。"
+      generated_not_editable: "自动生成的分录不能编辑。"
+      generated_delete_source: "自动生成的分录不能删除。请删除原来的销售或经费。"
+    accounts:
+      created: "已创建会计科目（勘定科目）。"
+      updated: "已更新会计科目（勘定科目）。"
