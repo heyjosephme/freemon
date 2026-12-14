@@ -21,5 +21,10 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetFix)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+  # The suite runs in Japanese: a browser that asks for Japanese, as the
+  # pages before signing in follow Accept-Language.
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
+    options.add_argument("--accept-lang=ja")
+    options.add_preference("intl.accept_languages", "ja")
+  end
 end

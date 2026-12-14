@@ -90,6 +90,7 @@ module Authentication
     user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
       use_session(session)
       cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+      remember_locale(user.locale) # the sign-in page after ログアウト keeps their language
     end
   end
 

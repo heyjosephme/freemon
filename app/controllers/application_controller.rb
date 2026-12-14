@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::Base
+  include Localization # first: everything after it answers in the request's language
   include Authentication
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

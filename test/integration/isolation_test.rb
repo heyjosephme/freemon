@@ -21,6 +21,9 @@ class IsolationTest < ActionDispatch::IntegrationTest
   # Pages for someone who isn't signed in.
   PUBLIC = %w[sessions#new sessions#create passwords#new passwords#create passwords#edit passwords#update
               registrations#new registrations#create].freeze
+  # For anyone, signed in or not: the language switcher changes a cookie and,
+  # for a signed-in user, their own setting. It touches no book.
+  ANYONE = %w[locales#update].freeze
   # Needs a sign-in, but touches no book.
   ACCOUNT = %w[sessions#destroy].freeze
   # Not the app's own: Rails' health check and Turbo's static pages. There is
@@ -48,7 +51,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
 
   test "every route is accounted for" do
     unknown = ROUTES.reject do |route|
-      AREA.key?(route.controller) || PUBLIC.include?(route.name) || ACCOUNT.include?(route.name) ||
+      AREA.key?(route.controller) || PUBLIC.include?(route.name) || ANYONE.include?(route.name) || ACCOUNT.include?(route.name) ||
         FRAMEWORK.any? { |pattern| pattern.match?(route.controller) }
     end
 

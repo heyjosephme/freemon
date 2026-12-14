@@ -82,3 +82,7 @@ gem "prawn-table", "~> 0.2.2"
 gem "anthropic", "~> 2.20"
 gem "ruby-vips", "~> 2.3", require: false # loaded by the normaliser, so the app boots without libvips
 gem "pdf-reader", "~> 2.16"
+
+# Rails' own strings (validation messages, date formats, plural rules) for
+# every language the interface speaks. The app's own text is in config/locales.
+gem "rails-i18n", "~> 8.0"

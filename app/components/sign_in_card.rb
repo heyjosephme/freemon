@@ -14,6 +14,7 @@ class Components::SignInCard < Components::Base
         h1(class: "mb-4 font-display text-xl font-semibold text-ink") { @title }
         yield
       end
+      render Components::LanguageSwitcher.new(class: "mt-6 justify-center")
     end
   end
 end

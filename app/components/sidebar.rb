@@ -43,6 +43,7 @@ class Components::Sidebar < Components::Base
         item "勘定科目", "list-tree", accounts_path
         item "帳簿", "library", books_path if @books.any?
         item "ソースコード", "code", Rails.configuration.x.source_url
+        render Components::LanguageSwitcher.new(class: "px-3 py-1.5 lg:mt-3")
         account if @user
       end
     end

@@ -1,0 +1,5 @@
+# The frame every page sits in: sidebar, switchers, banners, shared components.
+en:
+  components:
+    language_switcher:
+      label: Display language

@@ -1,0 +1,23 @@
+# What the models say: validation messages and the labels of their choices.
+ja:
+  errors:
+    # A message is shown by itself under its field, so each one is a whole
+    # sentence that doesn't need the field's name in front (Rails' own Japanese
+    # messages are written to follow it: 「を入力してください」).
+    format: "%{attribute}: %{message}"
+    messages:
+      blank: 入力してください
+      required: 選択してください
+      taken: すでに使われています
+      invalid: 正しい形式で入力してください
+      inclusion: 一覧から選んでください
+      confirmation: 確認用の入力と一致しません
+      not_a_number: 数値で入力してください
+      not_an_integer: 整数で入力してください
+      greater_than: "%{count}より大きい値で入力してください"
+      greater_than_or_equal_to: "%{count}以上で入力してください"
+      less_than: "%{count}より小さい値で入力してください"
+      less_than_or_equal_to: "%{count}以下で入力してください"
+      in: "%{count}の範囲で入力してください"
+      too_short: "%{count}文字以上で入力してください"
+      too_long: "%{count}文字以内で入力してください"

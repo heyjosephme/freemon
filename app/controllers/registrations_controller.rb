@@ -19,7 +19,8 @@ class RegistrationsController < ApplicationController
   end
 
   def create
-    user = User.register(params.permit(:email_address, :password, :password_confirmation))
+    # In the language the sign-up page was showing.
+    user = User.register(params.permit(:email_address, :password, :password_confirmation).merge(locale: I18n.locale.to_s))
 
     if user.persisted?
       year = user.books.sole.fiscal_years.create!(year: FiscalYear.current_year)

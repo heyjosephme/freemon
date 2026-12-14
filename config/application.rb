@@ -36,6 +36,13 @@ module Freemon
     # Japan-only app: "today" (and so the current fiscal year) follows JST.
     config.time_zone = "Tokyo"
 
+    # The interface speaks one language at a time (config/locales/<locale>/,
+    # one file per area of the app). Japanese is what everything that isn't the
+    # interface is written in: PDFs, journal descriptions, sample data.
+    config.i18n.default_locale = :ja
+    config.i18n.available_locales = %i[ja en]
+    config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
+
     # How this instance runs (lib/freemon/mode.rb): personal when bin/freemon
     # started it (only the launcher sets FREEMON_HOST), the public demo with
     # DEMO_MODE, and otherwise hosted, where people sign in.

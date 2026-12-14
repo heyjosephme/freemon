@@ -83,10 +83,48 @@
   --color-info-soft: var(--info-soft);
   --color-info-line: var(--info-line);
 
-  /* Gothic for reading, Mincho for page titles and headline figures.
-     System fonts only: the app makes no outside requests. */
-  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  --font-display: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Songti SC", serif;
+  /* Gothic for reading, Mincho for page titles and headline figures. The
+     stacks themselves depend on the language: see "Fonts by language". */
+  --font-sans: var(--sans);
+  --font-display: var(--display);
+}
+
+/*
+ * Fonts by language. Japanese and Chinese share code points but not glyph
+ * shapes (直, 骨, 角, 写), and a font draws only its own country's, so each
+ * language names its own fonts first. :lang() follows the nearest `lang`
+ * attribute: <html lang> for the page, and lang="ja" on the Japanese that
+ * appears inside an English or Chinese page (official terms, account names).
+ * System fonts only: the app makes no outside requests.
+ */
+:root,
+:lang(ja) {
+  --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --display: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Songti SC", serif;
+}
+
+/* Latin from the system's own font; the Japanese a user has typed (it isn't
+   marked up) from the Japanese fonts after it. */
+:lang(en) {
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  --display: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+}
+
+:lang(zh-CN) {
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --display: "Songti SC", "STSong", "SimSun", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+}
+
+@layer base {
+  /* font-family is inherited as a finished list, so text in another language
+     inside the page has to ask for its own. */
+  [lang]:not(html) {
+    font-family: var(--sans);
+  }
+
+  .font-display [lang] {
+    font-family: var(--display);
+  }
 }
 
 @layer base {

@@ -1,0 +1,22 @@
+# What the models say: validation messages and the labels of their choices.
+en:
+  errors:
+    # A message is shown by itself under its field, so each one is a whole
+    # sentence that doesn't need the field's name in front.
+    format: "%{attribute}: %{message}"
+    messages:
+      blank: Please fill this in
+      required: Please choose one
+      taken: This is already in use
+      invalid: This isn't in the right format
+      inclusion: Please choose one from the list
+      confirmation: This doesn't match the confirmation
+      not_a_number: Please enter a number
+      not_an_integer: Please enter a whole number
+      greater_than: "Please enter a value greater than %{count}"
+      greater_than_or_equal_to: "Please enter %{count} or more"
+      less_than: "Please enter a value less than %{count}"
+      less_than_or_equal_to: "Please enter %{count} or less"
+      in: "Please enter a value in the range %{count}"
+      too_short: "Please enter at least %{count} characters"
+      too_long: "Please enter at most %{count} characters"

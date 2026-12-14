@@ -21,6 +21,8 @@ class User < ApplicationRecord
   validates :password, length: { minimum: PASSWORD_LENGTH.min, message: "パスワードは#{PASSWORD_LENGTH.min}文字以上で入力してください" },
                        confirmation: { message: "確認用のパスワードが一致しません" }, allow_blank: true
   validate :password_fits_bcrypt
+  # The language of the interface and of mail to this person (Freemon::Locale).
+  validates :locale, inclusion: { in: ->(_user) { Freemon::Locale.available } }
 
   # A new user with their first book: a sole proprietor's, with its chart of
   # accounts. Returns the user, saved, or unsaved with errors and no book.

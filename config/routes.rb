@@ -8,6 +8,9 @@ Rails.application.routes.draw do
   get "sign_up", to: "registrations#new"
   post "sign_up", to: "registrations#create"
 
+  # The language switcher. It works before signing in and in the demo too.
+  resource :locale, only: :update
+
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
     # Attached files are served here, to the book's owner, and nowhere else.
