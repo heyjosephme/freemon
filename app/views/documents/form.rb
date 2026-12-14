@@ -7,7 +7,8 @@
 class Views::Documents::Form < Views::Base
   SMALL_INPUT = "block h-8 w-full rounded-md border-0 bg-surface py-1 px-2 text-sm text-ink ring-1 ring-inset ring-line-strong outline-none focus:ring-2 focus:ring-primary"
   SMALL_LABEL = "block text-xs text-muted mb-1"
-  LINE_LABELS = { description: "品目", quantity: "数量", unit_price: "単価" }.freeze
+  # The fields a line's mistake is named after; any other is the 明細's.
+  LINE_FIELDS = %i[description quantity unit_price].freeze
 
   def initialize(document:, clients:, focus_quantity: false)
     @document = document
@@ -20,7 +21,8 @@ class Views::Documents::Form < Views::Base
     # One column until the controller switches the preview on (data-preview),
     # so without JavaScript, and below xl, it's the form alone.
     div(class: "items-start gap-8 xl:data-[preview=on]:grid xl:data-[preview=on]:grid-cols-2",
-        data: { controller: "document-form", document_form_preview_url_value: preview_documents_path }) do
+        data: { controller: "document-form", document_form_preview_url_value: preview_documents_path,
+                document_form_preview_failed_value: t(".preview_failed") }) do
       document_form
       preview_pane
     end
@@ -37,18 +39,18 @@ class Views::Documents::Form < Views::Base
       @document.errors[:base].each { |error| p(class: "text-sm text-negative") { error } }
 
       render Card.new { details(f) }
-      render Card.new(title: "明細 (Line items)") { line_items(f) }
+      render Card.new(title: t(".line_items")) { line_items(f) }
       render Card.new do
         div(class: "mb-4") do
-          f.label :notes, "備考 (Notes)", class: LABEL
+          f.label :notes, t(".notes"), class: LABEL
           f.text_area :notes, rows: 3, class: "block w-full #{INPUT}"
-          p(class: "mt-1 text-sm text-muted") { "書類の下部に印字します。" }
+          p(class: "mt-1 text-sm text-muted") { t(".notes_hint") }
         end
         div(class: "flex gap-3 pt-2") do
-          f.submit("下書きを保存", class: Button.classes)
-          a(href: @document.persisted? ? document_path(@document) : documents_path, class: Button.classes(variant: :secondary)) { "キャンセル" }
+          f.submit(t(".save_draft"), class: Button.classes)
+          a(href: @document.persisted? ? document_path(@document) : documents_path, class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
-        p(class: "mt-3 text-sm text-muted") { "保存しても下書きのままです。内容を確かめてから発行します。" }
+        p(class: "mt-3 text-sm text-muted") { t(".draft_note") }
       end
 
       # Inside the form, so it's within the Stimulus controller's reach.
@@ -60,13 +62,13 @@ class Views::Documents::Form < Views::Base
   # PDF loads in the one underneath and is brought to the front once loaded,
   # so the pane never flashes empty. Not shown on narrow screens.
   def preview_pane
-    aside(hidden: true, class: "sticky top-6 hidden xl:block", aria_label: "PDFプレビュー", data: { document_form_target: "preview" }) do
+    aside(hidden: true, class: "sticky top-6 hidden xl:block", aria_label: t(".preview_label"), data: { document_form_target: "preview" }) do
       div(class: "relative h-[calc(100vh-3rem)] overflow-hidden rounded-lg border border-line bg-sunken") do
         2.times do
-          iframe(title: "PDFプレビュー", class: "absolute inset-0 h-full w-full border-0", style: "visibility: hidden", data: { document_form_target: "frame" })
+          iframe(title: t(".preview_label"), class: "absolute inset-0 h-full w-full border-0", style: "visibility: hidden", data: { document_form_target: "frame" })
         end
         p(class: "absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-muted",
-          data: { document_form_target: "hint" }) { "プレビューを準備しています…" }
+          data: { document_form_target: "hint" }) { t(".preview_preparing") }
       end
     end
   end
@@ -74,24 +76,24 @@ class Views::Documents::Form < Views::Base
   def details(f)
     div(class: "grid gap-x-6 sm:grid-cols-2") do
       div(class: "mb-4") do
-        f.label :client_id, "取引先 (Client)", class: LABEL
+        f.label :client_id, t("common.client"), class: LABEL
         client_select
         errors_for(:client)
         p(class: "mt-1 text-sm text-muted") do
-          plain "一覧にない場合は先に"
-          a(href: new_client_path, class: LINK) { "取引先を追加" }
-          plain "します。"
+          plain t(".add_client.before")
+          a(href: new_client_path, class: LINK) { t(".add_client.link") }
+          plain t(".add_client.after")
         end
       end
-      field(f, :number, "番号 (Number)", type: :text_field, hint: "種類と年ごとの連番です。変更できます。")
-      field(f, :issued_on, "発行日 (Issue date)", type: :date_field, data: { document_form_target: "issuedOn", action: "change->document-form#fillDueDate" })
-      field(f, :transacted_on, "取引日 (Transaction date)", type: :date_field, hint: "発行日と違うときだけ入力します。")
+      field(f, :number, t(".number"), type: :text_field, hint: t(".number_hint"))
+      field(f, :issued_on, t(".issued_on"), type: :date_field, data: { document_form_target: "issuedOn", action: "change->document-form#fillDueDate" })
+      field(f, :transacted_on, t(".transacted_on"), type: :date_field, hint: t(".transacted_on_hint"))
       if @document.invoice?
-        field(f, :due_on, "支払期限 (Payment due)", type: :date_field, data: { document_form_target: "dueOn" },
-          hint: "取引先に支払条件があれば発行日から自動で入ります。")
+        field(f, :due_on, t(".due_on"), type: :date_field, data: { document_form_target: "dueOn" },
+          hint: t(".due_on_hint"))
       end
-      field(f, :subject, "件名 (Subject)", type: :text_field, placeholder: "例: ウェブサイト制作 (11月分)")
-      field(f, :proviso, "但し書き (Proviso)", type: :text_field, placeholder: "例: ウェブサイト制作費として") if @document.receipt?
+      field(f, :subject, t(".subject"), type: :text_field, placeholder: t(".subject_example"))
+      field(f, :proviso, term(:proviso), type: :text_field, placeholder: t(".proviso_example")) if @document.receipt?
     end
   end
 
@@ -99,7 +101,7 @@ class Views::Documents::Form < Views::Base
   def client_select
     select(name: "document[client_id]", id: "document_client_id", class: "block w-full #{INPUT}",
            data: { document_form_target: "client", action: "change->document-form#fillDueDate" }) do
-      option(value: "") { "選択..." }
+      option(value: "") { t("common.choose") }
       @clients.each do |client|
         option(value: client.id, selected: client.id == @document.client_id, data: { payment_terms: client.payment_terms }) { client.name }
       end
@@ -111,13 +113,13 @@ class Views::Documents::Form < Views::Base
     div(data: { document_form_target: "lines" }) do
       @document.lines.each_with_index { |line, index| line_row(index, line) }
     end
-    button(type: "button", class: "mt-1 text-sm #{LINK} cursor-pointer", data: { action: "document-form#addLine" }) { "＋ 行を追加" }
-    p(class: "mt-1 text-xs text-muted") { "品目と単価が空欄の行は保存されません。値引きは単価をマイナスにします。" }
+    button(type: "button", class: "mt-1 text-sm #{LINK} cursor-pointer", data: { action: "document-form#addLine" }) { t(".add_line") }
+    p(class: "mt-1 text-xs text-muted") { t(".lines_hint") }
 
     div(class: "mt-6 grid gap-6 border-t border-line pt-4 sm:grid-cols-2") do
       div(class: "space-y-3") do
-        toggle(f, :tax_inclusive, "単価は税込 (Prices include tax)", "taxInclusive", "オフなら税抜で入力し、消費税を上乗せします。")
-        toggle(f, :withholding, "源泉徴収する (Withholding tax)", "withholding", "税抜金額の10.21%（100万円を超える部分は20.42%）を差し引きます。")
+        toggle(f, :tax_inclusive, t(".tax_inclusive"), "taxInclusive", t(".tax_inclusive_hint"))
+        toggle(f, :withholding, t(".withholding"), "withholding", t(".withholding_hint"))
       end
       totals
     end
@@ -136,33 +138,33 @@ class Views::Documents::Form < Views::Base
       div(class: "flex flex-wrap items-end gap-3") do
         div(class: "min-w-0 flex-1 basis-full @3xl:basis-56") do
           label(class: SMALL_LABEL) do
-            plain "品目"
+            plain t(".line.description")
             input(type: "text", name: name.(:description), value: line.description, class: SMALL_INPUT)
           end
         end
         div(class: "w-20") do
           label(class: SMALL_LABEL) do
-            plain "数量"
+            plain t(".line.quantity")
             input(type: "number", name: name.(:quantity), value: quantity_value(line), min: "0.01", step: "0.01", class: "#{SMALL_INPUT} text-right",
                   autofocus: @focus_quantity && index == 0, data: { field: "quantity", action: update })
           end
         end
         div(class: "w-20") do
           label(class: SMALL_LABEL) do
-            plain "単位"
-            input(type: "text", name: name.(:unit), value: line.unit, list: "unit-suggestions", placeholder: "時間", class: SMALL_INPUT)
+            plain t(".line.unit")
+            input(type: "text", name: name.(:unit), value: line.unit, list: "unit-suggestions", placeholder: t(".unit_example"), class: SMALL_INPUT)
           end
         end
         div(class: "w-32") do
           label(class: SMALL_LABEL) do
-            plain "単価"
+            plain t(".line.unit_price")
             input(type: "number", name: name.(:unit_price), value: line.unit_price, step: "1", placeholder: "¥", class: "#{SMALL_INPUT} text-right",
                   data: { field: "unitPrice", action: update })
           end
         end
         div(class: "w-28") do
           label(class: SMALL_LABEL) do
-            plain "税率"
+            plain t(".line.tax_rate")
             select(name: name.(:tax_rate), class: SMALL_INPUT, data: { field: "taxRate", action: update }) do
               DocumentLine.enum_choices(:tax_rate).each do |text, key|
                 option(value: key, selected: line.tax_rate == key) { text }
@@ -175,16 +177,17 @@ class Views::Documents::Form < Views::Base
             label(class: "inline-flex items-center gap-1 text-muted") do
               input(type: "checkbox", name: name.(:_destroy), value: "1", checked: line.marked_for_destruction?, class: CHECKBOX,
                     data: { field: "destroy", action: update })
-              plain "削除"
+              plain t("common.delete")
             end
           else
-            button(type: "button", class: "text-muted hover:text-negative cursor-pointer", aria_label: "この行を削除",
+            button(type: "button", class: "text-muted hover:text-negative cursor-pointer", aria_label: t(".remove_line"),
                    data: { action: "document-form#removeLine" }) { "✕" }
           end
         end
       end
       line.errors.each do |error|
-        p(class: "mt-1 text-sm text-negative") { "#{LINE_LABELS.fetch(error.attribute, "明細")}: #{error.message}" }
+        field_name = LINE_FIELDS.include?(error.attribute) ? t(".line.#{error.attribute}") : t(".line_items")
+        p(class: "mt-1 text-sm text-negative") { "#{field_name}: #{error.message}" }
       end
     end
   end
@@ -202,12 +205,12 @@ class Views::Documents::Form < Views::Base
   # As of the last save; JavaScript recalculates as the lines change.
   def totals
     dl(class: "space-y-1 text-sm tabular-nums") do
-      total_row "小計 (税抜)", @totals.subtotal, "subtotal"
-      total_row "消費税", @totals.tax, "tax"
-      total_row "合計 (税込)", @totals.total, "total"
-      total_row "源泉徴収税額", -@totals.withholding_tax, "withholdingTax"
+      total_row t(".subtotal"), @totals.subtotal, "subtotal"
+      total_row term(:consumption_tax), @totals.tax, "tax"
+      total_row t(".total"), @totals.total, "total"
+      total_row term(:withholding_tax), -@totals.withholding_tax, "withholdingTax"
       div(class: "flex justify-between border-t border-line pt-2 text-base font-semibold text-ink") do
-        dt { @document.invoice? ? "請求金額" : "領収金額" }
+        dt { t(".amount_due.#{@document.kind}") }
         dd(data: { document_form_target: "due" }) { yen(@totals.amount_due) }
       end
     end

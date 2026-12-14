@@ -8,24 +8,24 @@ class Views::Clients::Form < Views::Base
   def view_template
     form_with(model: @client, class: "max-w-2xl space-y-6") do |f|
       render Card.new do
-        field(f, :name, "名前 (Name)", placeholder: "例: 株式会社テックコープ")
+        field(f, :name, t(".name"), placeholder: t(".name_example"))
         div(class: "mb-4") do
-          f.label :honorific, "敬称 (Honorific)", class: LABEL
+          f.label :honorific, t(".honorific"), class: LABEL
           f.select :honorific, Client.honorific_choices, {}, class: "block w-full #{INPUT}"
-          p(class: "mt-1 text-sm text-muted") { "会社・団体は「御中」、個人は「様」です。" }
+          p(class: "mt-1 text-sm text-muted") { t(".honorific_hint") }
         end
         div(class: "mb-4") do
-          f.label :payment_terms, "支払条件 (Payment terms)", class: LABEL
-          f.select :payment_terms, Client.enum_choices(:payment_terms), { include_blank: "指定なし" }, class: "block w-full #{INPUT}"
-          p(class: "mt-1 text-sm text-muted") { "指定すると、この取引先への請求書の支払期限を発行日から自動で入れます（あとで変更できます）。" }
+          f.label :payment_terms, t(".payment_terms"), class: LABEL
+          f.select :payment_terms, Client.enum_choices(:payment_terms), { include_blank: t(".no_payment_terms") }, class: "block w-full #{INPUT}"
+          p(class: "mt-1 text-sm text-muted") { t(".payment_terms_hint") }
         end
-        field(f, :postal_code, "郵便番号 (Postal code)", placeholder: "100-0005")
-        field(f, :address, "住所 (Address)")
-        field(f, :notes, "メモ (Notes)", type: :text_area, rows: 3, hint: "書類には印字しません。")
+        field(f, :postal_code, t(".postal_code"), placeholder: "100-0005")
+        field(f, :address, t(".address"))
+        field(f, :notes, t("common.notes"), type: :text_area, rows: 3, hint: t(".notes_hint"))
 
         div(class: "flex gap-3 pt-4") do
-          f.submit(@client.persisted? ? "更新" : "追加", class: Button.classes)
-          a(href: clients_path, class: Button.classes(variant: :secondary)) { "キャンセル" }
+          f.submit(@client.persisted? ? t("common.update") : t("common.add"), class: Button.classes)
+          a(href: clients_path, class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end
     end

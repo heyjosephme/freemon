@@ -16,7 +16,8 @@ const PREVIEW_RETRY = 5000 // after the server says "too many requests"
 const VIEWER_OPTIONS = "#toolbar=0&navpanes=0&view=FitH"
 
 export default class extends Controller {
-  static values = { previewUrl: String }
+  // previewFailed: what the pane says when the preview can't be fetched, in the page's language.
+  static values = { previewUrl: String, previewFailed: String }
   static targets = ["form", "preview", "frame", "hint", "client", "issuedOn", "dueOn", "lines", "template", "taxInclusive", "withholding", "subtotal", "tax", "total", "withholdingTax", "due"]
 
   connect() {
@@ -63,9 +64,9 @@ export default class extends Controller {
       if (response.ok) this.showPdf(await response.blob(), request)
       else if (response.status === 422) this.showHint(await response.text())
       else if (response.status === 429) this.schedulePreview(PREVIEW_RETRY) // keep what's shown, try again shortly
-      else this.showHint("プレビューを表示できませんでした。")
+      else this.showHint(this.previewFailedValue)
     } catch (error) {
-      if (error.name !== "AbortError") this.showHint("プレビューを表示できませんでした。")
+      if (error.name !== "AbortError") this.showHint(this.previewFailedValue)
     }
   }
 

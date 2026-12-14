@@ -25,16 +25,16 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_selector "[data-document-form-target='total']", text: "¥1,324,147"
     assert_selector "[data-document-form-target='due']", text: "¥1,324,147"
 
-    check "源泉徴収する (Withholding tax)"
+    check "源泉徴収する"
     # 102,100 + 203,840 × 20.42% (41,624)
     assert_selector "[data-document-form-target='withholdingTax']", text: "-¥143,724"
     assert_selector "[data-document-form-target='due']", text: "¥1,180,423"
 
-    check "単価は税込 (Prices include tax)"
+    check "単価は税込"
     # tax taken out: 1,200,000 × 10 / 110 = 109,090 and 3,840 × 8 / 108 = 284
     assert_selector "[data-document-form-target='tax']", text: "¥109,374"
     assert_selector "[data-document-form-target='total']", text: "¥1,203,840"
-    uncheck "単価は税込 (Prices include tax)"
+    uncheck "単価は税込"
 
     click_on "＋ 行を追加"
     assert_selector ".line-fields", count: 4
@@ -49,7 +49,7 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_selector ".line-fields", count: 3
     assert_selector "[data-document-form-target='total']", text: "¥1,321,000"
 
-    select "株式会社テックコープ", from: "取引先 (Client)"
+    select "株式会社テックコープ", from: "取引先"
     click_on "下書きを保存"
     assert_text "下書きを保存しました。"
 
@@ -64,21 +64,21 @@ class DocumentFormTest < ApplicationSystemTestCase
   test "choosing a client with 支払条件 fills the due date, and follows the issue date until the user types one" do
     book.clients.create!(name: "合同会社デザインラボ", payment_terms: :end_of_next_month)
     visit new_document_path
-    assert_field "支払期限 (Payment due)", with: ""
+    assert_field "支払期限", with: ""
 
-    fill_in "発行日 (Issue date)", with: Date.new(2030, 1, 31)
-    select "合同会社デザインラボ", from: "取引先 (Client)"
-    assert_field "支払期限 (Payment due)", with: "2030-02-28"
+    fill_in "発行日", with: Date.new(2030, 1, 31)
+    select "合同会社デザインラボ", from: "取引先"
+    assert_field "支払期限", with: "2030-02-28"
 
-    fill_in "発行日 (Issue date)", with: Date.new(2030, 12, 10)
-    assert_field "支払期限 (Payment due)", with: "2031-01-31"
+    fill_in "発行日", with: Date.new(2030, 12, 10)
+    assert_field "支払期限", with: "2031-01-31"
 
     # A date the user typed stays, whatever changes after it.
-    fill_in "支払期限 (Payment due)", with: Date.new(2031, 2, 10)
-    fill_in "発行日 (Issue date)", with: Date.new(2030, 11, 30)
-    select "株式会社テックコープ", from: "取引先 (Client)"
-    select "合同会社デザインラボ", from: "取引先 (Client)"
-    assert_field "支払期限 (Payment due)", with: "2031-02-10"
+    fill_in "支払期限", with: Date.new(2031, 2, 10)
+    fill_in "発行日", with: Date.new(2030, 11, 30)
+    select "株式会社テックコープ", from: "取引先"
+    select "合同会社デザインラボ", from: "取引先"
+    assert_field "支払期限", with: "2031-02-10"
   end
 
 
@@ -90,7 +90,7 @@ class DocumentFormTest < ApplicationSystemTestCase
     visit document_path(source)
     click_on "複製"
 
-    assert_field "件名 (Subject)", with: "開発 (12月分)"
+    assert_field "件名", with: "開発 (12月分)"
     assert_equal "document[lines_attributes][0][quantity]", evaluate_script("document.activeElement.name")
     assert_equal "160", evaluate_script("window.getSelection().toString() || document.activeElement.value")
     send_keys "148", :enter
@@ -108,7 +108,7 @@ class DocumentFormTest < ApplicationSystemTestCase
     visit new_document_path
 
     assert_selector "aside[data-document-form-target='preview'][data-state='hint']", text: "取引先を選ぶと"
-    select "株式会社テックコープ", from: "取引先 (Client)"
+    select "株式会社テックコープ", from: "取引先"
     assert_selector "aside[data-state='hint']", text: "明細の数量と単価を入力すると"
 
     fill_line 0, "開発", 160, 5_000
@@ -116,7 +116,7 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_selector "aside iframe[data-front][src^='blob:']", visible: :all
     first_pdf = find("aside iframe[data-front]", visible: :all)[:src]
 
-    fill_in "件名 (Subject)", with: "開発業務委託 (7月分)"
+    fill_in "件名", with: "開発業務委託 (7月分)"
     assert_selector "aside[data-renders='2']"
     assert_not_equal first_pdf, find("aside iframe[data-front]", visible: :all)[:src]
     assert_not Document.exists? # previews save nothing
@@ -125,11 +125,23 @@ class DocumentFormTest < ApplicationSystemTestCase
     assert_text "下書きを保存しました。"
   end
 
+  test "when the preview can't be fetched, the pane says so in the words the page handed its script" do
+    book.create_business_profile!(trade_name: "山田デザイン事務所")
+    page.current_window.resize_to(1600, 1100)
+    visit new_document_path
+    assert_selector "aside[data-state='hint']", text: "取引先を選ぶと"
+
+    page.execute_script("document.querySelector('[data-controller=document-form]').dataset.documentFormPreviewUrlValue = '/no-such-preview'")
+    select "株式会社テックコープ", from: "取引先"
+
+    assert_selector "aside[data-state='hint']", text: "プレビューを表示できませんでした。"
+  end
+
   test "on a narrower window there's no preview and no preview request" do
     book.create_business_profile!(trade_name: "山田デザイン事務所")
     page.current_window.resize_to(1100, 1000)
     visit new_document_path
-    select "株式会社テックコープ", from: "取引先 (Client)"
+    select "株式会社テックコープ", from: "取引先"
     fill_line 0, "開発", 160, 5_000
 
     assert_no_selector "aside[data-document-form-target='preview']"

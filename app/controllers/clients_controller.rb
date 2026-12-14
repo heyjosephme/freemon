@@ -14,7 +14,7 @@ class ClientsController < ApplicationController
   def create
     @client = Current.book.clients.new(client_params)
     if @client.save
-      redirect_to clients_path, notice: "取引先を追加しました。"
+      redirect_to clients_path, notice: t("flash.clients.created")
     else
       render Views::Clients::New.new(client: @client), status: :unprocessable_entity
     end
@@ -26,7 +26,7 @@ class ClientsController < ApplicationController
 
   def update
     if @client.update(client_params)
-      redirect_to clients_path, notice: "取引先を更新しました。"
+      redirect_to clients_path, notice: t("flash.clients.updated")
     else
       render Views::Clients::Edit.new(client: @client), status: :unprocessable_entity
     end
@@ -35,9 +35,9 @@ class ClientsController < ApplicationController
   # A client with documents stays, so those documents keep their client.
   def destroy
     if @client.destroy
-      redirect_to clients_path, notice: "取引先を削除しました。"
+      redirect_to clients_path, notice: t("flash.clients.deleted")
     else
-      redirect_to clients_path, alert: "「#{@client.name}」宛ての請求書・領収書があるため削除できません。"
+      redirect_to clients_path, alert: t("flash.clients.has_documents", name: @client.name)
     end
   end
 

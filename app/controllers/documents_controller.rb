@@ -7,14 +7,6 @@ class DocumentsController < ApplicationController
 
   BLANK_ROWS = 3
 
-  PREVIEW_HINTS = {
-    profile: "事業者情報を登録すると、ここにプレビューが表示されます。",
-    client: "取引先を選ぶと、ここにプレビューが表示されます。",
-    issued_on: "発行日を入力すると、ここにプレビューが表示されます。",
-    lines: "明細の数量と単価を入力すると、ここにプレビューが表示されます。",
-    invalid: "入力内容を確かめてください。プレビューを表示できません。"
-  }.freeze
-
   # The preview is requested while typing (debounced in the browser), by anyone in the demo.
   rate_limit to: 30, within: 1.minute, only: :preview, name: "preview", store: Freemon::RateLimit
 
@@ -49,7 +41,7 @@ class DocumentsController < ApplicationController
   def create
     @document = documents.new(document_params)
     if @document.save
-      redirect_to document_path(@document), notice: "下書きを保存しました。"
+      redirect_to document_path(@document), notice: t("flash.documents.draft_saved")
     else
       render_form Views::Documents::New, status: :unprocessable_entity
     end
@@ -61,7 +53,7 @@ class DocumentsController < ApplicationController
 
   def update
     if @document.update(document_params.except(:kind, :source_document_id))
-      redirect_to document_path(@document), notice: "下書きを保存しました。"
+      redirect_to document_path(@document), notice: t("flash.documents.draft_saved")
     else
       render_form Views::Documents::Edit, status: :unprocessable_entity
     end
@@ -69,49 +61,49 @@ class DocumentsController < ApplicationController
 
   def destroy
     @document.destroy
-    redirect_to documents_path, notice: "下書きを削除しました。"
+    redirect_to documents_path, notice: t("flash.documents.draft_deleted")
   end
 
   def issue
-    return redirect_to(business_profile_path, alert: "発行する前に事業者情報を登録してください。") unless profile_saved?
+    return redirect_to(business_profile_path, alert: t("flash.documents.profile_needed")) unless profile_saved?
 
     @document.issue!
-    redirect_to document_path(@document), notice: "#{@document.kind_label}を発行しました。"
+    redirect_to document_path(@document), notice: t("flash.documents.issued", kind: @document.kind_label)
   rescue Document::NotIssuable
-    redirect_to document_path(@document), alert: "すでに発行されています。"
+    redirect_to document_path(@document), alert: t("flash.documents.already_issued")
   end
 
   def void
     @document.void!
-    redirect_to document_path(@document), notice: "#{@document.kind_label}を無効にしました。"
+    redirect_to document_path(@document), notice: t("flash.documents.voided", kind: @document.kind_label)
   rescue Document::NotVoidable
-    redirect_to document_path(@document), alert: @document.revenue ? "売上として登録されています。先にその売上を削除してください。" : "発行済みの書類だけ無効にできます。"
+    redirect_to document_path(@document), alert: @document.revenue ? t("flash.documents.void_has_revenue") : t("flash.documents.void_not_issued")
   end
 
   # 売上として登録. The year isn't created here: starting a year is the user's call.
   def register_revenue
     @document.register_revenue!
-    redirect_to document_path(@document), notice: "売上として登録しました。"
+    redirect_to document_path(@document), notice: t("flash.documents.revenue_registered")
   rescue Document::MissingFiscalYear => e
-    redirect_to document_path(@document), alert: "#{e.year}年の年度がまだありません。年度を追加してから登録してください。"
+    redirect_to document_path(@document), alert: t("flash.documents.missing_fiscal_year", year: t("common.year", year: e.year))
   rescue Document::NotRegistrable
-    redirect_to document_path(@document), alert: "この書類は売上として登録できません（発行済みの請求書で、未登録のものだけ登録できます）。"
+    redirect_to document_path(@document), alert: t("flash.documents.not_registrable")
   end
 
   # The form's live preview: the PDF this form would make, from the same
   # DocumentPdf as the issued file. The Document is built in memory and never
   # saved or validated, so nothing is written: no rows, no number taken, no
   # file. While the form can't make a document yet, a short hint (422, plain
-  # text) says what's missing.
+  # text, documents.preview.… in the request's language) says what's missing.
   def preview
     document = documents.new(preview_params)
     document.number = documents.next_number(document.kind, document.issued_on.year) if document.number.blank? && document.issued_on
     missing = preview_blocker(document)
-    return render(plain: PREVIEW_HINTS.fetch(missing), status: :unprocessable_entity) if missing
+    return render(plain: t("documents.preview.#{missing}"), status: :unprocessable_entity) if missing
 
     send_private_data DocumentPdf.new(document).render, filename: "preview.pdf", type: "application/pdf", disposition: "inline"
   rescue ArgumentError, ActiveRecord::RecordNotFound # an enum value or id the form doesn't offer
-    render plain: PREVIEW_HINTS.fetch(:invalid), status: :unprocessable_entity
+    render plain: t("documents.preview.invalid"), status: :unprocessable_entity
   end
 
   # The stored copy once issued. Drafts, and every document in the demo (which
@@ -133,7 +125,7 @@ class DocumentsController < ApplicationController
   end
 
   def require_draft
-    redirect_to document_path(@document), alert: "発行済みの書類は変更できません。" unless @document.draft?
+    redirect_to document_path(@document), alert: t("flash.documents.locked") unless @document.draft?
   end
 
   def own_rate_limit? = action_name == "preview"

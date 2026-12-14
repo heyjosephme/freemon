@@ -1,0 +1,214 @@
+# 請求書・領収書, with 取引先 and 事業者情報. What a document prints (its PDF,
+# 敬称, 単位, a 領収書's 但し書き) is Japanese in every language and isn't here.
+ja:
+  views:
+    documents:
+      index:
+        title: 請求書・領収書
+        new_invoice: ＋ 請求書を作成
+        new_receipt: ＋ 領収書を作成
+        number: 番号
+        kind: 種類
+        issued_on: 発行日
+        subject: 件名
+        total: 合計 (税込)
+        status: 状態
+        intro: 請求書や領収書を作成するとPDFになり、発行した請求書はワンクリックで売上に登録できます。
+        needs_profile: "%{intro}先に事業者情報を登録してください。"
+        needs_client: "%{intro}先に取引先を追加してください。"
+        add_profile: 事業者情報を登録
+        add_client: 取引先を追加
+        create_invoice: 請求書を作成
+        revenue_registered: 売上登録済み
+        copy: 複製
+        copy_title: 翌月分として複製
+      new:
+        title:
+          invoice: 請求書の作成
+          receipt: 領収書の作成
+        copy_note: "%{number} の複製です。日付と「%{month_example}」などの月の表記を1か月進め、番号は次の空き番号にしてあります。数量を確かめて保存してください（保存するまで何も記録しません）。"
+        # A month as a document writes it, which 複製 moves on.
+        copy_month_example: ◯月分
+      edit:
+        title:
+          invoice: 請求書の編集
+          receipt: 領収書の編集
+      form:
+        line_items: 明細
+        notes: 備考
+        notes_hint: 書類の下部に印字します。
+        save_draft: 下書きを保存
+        draft_note: 保存しても下書きのままです。内容を確かめてから発行します。
+        preview_label: PDFプレビュー
+        preview_preparing: プレビューを準備しています…
+        preview_failed: プレビューを表示できませんでした。
+        # 一覧にない場合は先に[取引先を追加]します。
+        add_client:
+          before: 一覧にない場合は先に
+          link: 取引先を追加
+          after: します。
+        number: 番号
+        number_hint: 種類と年ごとの連番です。変更できます。
+        issued_on: 発行日
+        transacted_on: 取引日
+        transacted_on_hint: 発行日と違うときだけ入力します。
+        due_on: 支払期限
+        due_on_hint: 取引先に支払条件があれば発行日から自動で入ります。
+        subject: 件名
+        subject_example: "例: ウェブサイト制作 (11月分)"
+        proviso_example: "例: ウェブサイト制作費として"
+        add_line: ＋ 行を追加
+        lines_hint: 品目と単価が空欄の行は保存されません。値引きは単価をマイナスにします。
+        tax_inclusive: 単価は税込
+        tax_inclusive_hint: オフなら税抜で入力し、消費税を上乗せします。
+        withholding: 源泉徴収する
+        withholding_hint: 税抜金額の10.21%（100万円を超える部分は20.42%）を差し引きます。
+        # The fields of one line; a line's mistakes are listed under these names.
+        line:
+          description: 品目
+          quantity: 数量
+          unit: 単位
+          unit_price: 単価
+          tax_rate: 税率
+        unit_example: 時間
+        remove_line: この行を削除
+        subtotal: 小計 (税抜)
+        total: 合計 (税込)
+        amount_due:
+          invoice: 請求金額
+          receipt: 領収金額
+      show:
+        line_items: 明細
+        preview_pdf: PDFプレビュー
+        open_pdf: PDFを開く
+        issue: 発行する
+        issue_confirm:
+          invoice: 請求書 %{number} を発行しますか？発行後は内容を変更できません。
+          receipt: 領収書 %{number} を発行しますか？発行後は内容を変更できません。
+        delete_confirm: 下書き %{number} を削除しますか？
+        create_receipt: 領収書を作成
+        void: 無効にする
+        void_confirm: "%{number} を無効にしますか？元には戻せません。"
+        copy: 複製
+        copy_title: 翌月分として複製
+        # %{year} is a year as common.year writes it: 2026年.
+        revenue_registered: 売上として登録済み (%{year})
+        register_revenue: 売上として登録
+        register_revenue_confirm: "%{year}の売上に %{amount} を登録しますか？"
+        status_note:
+          draft: 下書きです。発行するとPDFを保存し、内容を変更できなくなります。帳簿には何も記録しません。
+          void: 無効にした書類です。
+          registered: 発行済みです。無効にするには、先に登録した売上を削除してください。
+          issued_invoice: 発行済みです。売上には「売上として登録」を押したときだけ記録します（税込合計 %{total}、発行日付）。
+          issued: 発行済みです。
+        subject: 件名
+        issued_on: 発行日
+        transacted_on: 取引日
+        due_on: 支払期限
+        notes: 備考
+        item: 品目
+        quantity: 数量
+        unit_price_inclusive: 単価 (税込)
+        unit_price_exclusive: 単価 (税抜)
+        tax_rate: 税率
+        taxable_at: "%{percent}% 対象 (税抜)"
+        tax_at: 消費税 %{percent}%
+        total: 合計 (税込)
+        amount_due:
+          invoice: 請求金額
+          receipt: 領収金額
+        related: 関連する書類
+    clients:
+      index:
+        title: 取引先
+        add: ＋ 取引先を追加
+        empty: 請求書・領収書の宛先を登録します。
+        empty_action: 取引先を追加
+        name: 名前
+        address: 住所
+        payment_terms: 支払条件
+        new_invoice: 請求書を作成
+        delete_confirm: 取引先「%{name}」を削除しますか？
+      new:
+        title: 取引先の追加
+      edit:
+        title: 取引先の編集
+      form:
+        name: 名前
+        name_example: "例: 株式会社テックコープ"
+        honorific: 敬称
+        honorific_hint: 会社・団体は「御中」、個人は「様」です。
+        payment_terms: 支払条件
+        no_payment_terms: 指定なし
+        payment_terms_hint: 指定すると、この取引先への請求書の支払期限を発行日から自動で入れます（あとで変更できます）。
+        postal_code: 郵便番号
+        address: 住所
+        notes_hint: 書類には印字しません。
+    business_profiles:
+      edit:
+        title: 事業者情報
+        issuer: 発行者
+        trade_name_hint: 屋号か氏名のどちらかは必要です。両方あれば両方を印字します。
+        name: 氏名
+        postal_code: 郵便番号
+        address: 住所
+        phone: 電話番号
+        email: メールアドレス
+        registration_number: インボイス登録番号
+        registration_number_hint: 適格請求書発行事業者の登録番号です。空欄なら番号なしの請求書になります。
+        bank_account: 振込先
+        bank_account_hint: 請求書に印字します。銀行名と口座番号が空欄なら印字しません。
+        bank_name: 銀行名
+        bank_branch: 支店名
+        bank_account_type: 口座種別
+        bank_account_number: 口座番号
+        bank_account_holder: 口座名義
+        bank_account_holder_example: ヤマダ タロウ
+      show:
+        title: 事業者情報
+        issuer: 発行者
+        name: 氏名
+        postal_code: 郵便番号
+        address: 住所
+        phone: 電話番号
+        email: メールアドレス
+        registration_number: インボイス登録番号
+        no_registration_number: 登録番号がないため、番号なしの請求書として発行します。
+        bank_account: 振込先
+        bank_name: 銀行名
+        bank_branch: 支店名
+        bank_account_type: 口座種別
+        bank_account_number: 口座番号
+        bank_account_holder: 口座名義
+        no_bank_account: 銀行名と口座番号が未登録のため、請求書に振込先は印字しません。
+  flash:
+    documents:
+      draft_saved: 下書きを保存しました。
+      draft_deleted: 下書きを削除しました。
+      profile_needed: 発行する前に事業者情報を登録してください。
+      issued: "%{kind}を発行しました。"
+      already_issued: すでに発行されています。
+      voided: "%{kind}を無効にしました。"
+      void_has_revenue: 売上として登録されています。先にその売上を削除してください。
+      void_not_issued: 発行済みの書類だけ無効にできます。
+      revenue_registered: 売上として登録しました。
+      # %{year} is a year as common.year writes it: 2026年.
+      missing_fiscal_year: "%{year}の年度がまだありません。年度を追加してから登録してください。"
+      not_registrable: この書類は売上として登録できません（発行済みの請求書で、未登録のものだけ登録できます）。
+      locked: 発行済みの書類は変更できません。
+    clients:
+      created: 取引先を追加しました。
+      updated: 取引先を更新しました。
+      deleted: 取引先を削除しました。
+      has_documents: 「%{name}」宛ての請求書・領収書があるため削除できません。
+    business_profiles:
+      saved: 事業者情報を保存しました。
+  documents:
+    # What the form's preview pane says (documents#preview, 422) while the
+    # form can't make a PDF yet.
+    preview:
+      profile: 事業者情報を登録すると、ここにプレビューが表示されます。
+      client: 取引先を選ぶと、ここにプレビューが表示されます。
+      issued_on: 発行日を入力すると、ここにプレビューが表示されます。
+      lines: 明細の数量と単価を入力すると、ここにプレビューが表示されます。
+      invalid: 入力内容を確かめてください。プレビューを表示できません。

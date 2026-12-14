@@ -21,7 +21,7 @@ class Views::Documents::Show < Views::Base
     div(class: "max-w-4xl space-y-6") do
       actions
       render(Card.new { details })
-      render(Card.new(title: "明細 (Line items)") { lines })
+      render(Card.new(title: t(".line_items")) { lines })
       related if @document.source_document || @document.receipts.any?
     end
   end
@@ -31,23 +31,23 @@ class Views::Documents::Show < Views::Base
   def actions
     div(id: "document-actions", class: "flex flex-wrap items-center gap-3") do
       if @document.draft?
-        render Button.new(href: edit_document_path(@document), variant: :secondary) { "編集" }
-        a(href: pdf_document_path(@document), target: "_blank", rel: "noopener", class: Button.classes(variant: :secondary)) { "PDFプレビュー" }
-        button_to "発行する", issue_document_path(@document), class: Button.classes,
-          data: { turbo_confirm: "#{@document.kind_label} #{@document.number} を発行しますか？発行後は内容を変更できません。" }
+        render Button.new(href: edit_document_path(@document), variant: :secondary) { t("common.edit") }
+        a(href: pdf_document_path(@document), target: "_blank", rel: "noopener", class: Button.classes(variant: :secondary)) { t(".preview_pdf") }
+        button_to t(".issue"), issue_document_path(@document), class: Button.classes,
+          data: { turbo_confirm: t(".issue_confirm.#{@document.kind}", number: @document.number) }
         copy_button
-        button_to "削除", document_path(@document), method: :delete, class: Button.classes(variant: :ghost),
-          data: { turbo_confirm: "下書き #{@document.number} を削除しますか？" }
+        button_to t("common.delete"), document_path(@document), method: :delete, class: Button.classes(variant: :ghost),
+          data: { turbo_confirm: t(".delete_confirm", number: @document.number) }
       else
-        a(href: pdf_document_path(@document), target: "_blank", rel: "noopener", class: Button.classes) { "PDFを開く" }
+        a(href: pdf_document_path(@document), target: "_blank", rel: "noopener", class: Button.classes) { t(".open_pdf") }
         revenue_action if @document.invoice?
         if @document.invoice? && @document.issued?
-          render Button.new(href: new_document_path(from_document: @document.id), variant: :secondary) { "領収書を作成" }
+          render Button.new(href: new_document_path(from_document: @document.id), variant: :secondary) { t(".create_receipt") }
         end
         copy_button
         if @document.issued? && @document.revenue.nil?
-          button_to "無効にする", void_document_path(@document), class: Button.classes(variant: :ghost),
-            data: { turbo_confirm: "#{@document.number} を無効にしますか？元には戻せません。" }
+          button_to t(".void"), void_document_path(@document), class: Button.classes(variant: :ghost),
+            data: { turbo_confirm: t(".void_confirm", number: @document.number) }
         end
       end
     end
@@ -56,44 +56,44 @@ class Views::Documents::Show < Views::Base
 
   # 複製: next month's copy as a new draft, whatever this one's status.
   def copy_button
-    render Button.new(href: new_document_path(copy_from: @document.id), variant: :secondary, title: "翌月分として複製") { "複製" }
+    render Button.new(href: new_document_path(copy_from: @document.id), variant: :secondary, title: t(".copy_title")) { t(".copy") }
   end
 
   # 売上として登録 until it's registered, then a link to that Revenue instead.
   def revenue_action
     if (revenue = @document.revenue)
       a(href: edit_fiscal_year_revenue_path(revenue.fiscal_year, revenue), class: "#{LINK} text-sm") do
-        "売上として登録済み (#{revenue.date.year}年)"
+        t(".revenue_registered", year: t("common.year", year: revenue.date.year))
       end
     elsif @document.revenue_registrable?
-      button_to "売上として登録", register_revenue_document_path(@document), class: Button.classes(variant: :secondary),
-        data: { turbo_confirm: "#{@document.issued_on.year}年の売上に #{yen(@totals.total)} を登録しますか？" }
+      button_to t(".register_revenue"), register_revenue_document_path(@document), class: Button.classes(variant: :secondary),
+        data: { turbo_confirm: t(".register_revenue_confirm", year: t("common.year", year: @document.issued_on.year), amount: yen(@totals.total)) }
     end
   end
 
   def status_note
     if @document.draft?
-      "下書きです。発行するとPDFを保存し、内容を変更できなくなります。帳簿には何も記録しません。"
+      t(".status_note.draft")
     elsif @document.void?
-      "無効にした書類です。"
+      t(".status_note.void")
     elsif @document.revenue
-      "発行済みです。無効にするには、先に登録した売上を削除してください。"
+      t(".status_note.registered")
     elsif @document.invoice?
-      "発行済みです。売上には「売上として登録」を押したときだけ記録します（税込合計 #{yen(@totals.total)}、発行日付）。"
+      t(".status_note.issued_invoice", total: yen(@totals.total))
     else
-      "発行済みです。"
+      t(".status_note.issued")
     end
   end
 
   def details
     dl(class: "grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2") do
-      detail "取引先 (Client)", [ "#{@recipient.name} #{@recipient.honorific}", @recipient.postal_code.presence && "〒#{@recipient.postal_code}", @recipient.address ].compact_blank.join(" ")
-      detail "件名 (Subject)", @document.subject
-      detail "発行日 (Issue date)", @document.issued_on.to_s
-      detail "取引日 (Transaction date)", @document.transaction_date.to_s
-      detail "支払期限 (Payment due)", @document.due_on.to_s if @document.invoice?
-      detail "但し書き (Proviso)", @document.proviso if @document.receipt?
-      detail "備考 (Notes)", @document.notes
+      detail t("common.client"), [ "#{@recipient.name} #{@recipient.honorific}", @recipient.postal_code.presence && "〒#{@recipient.postal_code}", @recipient.address ].compact_blank.join(" ")
+      detail t(".subject"), @document.subject
+      detail t(".issued_on"), @document.issued_on.to_s
+      detail t(".transacted_on"), @document.transaction_date.to_s
+      detail t(".due_on"), @document.due_on.to_s if @document.invoice?
+      detail term(:proviso), @document.proviso if @document.receipt?
+      detail t(".notes"), @document.notes
     end
   end
 
@@ -109,11 +109,11 @@ class Views::Documents::Show < Views::Base
       table(class: "min-w-full divide-y divide-line") do
         thead do
           tr do
-            th(class: TH) { "品目" }
-            th(class: "#{TH} text-right") { "数量" }
-            th(class: "#{TH} text-right") { @document.tax_inclusive ? "単価 (税込)" : "単価 (税抜)" }
-            th(class: "#{TH} text-right") { "税率" }
-            th(class: "#{TH} text-right") { "金額" }
+            th(class: TH) { t(".item") }
+            th(class: "#{TH} text-right") { t(".quantity") }
+            th(class: "#{TH} text-right") { @document.tax_inclusive ? t(".unit_price_inclusive") : t(".unit_price_exclusive") }
+            th(class: "#{TH} text-right") { t(".tax_rate") }
+            th(class: "#{TH} text-right") { t("common.amount") }
           end
         end
         tbody(class: "divide-y divide-line") do
@@ -132,13 +132,13 @@ class Views::Documents::Show < Views::Base
 
     dl(id: "document-totals", class: "ml-auto mt-4 max-w-xs space-y-1 text-sm tabular-nums") do
       @totals.groups.each do |group|
-        total_row group.percent ? "#{group.percent}% 対象 (税抜)" : "対象外", group.net
-        total_row "消費税 #{group.percent}%", group.tax if group.percent
+        total_row group.percent ? t(".taxable_at", percent: group.percent) : DocumentLine.enum_label(:tax_rate, :exempt), group.net
+        total_row t(".tax_at", percent: group.percent), group.tax if group.percent
       end
-      total_row "合計 (税込)", @totals.total
-      total_row "源泉徴収税額", -@totals.withholding_tax if @totals.withholding_tax.positive?
+      total_row t(".total"), @totals.total
+      total_row term(:withholding_tax), -@totals.withholding_tax if @totals.withholding_tax.positive?
       div(class: "flex justify-between border-t border-line pt-2 text-base font-semibold text-ink") do
-        dt { @document.invoice? ? "請求金額" : "領収金額" }
+        dt { t(".amount_due.#{@document.kind}") }
         dd { yen(@totals.amount_due) }
       end
     end
@@ -152,14 +152,14 @@ class Views::Documents::Show < Views::Base
   end
 
   def related
-    render Card.new(title: "関連する書類 (Related)") do
+    render Card.new(title: t(".related")) do
       ul(class: "space-y-1 text-sm") do
         if (invoice = @document.source_document)
-          li { a(href: document_path(invoice), class: LINK) { "請求書 #{invoice.number}" } }
+          li { a(href: document_path(invoice), class: LINK) { "#{invoice.kind_label} #{invoice.number}" } }
         end
         @document.receipts.each do |receipt|
           li do
-            a(href: document_path(receipt), class: LINK) { "領収書 #{receipt.number}" }
+            a(href: document_path(receipt), class: LINK) { "#{receipt.kind_label} #{receipt.number}" }
             span(class: "ml-2 text-muted") { receipt.status_label }
           end
         end

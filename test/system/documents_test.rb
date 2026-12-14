@@ -14,23 +14,23 @@ class DocumentsTest < ApplicationSystemTestCase
 
   test "set up, create an invoice, issue it, open its PDF and register it as revenue once" do
     visit business_profile_path
-    fill_in "屋号 (Trade name)", with: "山田デザイン事務所"
-    fill_in "インボイス登録番号 (Registration number)", with: "T1234567890123"
+    fill_in "屋号", with: "山田デザイン事務所"
+    fill_in "インボイス登録番号", with: "T1234567890123"
     click_on "保存"
     assert_text "事業者情報を保存しました。"
 
     visit new_client_path
-    fill_in "名前 (Name)", with: "株式会社テックコープ"
+    fill_in "名前", with: "株式会社テックコープ"
     click_on "追加"
     assert_text "取引先を追加しました。"
 
     visit documents_path
     click_on "＋ 請求書を作成"
-    assert_field "番号 (Number)", with: "INV-#{Date.current.year}-001"
-    select "株式会社テックコープ", from: "取引先 (Client)"
-    fill_in "番号 (Number)", with: "INV-2099-001"
-    fill_in "発行日 (Issue date)", with: "2099-06-30"
-    fill_in "件名 (Subject)", with: "サイト制作"
+    assert_field "番号", with: "INV-#{Date.current.year}-001"
+    select "株式会社テックコープ", from: "取引先"
+    fill_in "番号", with: "INV-2099-001"
+    fill_in "発行日", with: "2099-06-30"
+    fill_in "件名", with: "サイト制作"
     fill_in "document[lines_attributes][0][description]", with: "ウェブデザイン制作"
     fill_in "document[lines_attributes][0][unit_price]", with: "500000"
     fill_in "document[lines_attributes][1][description]", with: "お茶菓子"
@@ -82,7 +82,7 @@ class DocumentsTest < ApplicationSystemTestCase
     check "削除"
     fill_in "document[lines_attributes][1][description]", with: "保守"
     fill_in "document[lines_attributes][1][unit_price]", with: "30000"
-    check "単価は税込 (Prices include tax)"
+    check "単価は税込"
     click_on "下書きを保存"
 
     assert_text "下書きを保存しました。"
@@ -99,7 +99,7 @@ class DocumentsTest < ApplicationSystemTestCase
     assert_text "選択してください"
     assert_text "単価: 整数（円）で入力してください"
     assert_field "document[lines_attributes][0][description]", with: "制作費"
-    assert_field "但し書き (Proviso)"
+    assert_field "但し書き"
     assert_not Document.exists?
   end
 
@@ -110,8 +110,8 @@ class DocumentsTest < ApplicationSystemTestCase
 
     visit document_path(invoice)
     click_on "領収書を作成"
-    assert_field "番号 (Number)", with: "REC-#{Date.current.year}-001"
-    assert_field "但し書き (Proviso)", with: "サイト制作として"
+    assert_field "番号", with: "REC-#{Date.current.year}-001"
+    assert_field "但し書き", with: "サイト制作として"
     assert_field "document[lines_attributes][0][description]", with: "制作費"
     click_on "下書きを保存"
 

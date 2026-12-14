@@ -7,7 +7,7 @@ class Views::Documents::Edit < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "#{@document.kind_label}の編集", back_path: @document.persisted? ? document_path(@document) : documents_path)
+    render PageHeader.new(title: t(".title.#{@document.kind}"), back_path: @document.persisted? ? document_path(@document) : documents_path)
     render Views::Documents::Form.new(document: @document, clients: @clients)
   end
 end

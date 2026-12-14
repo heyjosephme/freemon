@@ -28,7 +28,7 @@ class BookSwitchTest < ApplicationSystemTestCase
 
   test "a form opened before switching books in another tab isn't saved into the wrong book" do
     visit new_client_path
-    fill_in "名前 (Name)", with: "個人の新しい取引先"
+    fill_in "名前", with: "個人の新しい取引先"
 
     other_tab = open_new_window
     within_window(other_tab) do

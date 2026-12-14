@@ -16,6 +16,9 @@ en:
     amount: Amount
     category: Category
     client: Client
+    save: Save
+    notes: Notes
+    choose: Choose…
     # A year by itself.
     year: "%{year}"
     year_title: "%{year} %{title}"

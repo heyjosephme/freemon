@@ -10,12 +10,12 @@ class Views::Clients::Index < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "取引先 (Clients)", back_path: documents_path) do
-      render Button.new(href: new_client_path, size: :sm) { "＋ 取引先を追加" }
+    render PageHeader.new(title: t(".title"), back_path: documents_path) do
+      render Button.new(href: new_client_path, size: :sm) { t(".add") }
     end
 
     if @clients.empty?
-      render EmptyState.new(message: "請求書・領収書の宛先を登録します。", action_text: "取引先を追加", action_path: new_client_path)
+      render EmptyState.new(message: t(".empty"), action_text: t(".empty_action"), action_path: new_client_path)
       return
     end
 
@@ -24,10 +24,10 @@ class Views::Clients::Index < Views::Base
         table(class: "min-w-full divide-y divide-line") do
           thead do
             tr do
-              th(class: TH) { "名前" }
-              th(class: TH) { "住所" }
-              th(class: TH) { "支払条件" }
-              th(class: TH) { "メモ" }
+              th(class: TH) { t(".name") }
+              th(class: TH) { t(".address") }
+              th(class: TH) { t(".payment_terms") }
+              th(class: TH) { t("common.notes") }
               th(class: TH) { "" }
             end
           end
@@ -47,11 +47,11 @@ class Views::Clients::Index < Views::Base
       td(class: "#{TD} text-muted") { client.notes }
       td(class: "#{TD} text-right") do
         div(class: "flex gap-3 justify-end") do
-          a(href: new_document_path(kind: :invoice, client_id: client.id), class: "#{LINK} text-sm whitespace-nowrap") { "請求書を作成" }
-          a(href: edit_client_path(client), class: "#{LINK} text-sm whitespace-nowrap") { "編集" }
-          button_to "削除", client_path(client), method: :delete,
+          a(href: new_document_path(kind: :invoice, client_id: client.id), class: "#{LINK} text-sm whitespace-nowrap") { t(".new_invoice") }
+          a(href: edit_client_path(client), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
+          button_to t("common.delete"), client_path(client), method: :delete,
             class: "text-negative hover:underline underline-offset-4 text-sm whitespace-nowrap cursor-pointer",
-            data: { turbo_confirm: "取引先「#{client.name}」を削除しますか？" }
+            data: { turbo_confirm: t(".delete_confirm", name: client.name) }
         end
       end
     end

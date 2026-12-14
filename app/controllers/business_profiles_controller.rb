@@ -20,7 +20,7 @@ class BusinessProfilesController < ApplicationController
   def update
     business_profile = Current.book.profile
     if business_profile.update(business_profile_params)
-      redirect_to business_profile_path, notice: "事業者情報を保存しました。"
+      redirect_to business_profile_path, notice: t("flash.business_profiles.saved")
     else
       render Views::BusinessProfiles::Edit.new(business_profile: business_profile), status: :unprocessable_entity
     end

@@ -16,6 +16,9 @@ ja:
     amount: 金額
     category: カテゴリ
     client: 取引先
+    save: 保存
+    notes: メモ
+    choose: 選択...
     # A year by itself.
     year: "%{year}年"
     year_title: "%{year}年 %{title}"

@@ -6,7 +6,7 @@ class Views::Clients::New < Views::Base
   end
 
   def view_template
-    render PageHeader.new(title: "取引先の追加", back_path: clients_path)
+    render PageHeader.new(title: t(".title"), back_path: clients_path)
     render Views::Clients::Form.new(client: @client)
   end
 end

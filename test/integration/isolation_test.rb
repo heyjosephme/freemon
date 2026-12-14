@@ -240,7 +240,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
 
     post preview_documents_url, params: { document: form.merge(client_id: @theirs.client.id) }
     assert_response :unprocessable_entity
-    assert_equal DocumentsController::PREVIEW_HINTS[:client], response.body
+    assert_equal I18n.t("documents.preview.client"), response.body
 
     post preview_documents_url, params: { document: form.merge(client_id: @mine.client.id) }
     assert_response :success

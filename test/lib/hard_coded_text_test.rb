@@ -58,6 +58,7 @@ class HardCodedTextTest < ActiveSupport::TestCase
     "app/components/base.rb: Before " => "an HTML comment naming the component, in development only",
     "lib/freemon/japanese_markup.rb: <span lang=\"ja\" class=\"ja\">" => "markup, not text",
     "lib/freemon/japanese_markup.rb: </span>" => "markup, not text",
+    "app/views/documents/form.rb: document[lines_attributes][" => "a field's name, not text",
     "lib/freemon/locale.rb: 日本語" => "a language's name is written in that language",
     "lib/freemon/locale.rb: 简体中文" => "a language's name is written in that language",
     "app/models/client.rb: 御中" => "敬称 as printed on a document",

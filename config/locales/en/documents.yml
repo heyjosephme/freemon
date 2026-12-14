@@ -1,0 +1,214 @@
+# 請求書・領収書, with 取引先 and 事業者情報. What a document prints (its PDF,
+# 敬称, 単位, a 領収書's 但し書き) is Japanese in every language and isn't here.
+en:
+  views:
+    documents:
+      index:
+        title: Invoices & receipts
+        new_invoice: ＋ New invoice
+        new_receipt: ＋ New receipt
+        number: Number
+        kind: Type
+        issued_on: Issue date
+        subject: Subject
+        total: Total (tax included)
+        status: Status
+        intro: An invoice or receipt you create here becomes a PDF, and an issued invoice can be recorded as a sale in one click.
+        needs_profile: "%{intro} Set up your business profile first."
+        needs_client: "%{intro} Add a client first."
+        add_profile: Set up your business profile
+        add_client: Add a client
+        create_invoice: Create an invoice
+        revenue_registered: Recorded as a sale
+        copy: Duplicate
+        copy_title: Duplicate for next month
+      new:
+        title:
+          invoice: New invoice
+          receipt: New receipt
+        copy_note: "A copy of %{number}. The dates, and months written in the text such as “%{month_example}”, have been moved on by one month, and the number is the next free one. Check the quantities and save (nothing is recorded until you save)."
+        # A month as a document writes it, which 複製 moves on.
+        copy_month_example: ◯月分
+      edit:
+        title:
+          invoice: Edit invoice
+          receipt: Edit receipt
+      form:
+        line_items: Line items
+        notes: Remarks
+        notes_hint: Printed at the bottom of the document.
+        save_draft: Save draft
+        draft_note: Saving keeps it a draft. You issue it once you have checked it.
+        preview_label: PDF preview
+        preview_preparing: Preparing the preview…
+        preview_failed: The preview couldn't be shown.
+        # Not in the list? [Add the client] first.
+        add_client:
+          before: "Not in the list? "
+          link: Add the client
+          after: " first."
+        number: Number
+        number_hint: Numbered in sequence for each type and year. You can change it.
+        issued_on: Issue date
+        transacted_on: Transaction date
+        transacted_on_hint: Fill this in only when it differs from the issue date.
+        due_on: Payment due
+        due_on_hint: Filled in from the issue date when the client has payment terms.
+        subject: Subject
+        subject_example: "e.g. ウェブサイト制作 (11月分)"
+        proviso_example: "e.g. ウェブサイト制作費として"
+        add_line: ＋ Add a line
+        lines_hint: A line with no item and no unit price isn't saved. For a discount, enter a negative unit price.
+        tax_inclusive: Prices include tax
+        tax_inclusive_hint: When off, you enter prices before tax and consumption tax (消費税) is added on top.
+        withholding: Deduct withholding (源泉徴収)
+        withholding_hint: Takes off 10.21% of the amount before tax (20.42% of the part over ¥1,000,000).
+        # The fields of one line; a line's mistakes are listed under these names.
+        line:
+          description: Item
+          quantity: Qty
+          unit: Unit
+          unit_price: Unit price
+          tax_rate: Tax rate
+        unit_example: 時間
+        remove_line: Remove this line
+        subtotal: Subtotal (before tax)
+        total: Total (tax included)
+        amount_due:
+          invoice: Amount due
+          receipt: Amount received
+      show:
+        line_items: Line items
+        preview_pdf: Preview PDF
+        open_pdf: Open PDF
+        issue: Issue
+        issue_confirm:
+          invoice: Issue invoice %{number}? Once issued, its content can't be changed.
+          receipt: Issue receipt %{number}? Once issued, its content can't be changed.
+        delete_confirm: Delete draft %{number}?
+        create_receipt: Create a receipt
+        void: Void
+        void_confirm: "Void %{number}? This can't be undone."
+        copy: Duplicate
+        copy_title: Duplicate for next month
+        # %{year} is a year as common.year writes it: 2026.
+        revenue_registered: Recorded as a sale (%{year})
+        register_revenue: Record as a sale
+        register_revenue_confirm: "Record %{amount} as a sale in %{year}?"
+        status_note:
+          draft: This is a draft. Issuing it stores the PDF and locks its content. Nothing is recorded in your books.
+          void: This document has been voided.
+          registered: Issued. To void it, first delete the sale recorded from it.
+          issued_invoice: Issued. It is recorded in your sales only when you press “Record as a sale” (the tax-included total, %{total}, on the issue date).
+          issued: Issued.
+        subject: Subject
+        issued_on: Issue date
+        transacted_on: Transaction date
+        due_on: Payment due
+        notes: Remarks
+        item: Item
+        quantity: Qty
+        unit_price_inclusive: Unit price (tax included)
+        unit_price_exclusive: Unit price (before tax)
+        tax_rate: Tax rate
+        taxable_at: "Taxable at %{percent}% (before tax)"
+        tax_at: Consumption tax (消費税) %{percent}%
+        total: Total (tax included)
+        amount_due:
+          invoice: Amount due
+          receipt: Amount received
+        related: Related documents
+    clients:
+      index:
+        title: Clients
+        add: ＋ Add a client
+        empty: Clients are who your invoices and receipts are addressed to.
+        empty_action: Add a client
+        name: Name
+        address: Address
+        payment_terms: Payment terms
+        new_invoice: New invoice
+        delete_confirm: Delete the client “%{name}”?
+      new:
+        title: Add a client
+      edit:
+        title: Edit client
+      form:
+        name: Name
+        name_example: "e.g. 株式会社テックコープ"
+        honorific: Honorific
+        honorific_hint: Choose “For an organisation (御中)” for a company or other organisation, and “For a person (様)” for an individual.
+        payment_terms: Payment terms
+        no_payment_terms: None
+        payment_terms_hint: When set, the payment due date of an invoice to this client is filled in from its issue date (you can still change it).
+        postal_code: Postal code
+        address: Address
+        notes_hint: Not printed on documents.
+    business_profiles:
+      edit:
+        title: Business profile
+        issuer: Issuer
+        trade_name_hint: A trade name (屋号) or your name is required. If you enter both, both are printed.
+        name: Your name
+        postal_code: Postal code
+        address: Address
+        phone: Phone
+        email: Email
+        registration_number: Registration number (登録番号) for qualified invoices (インボイス)
+        registration_number_hint: Your registration number (登録番号) as an issuer of qualified invoices (適格請求書). If you leave it blank, your invoices carry no number.
+        bank_account: Bank account for payment
+        bank_account_hint: Printed on invoices. Left out when the bank name or the account number is blank.
+        bank_name: Bank
+        bank_branch: Branch
+        bank_account_type: Account type
+        bank_account_number: Account number
+        bank_account_holder: Account holder
+        bank_account_holder_example: ヤマダ タロウ
+      show:
+        title: Business profile
+        issuer: Issuer
+        name: Your name
+        postal_code: Postal code
+        address: Address
+        phone: Phone
+        email: Email
+        registration_number: Registration number (登録番号) for qualified invoices (インボイス)
+        no_registration_number: There is no registration number (登録番号), so your invoices are issued without one.
+        bank_account: Bank account for payment
+        bank_name: Bank
+        bank_branch: Branch
+        bank_account_type: Account type
+        bank_account_number: Account number
+        bank_account_holder: Account holder
+        no_bank_account: The bank name and account number aren't saved, so invoices are printed without a bank account for payment.
+  flash:
+    documents:
+      draft_saved: Draft saved.
+      draft_deleted: Draft deleted.
+      profile_needed: Set up your business profile before issuing.
+      issued: "%{kind} issued."
+      already_issued: It has already been issued.
+      voided: "%{kind} voided."
+      void_has_revenue: It has been recorded as a sale. Delete that sale first.
+      void_not_issued: Only an issued document can be voided.
+      revenue_registered: Recorded as a sale.
+      # %{year} is a year as common.year writes it: 2026.
+      missing_fiscal_year: "The year %{year} hasn't been started yet. Add the year, then record the sale."
+      not_registrable: This document can't be recorded as a sale (only an issued invoice that hasn't been recorded yet can be).
+      locked: An issued document can't be changed.
+    clients:
+      created: Client added.
+      updated: Client updated.
+      deleted: Client deleted.
+      has_documents: “%{name}” can't be deleted, because there are invoices or receipts addressed to them.
+    business_profiles:
+      saved: Business profile saved.
+  documents:
+    # What the form's preview pane says (documents#preview, 422) while the
+    # form can't make a PDF yet.
+    preview:
+      profile: The preview appears here once you have set up your business profile.
+      client: The preview appears here once you choose a client.
+      issued_on: The preview appears here once you enter an issue date.
+      lines: The preview appears here once a line item has a quantity and a unit price.
+      invalid: Please check what you have entered. The preview can't be shown.
