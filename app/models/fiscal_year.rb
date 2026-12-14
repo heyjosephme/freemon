@@ -144,14 +144,14 @@ class FiscalYear < ApplicationRecord
 
   # Reposts the 消費税 entries of this year and of last year (whose payment lands in this one).
   def sync_consumption_tax_entries
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     [ previous_year, self ].compact.each { |fiscal_year| JournalEntrySync.sync(fiscal_year) }
   end
 
   # A year created after assets were bought picks up its share of their depreciation.
   def post_depreciation_of_earlier_assets
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     book.expenses.depreciable.where(date: ...Date.new(year, 1, 1)).find_each { |asset| JournalEntrySync.sync(asset) }
   end

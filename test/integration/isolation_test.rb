@@ -10,7 +10,7 @@ require "support/book_world"
 class IsolationTest < ActionDispatch::IntegrationTest
   # Areas whose queries don't go through the book yet. Each scoping commit
   # takes one out; the list is gone when the last one lands.
-  PENDING = %i[journal recurring billing scans].freeze
+  PENDING = %i[recurring billing scans].freeze
 
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
@@ -127,6 +127,44 @@ class IsolationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(/他人/, response.body)
     assert_select "input[name='revenue[client_name]']:not([value])" # a blank form, as without the parameter
+  end
+
+  test "総勘定元帳 doesn't open another person's account" do
+    sign_in @mine.user
+
+    get general_ledger_fiscal_year_url(@mine.fiscal_year, account_id: @theirs.account.id)
+    assert_response :not_found
+
+    get general_ledger_fiscal_year_url(@mine.fiscal_year, account_id: @mine.account.id)
+    assert_response :success
+    assert_select "option", text: /他人費/, count: 0
+  end
+
+  test "a journal entry can't post to another person's accounts" do
+    sign_in @mine.user
+    lines = ->(debit_account) do
+      { "0" => { account_id: debit_account.id, side: "debit", amount: 1_000 },
+        "1" => { account_id: @mine.book.accounts.find_by!(code: "101").id, side: "credit", amount: 1_000 } }
+    end
+
+    assert_no_difference -> { JournalEntry.count } do
+      post fiscal_year_journal_entries_url(@mine.fiscal_year),
+           params: { journal_entry: { date: "2099-06-01", description: "よその科目へ", lines_attributes: lines.(@theirs.account) } }
+    end
+    assert_response :unprocessable_entity
+
+    assert_no_changes -> { @mine.journal_entry.reload.lines.pluck(:account_id).sort } do
+      patch fiscal_year_journal_entry_url(@mine.fiscal_year, @mine.journal_entry), params: { journal_entry: { lines_attributes: {
+        "0" => { id: @mine.journal_entry.lines.first.id, account_id: @theirs.account.id }
+      } } }
+    end
+    assert_response :unprocessable_entity
+
+    # The same entry on their own account is fine.
+    assert_difference -> { @mine.fiscal_year.journal_entries.count }, 1 do
+      post fiscal_year_journal_entries_url(@mine.fiscal_year),
+           params: { journal_entry: { date: "2099-06-01", description: "自分の科目へ", lines_attributes: lines.(@mine.account) } }
+    end
   end
 
   private

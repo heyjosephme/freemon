@@ -13,12 +13,12 @@ class Views::FiscalYears::IncomeStatement < Views::Base
       .where(journal_entries: { fiscal_year_id: @fiscal_year.id })
 
     # Revenue accounts: credit-normal, so sum credits - debits
-    revenue_accounts = Account.by_type(:revenue)
+    revenue_accounts = @fiscal_year.book.accounts.by_type(:revenue)
     revenue_totals = account_balances(lines, revenue_accounts, credit_normal: true)
     total_revenue = revenue_totals.values.sum
 
     # Expense accounts: debit-normal, so sum debits - credits
-    expense_accounts = Account.by_type(:expense)
+    expense_accounts = @fiscal_year.book.accounts.by_type(:expense)
     expense_totals = account_balances(lines, expense_accounts, credit_normal: false)
     total_expenses = expense_totals.values.sum
 

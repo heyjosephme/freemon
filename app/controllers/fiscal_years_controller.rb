@@ -64,12 +64,13 @@ class FiscalYearsController < ApplicationController
   end
 
   def general_ledger
-    @account = params[:account_id].present? ? Account.find(params[:account_id]) : Account.ordered.first
+    accounts = Current.book.accounts.ordered
+    @account = params[:account_id].present? ? accounts.find(params[:account_id]) : accounts.first
     entries = @fiscal_year.journal_entries
       .joins(:lines).where(journal_entry_lines: { account_id: @account&.id })
       .includes(lines: :account).distinct.chronological
     render Views::FiscalYears::GeneralLedger.new(
-      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: Account.ordered
+      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts
     )
   end
 

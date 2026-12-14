@@ -4,7 +4,7 @@ class Views::JournalEntries::Form < Views::Base
   def initialize(fiscal_year:, journal_entry:)
     @fiscal_year = fiscal_year
     @journal_entry = journal_entry
-    @accounts = Account.ordered
+    @accounts = fiscal_year.book.accounts.ordered
   end
 
   def view_template

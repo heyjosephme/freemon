@@ -89,4 +89,102 @@ class TwoBooksTest < ActiveSupport::TestCase
     next_year = @mine.fiscal_years.create!(year: 2099)
     assert_equal next_year, december.next_month_fiscal_year
   end
+
+  # --- the journal
+
+  test "both books have the same account codes, and each code once per book" do
+    assert_equal @mine.accounts.ordered.pluck(:code), @theirs.accounts.ordered.pluck(:code)
+
+    again = @mine.accounts.new(code: "401", name: "売上高その2", account_type: :revenue)
+    assert_not again.valid?
+    assert_raises(ActiveRecord::RecordNotUnique) { again.save!(validate: false) }
+    assert @mine.accounts.create(code: "599", name: "研究費", account_type: :expense).persisted?
+    assert @theirs.accounts.create(code: "599", name: "研究費", account_type: :expense).persisted?
+  end
+
+  test "sales and expenses post to their own book's accounts and years" do
+    [ @mine, @theirs ].each do |book|
+      fiscal_year = book.fiscal_years.create!(year: 2099)
+      fiscal_year.revenues.create!(client_name: "テスト社", amount: 550_000, withholding_tax: 51_050, date: Date.new(2099, 3, 31))
+      fiscal_year.expenses.create!(description: "家賃", amount: 100_000, category: :office, business_ratio: 40, date: Date.new(2099, 4, 27))
+    end
+
+    [ @mine, @theirs ].each do |book|
+      lines = JournalEntryLine.where(journal_entry: book.journal_entries)
+
+      assert_equal [ book.id ], lines.joins(:account).distinct.pluck("accounts.book_id")
+      assert_equal [ book.id ], book.journal_entries.joins(:fiscal_year).distinct.pluck("fiscal_years.book_id")
+      # 売上 550,000 = 売掛金 498,950 + 事業主貸 51,050; 家賃 100,000 = 地代家賃 40,000 + 事業主貸 60,000;
+      # 消費税 (2割特例) 550,000 × 10/110 × 20% = 10,000 as 租税公課 / 未払金.
+      assert_equal({ "102" => 100_000, "103" => 498_950, "190" => 111_050, "202" => 10_000, "401" => 550_000, "501" => 10_000, "505" => 40_000 },
+                   lines.joins(:account).group("accounts.code").sum(:amount))
+    end
+  end
+
+  test "an asset's depreciation posts to the years of its own book only" do
+    mine = [ 2096, 2097 ].map { |year| @mine.fiscal_years.create!(year: year) }
+    theirs = [ 2096, 2097, 2098 ].map { |year| @theirs.fiscal_years.create!(year: year) }
+
+    mine.first.expenses.create!(description: "自分のカメラ", amount: 480_000, kind: :asset, accounting_method: :normal_depreciation,
+                                useful_life: 5, category: :equipment, date: Date.new(2096, 6, 10))
+
+    assert_equal [ "減価償却: 自分のカメラ" ], mine.second.journal_entries.pluck(:description)
+    assert_empty JournalEntry.where(fiscal_year: theirs) # their 2097 and 2098 get nothing
+
+    # A year started later picks up its share, in the right book.
+    later = @mine.fiscal_years.create!(year: 2098)
+    @theirs.fiscal_years.create!(year: 2099)
+    assert_equal [ "減価償却: 自分のカメラ" ], later.journal_entries.pluck(:description)
+    assert_empty JournalEntry.where(fiscal_year: @theirs.fiscal_years)
+  end
+
+  test "消費税's payment lands in the next year of the same book" do
+    @theirs.fiscal_years.create!(year: 2099)
+    mine = @mine.fiscal_years.create!(year: 2098)
+    mine.revenues.create!(client_name: "テスト社", amount: 1_100_000, date: Date.new(2098, 3, 31))
+
+    assert_equal [ "2098年分 消費税（未払計上）" ], JournalEntry.where(source: mine).pluck(:description) # no 2099 of mine to pay it in
+    assert_empty JournalEntry.where(fiscal_year: @theirs.fiscal_years)
+
+    next_year = @mine.fiscal_years.create!(year: 2099)
+    assert_equal [ "2098年分 消費税の納付" ], next_year.journal_entries.pluck(:description)
+    assert_empty JournalEntry.where(fiscal_year: @theirs.fiscal_years)
+  end
+
+  test "a journal line can't use another book's account" do
+    entry = @mine.fiscal_years.create!(year: 2099).journal_entries.build(date: Date.new(2099, 1, 1), description: "よその科目")
+    entry.lines.build(account: @theirs.accounts.find_by!(code: "102"), side: :debit, amount: 1_000)
+    entry.lines.build(account: @mine.accounts.find_by!(code: "290"), side: :credit, amount: 1_000)
+
+    assert_not entry.save
+    assert_equal [ "この帳簿の勘定科目を選んでください" ], entry.lines.first.errors[:account]
+  end
+
+  test "a book's 損益計算書 and 貸借対照表 don't change with what another book holds" do
+    fill = lambda do |book, sale|
+      earlier, year = [ 2098, 2099 ].map { |y| book.fiscal_years.create!(year: y) }
+      earlier.revenues.create!(client_name: "テスト社", amount: sale, date: Date.new(2098, 5, 31))
+      earlier.expenses.create!(description: "カメラ", amount: 480_000, kind: :asset, accounting_method: :normal_depreciation,
+                               useful_life: 5, category: :equipment, date: Date.new(2098, 6, 10))
+      year.revenues.create!(client_name: "テスト社", amount: sale, date: Date.new(2099, 5, 31))
+      year.expenses.create!(description: "家賃", amount: 100_000, category: :office, business_ratio: 40, date: Date.new(2099, 4, 27))
+      year
+    end
+    reports = lambda do |fiscal_year|
+      [ Views::FiscalYears::IncomeStatement, Views::FiscalYears::BalanceSheet ].map do |view|
+        Nokogiri::HTML5.fragment(ApplicationController.render(view.new(fiscal_year: fiscal_year), layout: false)).text
+      end
+    end
+
+    mine = fill.(@mine, 3_300_000)
+    alone = reports.(mine)
+    assert_includes alone.first, "¥3,300,000"
+
+    theirs = fill.(@theirs, 9_900_000)
+    @theirs.fiscal_years.create!(year: 2097).revenues.create!(client_name: "古い売上", amount: 7_700_000, date: Date.new(2097, 5, 31))
+    @theirs.accounts.create!(code: "599", name: "他人の科目", account_type: :asset)
+
+    assert_equal alone, reports.(mine.reload)
+    assert_includes reports.(theirs).first, "¥9,900,000"
+  end
 end

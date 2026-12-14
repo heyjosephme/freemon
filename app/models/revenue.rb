@@ -46,7 +46,7 @@ class Revenue < ApplicationRecord
   end
 
   def sync_journal_entry
-    return unless Account.any?
+    return unless book.accounts.exists?
 
     JournalEntrySync.sync(self)
     JournalEntrySync.sync(fiscal_year) # its 消費税 follows sales and purchases
@@ -54,6 +54,6 @@ class Revenue < ApplicationRecord
 
   def destroy_journal_entry
     JournalEntrySync.destroy(self)
-    JournalEntrySync.sync(fiscal_year) if Account.any? && !destroyed_by_association
+    JournalEntrySync.sync(fiscal_year) if book.accounts.exists? && !destroyed_by_association
   end
 end

@@ -4,7 +4,7 @@ class AccountsController < ApplicationController
   before_action :set_account, only: [ :edit, :update ]
 
   def index
-    @accounts = Account.ordered
+    @accounts = Current.book.accounts.ordered
     render Views::Accounts::Index.new(accounts: @accounts)
   end
 
@@ -37,7 +37,7 @@ class AccountsController < ApplicationController
   private
 
   def set_account
-    @account = Account.find(params[:id])
+    @account = Current.book.accounts.find(params[:id])
   end
 
   def account_params

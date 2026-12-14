@@ -16,17 +16,20 @@ class Views::FiscalYears::BalanceSheet < Views::Base
   def view_template
     render PageHeader.new(title: "#{@fiscal_year.year}年 貸借対照表 (Balance Sheet)", back_path: fiscal_year_path(@fiscal_year))
 
-    this_year = lines_for(FiscalYear.where(id: @fiscal_year.id))
-    to_date = lines_for(FiscalYear.where(year: ..@fiscal_year.year))
-    earlier = lines_for(FiscalYear.where(year: ...@fiscal_year.year))
+    # This book's years and accounts only.
+    years = @fiscal_year.book.fiscal_years
+    accounts = @fiscal_year.book.accounts
+    this_year = lines_for(years.where(id: @fiscal_year.id))
+    to_date = lines_for(years.where(year: ..@fiscal_year.year))
+    earlier = lines_for(years.where(year: ...@fiscal_year.year))
 
-    asset_totals = Account.by_type(:asset).to_h do |account|
+    asset_totals = accounts.by_type(:asset).to_h do |account|
       [ account, balance(account.code == OWNER_DRAWINGS ? this_year : to_date, account, credit_normal: false) ]
     end
-    liability_totals = Account.by_type(:liability).to_h do |account|
+    liability_totals = accounts.by_type(:liability).to_h do |account|
       [ account, balance(account.code == OWNER_INVESTMENT ? this_year : to_date, account, credit_normal: true) ]
     end
-    equity_totals = Account.by_type(:equity).to_h { |account| [ account, balance(to_date, account, credit_normal: true) ] }
+    equity_totals = accounts.by_type(:equity).to_h { |account| [ account, balance(to_date, account, credit_normal: true) ] }
 
     opening_capital = income(earlier) + code_balance(earlier, OWNER_INVESTMENT, credit_normal: true) -
                       code_balance(earlier, OWNER_DRAWINGS, credit_normal: false)
@@ -111,7 +114,7 @@ class Views::FiscalYears::BalanceSheet < Views::Base
   end
 
   def code_balance(lines, code, credit_normal:)
-    account = Account.find_by(code: code)
+    account = @fiscal_year.book.accounts.find_by(code: code)
     account ? balance(lines, account, credit_normal: credit_normal) : 0
   end
 

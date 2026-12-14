@@ -9,6 +9,10 @@
 # at year-end as 未払金 and settled by the 3/31 deadline, or expensed on that date,
 # depending on the year's consumption_tax_timing. The following year's entry waits
 # until that year exists.
+#
+# Everything is looked up in the book of the record being posted: its years
+# and its own copy of the accounts. This runs from model callbacks, so it
+# never reads Current.
 class JournalEntrySync
   # Maps Expense categories to Account codes
   CATEGORY_ACCOUNT_MAP = {
@@ -44,6 +48,7 @@ class JournalEntrySync
 
   def initialize(source)
     @source = source
+    @book = source.book
   end
 
   def sync
@@ -88,7 +93,7 @@ class JournalEntrySync
          debit: { account => @source.amount }, credit: { BANK => @source.amount })
 
     @source.write_off_schedule.each do |year, charge|
-      fiscal_year = FiscalYear.find_by(year: year) or next
+      fiscal_year = @book.fiscal_years.find_by(year: year) or next
       business = charge * @source.business_ratio / 100
       post(fiscal_year, Date.new(year, 12, 31), "減価償却: #{@source.description}",
            debit: { DEPRECIATION => business, OWNER_DRAWINGS => charge - business }, credit: { account => charge })
@@ -129,6 +134,6 @@ class JournalEntrySync
   end
 
   def find_account(code)
-    Account.find_by!(code: code)
+    @book.accounts.find_by!(code: code)
   end
 end
