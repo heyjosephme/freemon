@@ -10,7 +10,7 @@ class AttachmentsTest < ApplicationSystemTestCase
   driven_by :rack_test
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
   end
 
   test "saving a revenue without choosing a file keeps its invoices" do

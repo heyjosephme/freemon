@@ -4,7 +4,7 @@ require "test_helper"
 
 class TaxReserveEstimatorTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
     @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2099, 6, 1))
     @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2099, 6, 1))
     @reserve = TaxReserveEstimator.new(@fiscal_year).calculate
@@ -33,7 +33,7 @@ class TaxReserveEstimatorTest < ActiveSupport::TestCase
 
   test "negative tax positions are clamped to zero, not negative reserves" do
     # An empty year would have a refundable/zero income tax; reserve never goes negative.
-    empty = TaxReserveEstimator.new(FiscalYear.create!(year: 2097, filing_type: :white)).calculate
+    empty = TaxReserveEstimator.new(book.fiscal_years.create!(year: 2097, filing_type: :white)).calculate
     assert empty[:components].all? { |c| c.amount >= 0 }
     assert_operator empty[:total], :>=, 0
   end

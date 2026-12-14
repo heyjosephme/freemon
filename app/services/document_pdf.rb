@@ -23,7 +23,7 @@ class DocumentPdf
   WATERMARKS = { "draft" => "下書き", "void" => "無効" }.freeze
   LINE_COLUMNS = [ 204, 45, 40, 75, 45, 90 ].freeze # 品目, 数量, 単位, 単価, 税率, 金額
 
-  def initialize(document, profile: BusinessProfile.instance)
+  def initialize(document, profile: document.book.profile)
     @document = document
     @profile = profile
     @totals = document.totals

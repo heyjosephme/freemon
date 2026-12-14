@@ -5,7 +5,7 @@ require "test_helper"
 class ConsumptionTaxCalculatorTest < ActiveSupport::TestCase
   # ¥1,100,000 of sales, and three ¥110,000 expenses: with an invoice, without, and unset.
   setup do
-    fiscal_year = FiscalYear.create!(year: 2099)
+    fiscal_year = book.fiscal_years.create!(year: 2099)
     fiscal_year.revenues.create!(client_name: "C", amount: 1_100_000, date: Date.new(2099, 6, 1))
     [ true, false, nil ].each do |invoice|
       fiscal_year.expenses.create!(description: "E", amount: 110_000, category: :other, business_ratio: 100,

@@ -2,6 +2,7 @@
 
 class Expense < ApplicationRecord
   belongs_to :fiscal_year
+  delegate :book, to: :fiscal_year, allow_nil: true
   # Set when it was recorded from a 定期経費, with the month it pays (the 1st).
   belongs_to :recurring_expense, optional: true
   # One entry, or for assets spread over years, one when bought plus one per year.

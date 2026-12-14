@@ -37,7 +37,7 @@ class DocumentsController < ApplicationController
     invoice = Document.invoice.issued.find_by(id: params[:from_document])
     @document = if copied then Document.copy_of(copied)
     elsif invoice then Document.receipt_from(invoice)
-    else Document.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
+    else Current.book.documents.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
     end
     @document.due_on ||= @document.suggested_due_on # the client's 支払条件
     @document.number = Document.next_number(@document.kind, @document.issued_on.year)
@@ -45,7 +45,7 @@ class DocumentsController < ApplicationController
   end
 
   def create
-    @document = Document.new(document_params)
+    @document = Current.book.documents.new(document_params)
     if @document.save
       redirect_to document_path(@document), notice: "下書きを保存しました。"
     else
@@ -102,7 +102,7 @@ class DocumentsController < ApplicationController
   # file. While the form can't make a document yet, a short hint (422, plain
   # text) says what's missing.
   def preview
-    document = Document.new(preview_params)
+    document = Current.book.documents.new(preview_params)
     document.number = Document.next_number(document.kind, document.issued_on.year) if document.number.blank? && document.issued_on
     missing = preview_blocker(document)
     return render(plain: PREVIEW_HINTS.fetch(missing), status: :unprocessable_entity) if missing

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # The pages a signed-out person sees: sign-in and password reset. They have no
-# sidebar, and there is nothing to do on them for someone who is already in
-# (which is everyone, on an instance without a login screen).
+# sidebar, and there is nothing to do on them for someone who is already in,
+# which is everyone in the demo and the owner of a personal instance.
 module SignInPages
   extend ActiveSupport::Concern
 
@@ -15,6 +15,10 @@ module SignInPages
   private
 
   def redirect_signed_in
-    redirect_to root_path if authenticated?
+    if authenticated?
+      redirect_to root_path
+    elsif Freemon::Mode.demo?
+      head :service_unavailable # the demo has no accounts to sign in to
+    end
   end
 end

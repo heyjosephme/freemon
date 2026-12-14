@@ -11,12 +11,12 @@ class RecurringExpensesController < ApplicationController
   # From scratch, or 定期経費にする from an existing expense (?from_expense=ID).
   def new
     expense = Expense.find_by(id: params[:from_expense])
-    @recurring_expense = expense ? RecurringExpense.from_expense(expense) : RecurringExpense.new(starts_on: Date.current)
+    @recurring_expense = expense ? RecurringExpense.from_expense(expense) : Current.book.recurring_expenses.new(starts_on: Date.current)
     render Views::RecurringExpenses::New.new(recurring_expense: @recurring_expense)
   end
 
   def create
-    @recurring_expense = RecurringExpense.new(recurring_expense_params)
+    @recurring_expense = Current.book.recurring_expenses.new(recurring_expense_params)
     if @recurring_expense.save
       redirect_to recurring_expenses_path, notice: "定期経費を追加しました。"
     else

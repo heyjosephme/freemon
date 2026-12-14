@@ -8,4 +8,6 @@
 # looked up too.
 class Session < ApplicationRecord
   belongs_to :user
+  # The book this browser is looking at; nil means the user's first.
+  belongs_to :book, optional: true
 end

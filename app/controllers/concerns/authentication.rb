@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
-# Every request needs a signed-in user, unless the controller says otherwise
-# with allow_unauthenticated_access. From Rails' authentication generator,
-# plus the instance's mode (Freemon::Mode): only a hosted instance asks people
-# to sign in.
+# Every request needs a user and one of their books (Current.user,
+# Current.book), unless the controller says otherwise with
+# allow_unauthenticated_access. Rails' authentication generator, extended for
+# the three ways an instance runs (Freemon::Mode):
+#
+#   hosted    the session cookie of someone who signed in.
+#   personal  the same, but the app starts the session itself for the one
+#             user of the database, and only for a request from this machine.
+#             With no user or several it falls back to the login screen.
+#   demo      no session at all: every visitor is given the demo's one book.
 module Authentication
   extend ActiveSupport::Concern
 
@@ -20,19 +26,14 @@ module Authentication
 
   private
 
-  def authenticated? = resume_session.present? || open_instance?
+  def authenticated? = (resume_session || sign_in_owner || visit_demo).present?
 
   def require_authentication
-    resume_session || open_instance? || request_authentication
+    authenticated? || request_authentication
   end
 
-  # The personal instance and the public demo have no login screen.
-  def open_instance? = !Freemon::Mode.hosted?
-
   def resume_session
-    Current.session ||= find_session
-    Current.user ||= Current.session&.user
-    Current.session
+    Current.session || ((session = find_session) && use_session(session))
   end
 
   # The only place a request is turned into a Session.
@@ -40,7 +41,41 @@ module Authentication
     Session.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
   end
 
+  def use_session(session)
+    Current.session = session
+    Current.user = session.user
+    Current.book = book_of(session)
+    session
+  end
+
+  # The book the session is looking at, as long as it is still one of the
+  # user's; otherwise their first. Everyone has one from the start, so opening
+  # one here is only a backstop.
+  def book_of(session)
+    books = session.user.books
+    books.find_by(id: session.book_id) || books.order(:id).first || books.create!(name: Book::DEFAULT_NAME)
+  end
+
+  # bin/freemon's instance: no login screen for its one user, on this machine.
+  def sign_in_owner
+    return unless Freemon::Mode.personal? && request.local?
+
+    owner = Freemon::Personal.owner
+    start_new_session_for(owner) if owner
+  end
+
+  # The public demo: nobody signs in, and everybody shares one book.
+  def visit_demo
+    return unless Freemon::Mode.demo?
+
+    Current.book = Freemon::Demo.book
+    Current.user = Current.book&.user
+    Current.book
+  end
+
   def request_authentication
+    return head(:service_unavailable) if Freemon::Mode.demo? # between a reset's delete and its reseed
+
     # Only somewhere a redirect can go back to: not the address a form was sent to.
     session[:return_to_after_authenticating] = request.url if request.get? || request.head?
     redirect_to new_session_path
@@ -52,8 +87,7 @@ module Authentication
 
   def start_new_session_for(user)
     user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
-      Current.session = session
-      Current.user = user
+      use_session(session)
       cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
     end
   end

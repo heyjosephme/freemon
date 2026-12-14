@@ -4,7 +4,7 @@ require "test_helper"
 
 class RevenueImportTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
     @tmpdir = Dir.mktmpdir
   end
 
@@ -99,7 +99,7 @@ class RevenueImportTest < ActiveSupport::TestCase
   end
 
   test "each row is saved to the fiscal year of its date" do
-    next_year = FiscalYear.create!(year: 2031)
+    next_year = book.fiscal_years.create!(year: 2031)
     RevenueImport.new("日付,取引先,金額\n2030-12-31,Acme,1000\n2031-01-05,Acme,2000\n").save!
 
     assert_equal [ 1000 ], @fiscal_year.revenues.pluck(:amount)

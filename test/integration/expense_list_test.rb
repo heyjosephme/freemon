@@ -6,7 +6,7 @@ class ExpenseListTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   test "online purchases are marked, and in-person ones are flagged until a receipt is attached" do
-    fiscal_year = FiscalYear.create!(year: 2099)
+    fiscal_year = book.fiscal_years.create!(year: 2099)
     fiscal_year.expenses.create!(description: "クラウド", amount: 1_300, category: :software, purchase_channel: :online,
                                  date: Date.new(2099, 1, 1))
     fiscal_year.expenses.create!(description: "コーヒー", amount: 450, category: :other, date: Date.new(2099, 1, 2))
@@ -23,10 +23,10 @@ class ExpenseListTest < ActionDispatch::IntegrationTest
   end
 
   test "assets show their method and this year's share, and later years add it to their total" do
-    bought = FiscalYear.create!(year: 2098)
+    bought = book.fiscal_years.create!(year: 2098)
     bought.expenses.create!(description: "PC", amount: 500_000, category: :equipment, kind: :asset,
                             accounting_method: :normal_depreciation, useful_life: 4, date: Date.new(2098, 7, 15))
-    following = FiscalYear.create!(year: 2099)
+    following = book.fiscal_years.create!(year: 2099)
     following.expenses.create!(description: "コーヒー", amount: 1_000, category: :other, date: Date.new(2099, 1, 2))
 
     get fiscal_year_expenses_url(bought)

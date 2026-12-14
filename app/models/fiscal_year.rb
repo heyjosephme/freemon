@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class FiscalYear < ApplicationRecord
+  belongs_to :book
   has_one :salary_income, dependent: :destroy
   has_many :revenues, dependent: :destroy
   has_many :expenses, dependent: :destroy
@@ -21,7 +22,7 @@ class FiscalYear < ApplicationRecord
   # 確定申告 deadlines (month, day) in the spring after the year ends.
   FILING_DEADLINES = { "所得税" => [ 3, 15 ], "消費税" => [ 3, 31 ] }.freeze
 
-  validates :year, presence: true, uniqueness: true, numericality: { in: 2020..2099, only_integer: true }
+  validates :year, presence: true, uniqueness: { scope: :book_id }, numericality: { in: 2020..2099, only_integer: true }
   validates :filing_type, presence: true
   # Optional: the year's goal for #business_profit.
   validates :business_profit_target, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true

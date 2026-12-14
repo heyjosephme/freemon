@@ -7,8 +7,8 @@ class YearSwitcherTest < ApplicationSystemTestCase
   setup { sign_in }
 
   test "the navbar menu switches years and closes on an outside click" do
-    older = FiscalYear.create!(year: 2030)
-    FiscalYear.create!(year: 2031)
+    older = book.fiscal_years.create!(year: 2030)
+    book.fiscal_years.create!(year: 2031)
 
     visit fiscal_year_path(older)
     find("nav summary", text: "2030年").click

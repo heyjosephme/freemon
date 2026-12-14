@@ -27,13 +27,13 @@ class FiscalYearsController < ApplicationController
 
   def new
     latest = FiscalYear.latest
-    @fiscal_year = FiscalYear.new(year: FiscalYear.suggested_new_year, filing_type: latest&.filing_type || :blue_65,
+    @fiscal_year = Current.book.fiscal_years.new(year: FiscalYear.suggested_new_year, filing_type: latest&.filing_type || :blue_65,
                                   consumption_tax_timing: latest&.consumption_tax_timing || :accrued)
     render Views::FiscalYears::New.new(fiscal_year: @fiscal_year)
   end
 
   def create
-    @fiscal_year = FiscalYear.new(fiscal_year_params)
+    @fiscal_year = Current.book.fiscal_years.new(fiscal_year_params)
     if @fiscal_year.save
       redirect_to @fiscal_year, notice: "確定申告年度を作成しました。"
     else

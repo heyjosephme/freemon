@@ -9,7 +9,7 @@ class DashboardEntryTest < ApplicationSystemTestCase
 
   setup do
     travel_to Date.new(2031, 6, 15)
-    @fiscal_year = FiscalYear.create!(year: 2031)
+    @fiscal_year = book.fiscal_years.create!(year: 2031)
   end
 
   teardown do

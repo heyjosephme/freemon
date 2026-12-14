@@ -6,14 +6,17 @@ module ReceiptExtraction
   # that gave nothing usable is `failed`, and both say why. Saving is the
   # caller's choice (ReceiptExtraction.scan! saves; the eval harness doesn't).
   class Pipeline
-    def initialize(provider:, today: Date.current, duplicates: true)
+    # `book` is whose receipt it is: the scan belongs to it. Without one (the
+    # eval harness) the scan can't be saved.
+    def initialize(provider:, book: nil, today: Date.current, duplicates: true)
       @provider = provider
+      @book = book
       @today = today
       @duplicates = duplicates
     end
 
     def call(bytes, filename:)
-      scan = ReceiptScan.new(original_filename: filename, byte_size: bytes.bytesize,
+      scan = ReceiptScan.new(book: @book, original_filename: filename, byte_size: bytes.bytesize,
                              sha256: Digest::SHA256.hexdigest(bytes))
       input = normalize(scan, bytes, filename) or return scan
       response = extract(scan, input) or return scan

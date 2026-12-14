@@ -17,9 +17,10 @@ class Account < ApplicationRecord
     "expense" => "費用 (Expenses)"
   }.freeze
 
+  belongs_to :book
   has_many :journal_entry_lines, dependent: :restrict_with_error
 
-  validates :code, presence: true, uniqueness: true
+  validates :code, presence: true, uniqueness: { scope: :book_id }
   validates :name, presence: true
   validates :account_type, presence: true
 

@@ -52,10 +52,11 @@ class ReceiptExtractionTest < ActiveSupport::TestCase
 
   test "scan! keeps the original file, the raw response, the data and the checks" do
     bytes = file_fixture("receipts/receipt.heic").binread
-    scan = ReceiptExtraction.scan!(bytes, filename: "IMG_0001.HEIC", provider: FakeProvider.new(response))
+    scan = ReceiptExtraction.scan!(bytes, filename: "IMG_0001.HEIC", book: book, provider: FakeProvider.new(response))
     scan.reload
 
     assert scan.extracted?
+    assert_equal book, scan.book
     assert_equal bytes, scan.original.download # the untouched upload, not the JPEG that was sent
     assert_equal [ "IMG_0001.HEIC", "image/heic" ], [ scan.original.filename.to_s, scan.original.content_type ]
     assert_equal "msg_test", scan.raw_response["id"]
@@ -68,15 +69,15 @@ class ReceiptExtractionTest < ActiveSupport::TestCase
   end
 
   test "scan! keeps rejected files too" do
-    scan = ReceiptExtraction.scan!("not an image", filename: "notes.txt", provider: FakeProvider.new)
+    scan = ReceiptExtraction.scan!("not an image", filename: "notes.txt", book: book, provider: FakeProvider.new)
 
     assert scan.reload.rejected?
     assert scan.original.attached?
   end
 
   test "deleting the expense a receipt became leaves the scan" do
-    scan = ReceiptExtraction.scan!(file_fixture("receipts/receipt.jpg").binread, filename: "r.jpg", provider: FakeProvider.new(response))
-    expense = FiscalYear.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
+    scan = ReceiptExtraction.scan!(file_fixture("receipts/receipt.jpg").binread, filename: "r.jpg", book: book, provider: FakeProvider.new(response))
+    expense = book.fiscal_years.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
     scan.items.sole.update!(expense: expense)
 
     expense.destroy!

@@ -9,7 +9,7 @@ class DocumentsTest < ApplicationSystemTestCase
   driven_by :rack_test
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
   end
 
   test "set up, create an invoice, issue it, open its PDF and register it as revenue once" do
@@ -91,7 +91,7 @@ class DocumentsTest < ApplicationSystemTestCase
   end
 
   test "a form that doesn't save says why and keeps what was typed" do
-    Client.create!(name: "株式会社テックコープ")
+    book.clients.create!(name: "株式会社テックコープ")
     visit new_document_path(kind: :receipt)
     fill_in "document[lines_attributes][0][description]", with: "制作費"
     click_on "下書きを保存"
@@ -104,7 +104,7 @@ class DocumentsTest < ApplicationSystemTestCase
   end
 
   test "a receipt is made from an issued invoice, filled in from it" do
-    BusinessProfile.create!(name: "山田 太郎")
+    book.create_business_profile!(name: "山田 太郎")
     invoice = create_draft(subject: "サイト制作")
     invoice.issue!
 
@@ -124,8 +124,8 @@ class DocumentsTest < ApplicationSystemTestCase
   private
 
   def create_draft(**attributes)
-    client = Client.create!(name: "株式会社テックコープ")
-    Document.new(client:, issued_on: Date.new(2099, 6, 30), **attributes).tap do |document|
+    client = book.clients.create!(name: "株式会社テックコープ")
+    book.documents.new(client:, issued_on: Date.new(2099, 6, 30), **attributes).tap do |document|
       document.lines.build(description: "制作費", unit_price: 100_000)
       document.save!
     end

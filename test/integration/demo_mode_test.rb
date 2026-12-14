@@ -6,7 +6,7 @@ class DemoModeTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099)
+    @fiscal_year = book.fiscal_years.create!(year: 2099)
   end
 
   teardown do

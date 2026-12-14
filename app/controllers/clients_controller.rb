@@ -8,11 +8,11 @@ class ClientsController < ApplicationController
   end
 
   def new
-    render Views::Clients::New.new(client: Client.new)
+    render Views::Clients::New.new(client: Current.book.clients.new)
   end
 
   def create
-    @client = Client.new(client_params)
+    @client = Current.book.clients.new(client_params)
     if @client.save
       redirect_to clients_path, notice: "取引先を追加しました。"
     else

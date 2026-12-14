@@ -99,7 +99,7 @@ class ReceiptExtraction::CheckerTest < ActiveSupport::TestCase
   end
 
   test "an expense with the same date and amount is a possible duplicate" do
-    year = FiscalYear.create!(year: 2026)
+    year = book.fiscal_years.create!(year: 2026)
     expense = year.expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
     year.expenses.create!(date: Date.new(2026, 12, 3), amount: 999, description: "別の買い物")
 

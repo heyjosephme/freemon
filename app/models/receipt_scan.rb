@@ -3,6 +3,7 @@
 # A file that went through ReceiptExtraction::Pipeline: the original, what the
 # model answered and what it cost. Each receipt found in it is a ReceiptScanItem.
 class ReceiptScan < ApplicationRecord
+  belongs_to :book
   has_many :items, -> { order(:position) }, class_name: "ReceiptScanItem", dependent: :destroy, inverse_of: :receipt_scan
   has_one_attached :original
 

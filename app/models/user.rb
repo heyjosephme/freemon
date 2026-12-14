@@ -8,6 +8,9 @@ class User < ApplicationRecord
   # The validations are written out below, for Japanese messages.
   has_secure_password validations: false
   has_many :sessions, dependent: :destroy
+  # The books this user keeps. Read through here wherever "which books may
+  # this person open?" is asked, so sharing a book can be added in one place.
+  has_many :books, dependent: :restrict_with_exception
 
   normalizes :email_address, with: ->(email) { email.strip.downcase }
 

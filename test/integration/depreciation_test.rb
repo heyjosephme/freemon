@@ -6,12 +6,11 @@ class DepreciationTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   setup do
-    load Rails.root.join("db/seeds.rb") # the chart of accounts
-    @bought = FiscalYear.create!(year: 2030)
+    @bought = book.fiscal_years.create!(year: 2030)
     @bought.revenues.create!(client_name: "テスト社", amount: 1_100_000, date: Date.new(2030, 6, 1))
     @bought.expenses.create!(description: "MacBook Pro", amount: 500_000, category: :equipment, kind: :asset,
                              accounting_method: :normal_depreciation, useful_life: 4, business_ratio: 80, date: Date.new(2030, 7, 15))
-    @following = FiscalYear.create!(year: 2031)
+    @following = book.fiscal_years.create!(year: 2031)
     @following.expenses.create!(description: "モニター", amount: 150_000, category: :equipment, kind: :asset,
                                 accounting_method: :small_asset_special, date: Date.new(2031, 3, 1))
   end
@@ -43,7 +42,7 @@ class DepreciationTest < ActionDispatch::IntegrationTest
   end
 
   test "a year without assets says so" do
-    get depreciation_fiscal_year_url(FiscalYear.create!(year: 2029))
+    get depreciation_fiscal_year_url(book.fiscal_years.create!(year: 2029))
     assert_match "この年に償却する資産はありません", response.body
   end
 end

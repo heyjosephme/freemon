@@ -6,7 +6,7 @@ class RevenueCopyTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
     @revenue = @fiscal_year.revenues.create!(client_name: "株式会社テックコープ", amount: 550_000, date: Date.new(2030, 9, 30))
   end
 
@@ -49,13 +49,13 @@ class RevenueCopyTest < ActionDispatch::IntegrationTest
     get fiscal_year_revenues_url(@fiscal_year)
     assert_select "a[href*='from_revenue=#{december.id}']", count: 0
 
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
     get fiscal_year_revenues_url(@fiscal_year)
     assert_select "a[href=?]", new_fiscal_year_revenue_path(following, from_revenue: december.id), text: "複製"
   end
 
   test "a new year without revenue points to last year's list to copy from" do
-    following = FiscalYear.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2031)
 
     get fiscal_year_url(following)
     assert_select "a[href=?]", fiscal_year_revenues_path(@fiscal_year), text: "2030年の一覧"

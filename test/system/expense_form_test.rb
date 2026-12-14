@@ -8,7 +8,7 @@ class ExpenseFormTest < ApplicationSystemTestCase
   driven_by :rack_test
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2099)
+    @fiscal_year = book.fiscal_years.create!(year: 2099)
     @expense = @fiscal_year.expenses.create!(description: "技術書", amount: 3_520, category: :books, business_ratio: 100,
                                              invoice_eligible: nil, date: Date.new(2099, 8, 15))
   end

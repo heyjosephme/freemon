@@ -2,6 +2,7 @@
 
 class Revenue < ApplicationRecord
   belongs_to :fiscal_year
+  delegate :book, to: :fiscal_year, allow_nil: true
   has_one :journal_entry, as: :source, dependent: :destroy
   has_many_attached :invoices
   # The 請求書 it was registered from, which can be registered again once this is deleted.

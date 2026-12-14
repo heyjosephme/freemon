@@ -6,7 +6,7 @@ class FixedAssetTaxTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
   end
 
   test "the 償却資産税 page values each declared asset and says when the total is under the 免税点" do

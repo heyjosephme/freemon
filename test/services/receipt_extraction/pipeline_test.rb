@@ -108,7 +108,7 @@ class ReceiptExtraction::PipelineTest < ActiveSupport::TestCase
   end
 
   test "a possible duplicate is flagged, unless the caller turns that check off" do
-    FiscalYear.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
+    book.fiscal_years.create!(year: 2026).expenses.create!(date: Date.new(2026, 12, 3), amount: 3520, description: "文房具")
 
     assert_equal [ "duplicate" ], run_pipeline(FakeProvider.new(response)).items.sole.flagged_fields
     assert_empty run_pipeline(FakeProvider.new(response), duplicates: false).items.sole.flagged_fields

@@ -6,7 +6,7 @@ require "test_helper"
 # RevenueImport (see CsvImport) and tested there.
 class ExpenseImportTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = FiscalYear.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2030)
   end
 
   test "reads every column" do

@@ -14,6 +14,14 @@ class Freemon::Backup
     new(database: database, storage: ActiveStorage::Blob.service.root.to_s)
   end
 
+  # Whether an update is about to change a database that already holds data:
+  # it exists, and the code has migrations it hasn't run. A database that
+  # hasn't been created yet has nothing to lose.
+  def self.update_pending?
+    database = File.expand_path(ActiveRecord::Base.connection_db_config.database, Rails.root)
+    File.size?(database).present? && ActiveRecord::Base.connection_pool.migration_context.needs_migration?
+  end
+
   def initialize(database:, storage:)
     @database = database
     @storage = storage

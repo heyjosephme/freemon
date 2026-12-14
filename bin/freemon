@@ -21,7 +21,8 @@ PIDFILE = File.join(HOME, "server.pid")
 USAGE = <<~TEXT
   Usage:
     bin/freemon setup          one-time: data folder, secret key, HTTPS certificate, database
-    bin/freemon                start at #{URL} (applies pending migrations first)
+    bin/freemon                start at #{URL} (an update's migrations run first, after a backup)
+    bin/freemon update         apply an update to your data without starting (a backup is taken first)
     bin/freemon backup [DIR]   snapshot the database and receipts (default: #{HOME}/backups/<time>)
     bin/freemon restore DIR    restore a snapshot; the current data is backed up first
     bin/freemon COMMAND...     any rails command against your data, e.g. revenues:import FILE=sales.csv
@@ -46,8 +47,35 @@ def instance_env
   }
 end
 
-def rails(*args)
-  system(instance_env, "bin/rails", *args, chdir: APP_ROOT) or abort "bin/rails #{args.join(" ")} failed"
+def rails(*args, or_abort: nil)
+  system(instance_env, "bin/rails", *args, chdir: APP_ROOT) or abort(or_abort || "bin/rails #{args.join(" ")} failed")
+end
+
+# An update may have added gems. Quiet when there is nothing to install.
+def install_gems
+  system("bundle check > /dev/null 2>&1", chdir: APP_ROOT) or system("bundle install", chdir: APP_ROOT) or abort "bundle install failed"
+end
+
+# Brings the database up to the code, and never without a way back. When an
+# update has migrations to run, the data is snapshotted first; if the snapshot
+# or a migration fails, Freemon doesn't start. Each migration runs in a
+# transaction, so one that fails leaves the data as it was.
+def prepare_database
+  snapshot = File.join(HOME, "backups", "#{timestamp}-before-update")
+  rails "freemon:backup_before_update", "DIR=#{snapshot}",
+        or_abort: "Could not back up your data before updating, so nothing was changed and Freemon was not started."
+  rails "db:prepare", or_abort: update_failed(snapshot)
+  rails "freemon:ensure_owner"
+end
+
+def update_failed(snapshot)
+  message = [ "The update could not be applied to your data, so Freemon was not started.",
+              "Nothing is lost: the step that failed was rolled back." ]
+  if File.exist?(snapshot)
+    message << "A snapshot from just before the update is in #{snapshot}"
+    message << "To keep working, go back to the previous version of the code and run: bin/freemon restore #{snapshot}"
+  end
+  message.join("\n")
 end
 
 def set_up? = [ SECRET, CERT, KEY ].all? { |path| File.exist?(path) }
@@ -81,7 +109,8 @@ def setup
     system("mkcert", "-cert-file", CERT, "-key-file", KEY, HOST) or abort "mkcert failed"
   end
 
-  rails "db:prepare"
+  install_gems
+  prepare_database
   puts "Set up in #{HOME}. Start Freemon with bin/freemon, then open #{URL}"
 end
 
@@ -89,14 +118,26 @@ def server
   require_setup!
   abort "Freemon is already running at #{URL}" if running?
 
+  install_gems
   rails "tailwindcss:build"
-  rails "db:prepare"
+  prepare_database
   puts "Freemon is running at #{URL}  (Ctrl-C to stop)"
   # The one feature that sends data off this machine is never on unannounced.
   unless ENV["FREEMON_ANTHROPIC_API_KEY"].to_s.empty?
     puts "Receipt extraction is ON (FREEMON_ANTHROPIC_API_KEY is set): scanned receipts are sent to Anthropic."
   end
   exec(instance_env, "bundle", "exec", "puma", "-C", "config/puma.rb", chdir: APP_ROOT)
+end
+
+# What starting does first, on its own: useful for trying an update on a copy
+# (FREEMON_HOME=/path/to/copy bin/freemon update).
+def update
+  require_setup!
+  abort "Stop Freemon first (it's running at #{URL})." if running?
+
+  install_gems
+  prepare_database
+  puts "Your data is up to date."
 end
 
 def backup(dir = nil)
@@ -116,6 +157,7 @@ end
 case ARGV.first
 when nil, "server" then server
 when "setup" then setup
+when "update" then update
 when "backup" then backup(ARGV[1])
 when "restore" then restore(ARGV[1])
 when "help", "-h", "--help" then puts USAGE

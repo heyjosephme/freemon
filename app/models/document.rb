@@ -30,6 +30,7 @@ class Document < ApplicationRecord
   # First, so it stops the delete before the lines go.
   before_destroy :ensure_draft, prepend: true
 
+  belongs_to :book
   belongs_to :client, optional: true # validated below, for a Japanese message
   belongs_to :revenue, optional: true
   belongs_to :source_document, class_name: "Document", optional: true
@@ -47,7 +48,7 @@ class Document < ApplicationRecord
 
   validates :client, presence: { message: "選択してください" }
   validates :number, presence: { message: "入力してください" },
-                     uniqueness: { scope: :kind, message: "すでに使われています" }
+                     uniqueness: { scope: [ :book_id, :kind ], message: "すでに使われています" }
   validates :issued_on, presence: { message: "入力してください" }
   validate :has_lines_and_amount
   validate :content_unchanged, on: :update, if: :locked?
@@ -64,7 +65,7 @@ class Document < ApplicationRecord
 
   # A 領収書 for an issued 請求書: the same client, lines and tax settings.
   def self.receipt_from(invoice, issued_on: Date.current)
-    new(kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
+    new(book: invoice.book, kind: :receipt, client: invoice.client, subject: invoice.subject, issued_on:,
         proviso: invoice.subject.presence && "#{invoice.subject}として",
         tax_inclusive: invoice.tax_inclusive, withholding: invoice.withholding, source_document: invoice) do |receipt|
       invoice.lines.each { |line| receipt.lines.build(line.slice(*DocumentLine::COPIED)) }
@@ -76,7 +77,7 @@ class Document < ApplicationRecord
   # so do the months written in 件名, 但し書き and the line descriptions
   # (MonthShift). A source without a 支払期限 gets one from the client's 支払条件.
   def self.copy_of(source)
-    new(kind: source.kind, client: source.client, notes: source.notes,
+    new(book: source.book, kind: source.kind, client: source.client, notes: source.notes,
         tax_inclusive: source.tax_inclusive, withholding: source.withholding,
         issued_on: MonthShift.date(source.issued_on),
         transacted_on: source.transacted_on && MonthShift.date(source.transacted_on),

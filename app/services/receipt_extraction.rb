@@ -49,10 +49,11 @@ module ReceiptExtraction
     AnthropicProvider.new(api_key: api_key, model: model, effort: effort)
   end
 
-  # Runs a file through the pipeline and keeps everything: the original, the
-  # raw response and the checks. Rejected and failed scans are kept too.
-  def scan!(bytes, filename:, provider: self.provider)
-    scan = Pipeline.new(provider: provider).call(bytes, filename: filename)
+  # Runs a file through the pipeline and keeps everything in the book: the
+  # original, the raw response and the checks. Rejected and failed scans are
+  # kept too.
+  def scan!(bytes, filename:, book:, provider: self.provider)
+    scan = Pipeline.new(provider: provider, book: book).call(bytes, filename: filename)
     scan.original.attach(io: StringIO.new(bytes), filename: filename, content_type: scan.content_type)
     scan.save!
     scan

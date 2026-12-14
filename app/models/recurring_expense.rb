@@ -15,6 +15,7 @@ class RecurringExpense < ApplicationRecord
     def month = date.beginning_of_month
   end
 
+  belongs_to :book
   has_many :expenses
 
   enum :category, Expense.categories, default: :other
@@ -45,7 +46,7 @@ class RecurringExpense < ApplicationRecord
     months = 1
     months += 1 while (expense.date >> months) < today
     new(expense.slice(:description, :category, :amount, :business_ratio, :invoice_eligible, :purchase_channel)
-               .merge(starts_on: expense.date >> months))
+               .merge(book: expense.book, starts_on: expense.date >> months))
   end
 
   def pending_in(year, through: Date.current.end_of_month)

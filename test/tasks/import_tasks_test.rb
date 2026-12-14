@@ -8,7 +8,7 @@ class ImportTasksTest < ActiveSupport::TestCase
     Rails.application.load_tasks unless Rake::Task.task_defined?("revenues:import")
     Rake::Task["revenues:import"].reenable
     Rake::Task["expenses:import"].reenable
-    @fiscal_year = FiscalYear.create!(year: 2025)
+    @fiscal_year = book.fiscal_years.create!(year: 2025)
   end
 
   teardown do

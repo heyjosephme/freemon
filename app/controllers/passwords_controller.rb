@@ -7,6 +7,7 @@ class PasswordsController < ApplicationController
 
   allow_unauthenticated_access
   before_action :redirect_signed_in
+  before_action :hosted_only
   # Before the token is looked at, so guesses at one are counted as well.
   rate_limit to: 10, within: 3.minutes, only: %i[create update], name: "password-reset", store: Freemon::RateLimit,
              with: -> { redirect_to new_password_path, alert: TRY_LATER }
@@ -40,6 +41,10 @@ class PasswordsController < ApplicationController
   end
 
   private
+
+  def hosted_only
+    redirect_to new_session_path unless Freemon::Mode.hosted?
+  end
 
   # has_secure_password takes an empty password to mean "no change".
   def new_password?

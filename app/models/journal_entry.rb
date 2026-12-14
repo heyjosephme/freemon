@@ -2,6 +2,7 @@
 
 class JournalEntry < ApplicationRecord
   belongs_to :fiscal_year
+  delegate :book, to: :fiscal_year, allow_nil: true
   belongs_to :source, polymorphic: true, optional: true
   has_many :lines, class_name: "JournalEntryLine", dependent: :destroy
 

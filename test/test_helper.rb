@@ -22,7 +22,15 @@ module ActiveSupport
       User.create!(email_address: email_address, password: password)
     end
 
-    # The person most tests act as. Request and system tests sign them in with `sign_in`.
+    # A new book with its chart of accounts, for a new user unless one is given.
+    def create_book(user: create_user, name: "テスト帳簿")
+      user.books.create!(name: name)
+    end
+
+    # The person most tests act as, and the book their records go in. Request
+    # and system tests sign them in with `sign_in`.
     def user = @user ||= create_user
+
+    def book = @book ||= create_book(user: user)
   end
 end

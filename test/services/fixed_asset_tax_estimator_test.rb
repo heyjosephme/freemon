@@ -4,8 +4,8 @@ require "test_helper"
 
 class FixedAssetTaxEstimatorTest < ActiveSupport::TestCase
   setup do
-    @bought = FiscalYear.create!(year: 2030)
-    @following = FiscalYear.create!(year: 2031)
+    @bought = book.fiscal_years.create!(year: 2030)
+    @following = book.fiscal_years.create!(year: 2031)
   end
 
   test "an asset loses half a year's 減価率 at its first assessment, then a full year's each time" do
@@ -67,7 +67,7 @@ class FixedAssetTaxEstimatorTest < ActiveSupport::TestCase
     assert_equal 1_800_000, FixedAssetTaxEstimator.exemption_point(2027)
 
     # 2,000,000 × 0.815 = 1,630,000: taxed on January 1st 2026, exempt a year later at the same value.
-    old = FiscalYear.create!(year: 2025)
+    old = book.fiscal_years.create!(year: 2025)
     old.expenses.create!(description: "機材", amount: 2_000_000, category: :equipment, kind: :asset,
                          accounting_method: :normal_depreciation, useful_life: 5, date: Date.new(2025, 7, 1))
     assert_equal 22_800, FixedAssetTaxEstimator.new(old).calculate[:tax] # 1,630,000 × 1.4% = 22,820
@@ -85,7 +85,7 @@ class FixedAssetTaxEstimatorTest < ActiveSupport::TestCase
 
   test "the declaration is due on January 31st, or the Monday after a weekend" do
     assert_equal Date.new(2031, 1, 31), FixedAssetTaxEstimator.new(@bought).calculate[:declare_by] # a Friday
-    assert_equal Date.new(2027, 2, 1), FixedAssetTaxEstimator.new(FiscalYear.create!(year: 2026)).calculate[:declare_by]
+    assert_equal Date.new(2027, 2, 1), FixedAssetTaxEstimator.new(book.fiscal_years.create!(year: 2026)).calculate[:declare_by]
   end
 
   private
