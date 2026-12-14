@@ -4,6 +4,9 @@ Rails.application.routes.draw do
   # Signing in and out, and password reset by email.
   resource :session, only: [ :new, :create, :destroy ]
   resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
+  # Only while sign-up is open (OPEN_SIGNUP); otherwise both answer 404.
+  get "sign_up", to: "registrations#new"
+  post "sign_up", to: "registrations#create"
 
   resources :fiscal_years do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]

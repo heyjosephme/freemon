@@ -54,6 +54,28 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_emails
   end
 
+  test "sign-up allows five attempts an hour from one address" do
+    counting do
+      5.times do |n|
+        post sign_up_url, params: { email_address: "new-#{n}@example.com", password: "short", password_confirmation: "short" }
+        assert_response :unprocessable_entity
+      end
+
+      assert_no_difference -> { User.count } do
+        post sign_up_url, params: { email_address: "new@example.com", password: PASSWORD, password_confirmation: PASSWORD }
+      end
+      assert_redirected_to sign_up_url
+      follow_redirect!
+      assert_select "p", text: SignInPages::TRY_LATER
+
+      travel 1.hour + 1.second do
+        assert_difference -> { User.count }, 1 do
+          post sign_up_url, params: { email_address: "new@example.com", password: PASSWORD, password_confirmation: PASSWORD }
+        end
+      end
+    end
+  end
+
   test "the limits are separate: failed sign-ins don't use up password resets" do
     counting do
       11.times { post session_url, params: { email_address: user.email_address, password: "wrong" } }

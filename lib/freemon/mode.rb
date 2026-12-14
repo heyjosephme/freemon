@@ -11,7 +11,7 @@ module Freemon
   #   hosted    neither: people sign in to their own books. It is what an
   #             instance is when nothing says otherwise, so a missing variable
   #             means a login screen, never an open door. Development and test
-  #             are hosted too.
+  #             are hosted too. OPEN_SIGNUP says whether strangers may sign up.
   module Mode
     module_function
 
@@ -20,6 +20,10 @@ module Freemon
     def demo? = !personal? && Rails.configuration.x.demo == true
 
     def hosted? = !personal? && !demo?
+
+    # Sign-up is a hosted instance's alone: the personal instance has its one
+    # owner, and the demo has no accounts at all.
+    def open_signup? = hosted? && Rails.configuration.x.open_signup == true
 
     def name
       if personal? then :personal

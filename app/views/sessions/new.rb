@@ -20,7 +20,10 @@ class Views::Sessions::New < Views::Base
         end
         f.submit "ログイン", class: "w-full #{Button.classes}"
       end
-      p(class: "mt-6 text-sm") { a(href: new_password_path, class: LINK) { "パスワードをお忘れですか？" } }
+      p(class: "mt-6 flex flex-wrap justify-between gap-2 text-sm") do
+        a(href: new_password_path, class: LINK) { "パスワードをお忘れですか？" }
+        a(href: sign_up_path, class: LINK) { "アカウントを作成" } if Freemon::Mode.open_signup?
+      end
     end
   end
 end

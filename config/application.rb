@@ -31,6 +31,10 @@ module Freemon
     # The public demo (lib/freemon/demo.rb): sample data only, reset every night.
     # Never together with bin/freemon, which holds real books.
     config.x.demo = ENV["DEMO_MODE"].present? && !config.x.personal
+    # Whether anyone may make themselves an account on a hosted instance
+    # (OPEN_SIGNUP=1). Closed unless said otherwise in production, where users
+    # are then added with `bin/rails users:create`; open in development and test.
+    config.x.open_signup = ActiveModel::Type::Boolean.new.cast(ENV.fetch("OPEN_SIGNUP") { Rails.env.local? }) == true
     # No uploads in the demo, so no Active Storage endpoints either.
     config.active_storage.draw_routes = !config.x.demo
     # Where this instance's source code is (AGPL-3.0 section 13: a modified

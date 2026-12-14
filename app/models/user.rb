@@ -22,6 +22,14 @@ class User < ApplicationRecord
                        confirmation: { message: "確認用のパスワードが一致しません" }, allow_blank: true
   validate :password_fits_bcrypt
 
+  # A new user with their first book: a sole proprietor's, with its chart of
+  # accounts. Returns the user, saved, or unsaved with errors and no book.
+  def self.register(attributes, book_name: Book::DEFAULT_NAME)
+    new(attributes).tap do |user|
+      transaction { user.books.create!(name: book_name) if user.save }
+    end
+  end
+
   private
 
   def password_fits_bcrypt
