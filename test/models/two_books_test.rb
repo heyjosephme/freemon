@@ -221,4 +221,80 @@ class TwoBooksTest < ActiveSupport::TestCase
 
     assert_equal @mine, RecurringExpense.from_expense(expense, today: Date.new(2099, 2, 1)).book
   end
+
+  # --- 請求書・領収書
+
+  test "document numbers run per book, and the same number can be used in both" do
+    documents = [ @mine, @theirs, @mine ].map do |book|
+      client = book.clients.first || book.clients.create!(name: "テスト社")
+      book.documents.new(client: client, issued_on: Date.new(2099, 6, 30)).tap { |d| d.lines.build(description: "作業", unit_price: 10_000) }.tap(&:save!)
+    end
+
+    assert_equal %w[INV-2099-001 INV-2099-001 INV-2099-002], documents.map(&:number)
+    assert_equal "INV-2099-002", @theirs.documents.next_number(:invoice, 2099)
+
+    clash = @mine.documents.new(client: @mine.clients.first, issued_on: Date.new(2099, 7, 31), number: "INV-2099-001")
+    clash.lines.build(description: "作業", unit_price: 10_000)
+    assert_not clash.valid?
+    assert_equal [ "すでに使われています" ], clash.errors[:number]
+    assert_raises(ActiveRecord::RecordNotUnique) { clash.save!(validate: false) }
+  end
+
+  test "a document is issued with its own book's 事業者情報" do
+    @theirs.create_business_profile!(trade_name: "他人事務所")
+    document = @mine.documents.new(client: @mine.clients.create!(name: "テスト社"), issued_on: Date.new(2099, 6, 30))
+    document.lines.build(description: "作業", unit_price: 10_000)
+    document.save!
+
+    assert_raises(Document::NotIssuable) { document.issue! } # theirs is saved; mine isn't
+
+    @mine.create_business_profile!(trade_name: "自分事務所")
+    document.reload.issue!
+    text = PDF::Reader.new(StringIO.new(document.pdf.download)).pages.flat_map { |page| page.runs.map(&:text) }.join(" ")
+    assert_includes text, "自分事務所"
+    assert_not_includes text, "他人事務所"
+  end
+
+  test "売上として登録 goes to the year of the document's own book" do
+    @mine.create_business_profile!(trade_name: "自分事務所")
+    document = @mine.documents.new(client: @mine.clients.create!(name: "テスト社"), issued_on: Date.new(2099, 6, 30))
+    document.lines.build(description: "作業", unit_price: 10_000)
+    document.save!
+    document.issue!
+    theirs = @theirs.fiscal_years.create!(year: 2099)
+
+    error = assert_raises(Document::MissingFiscalYear) { document.register_revenue! } # theirs has 2099; mine doesn't
+    assert_equal 2099, error.year
+    assert_empty theirs.revenues
+
+    mine = @mine.fiscal_years.create!(year: 2099)
+    assert_equal mine, document.register_revenue!.fiscal_year
+    assert_empty theirs.revenues.reload
+  end
+
+  test "a document can't point at another book's client, 請求書 or sale" do
+    client = @theirs.clients.create!(name: "他人の取引先")
+    sale = @theirs.fiscal_years.create!(year: 2099).revenues.create!(client_name: "他人の取引先", amount: 11_000, date: Date.new(2099, 6, 30))
+    @theirs.create_business_profile!(trade_name: "他人事務所")
+    invoice = @theirs.documents.new(client: client, issued_on: Date.new(2099, 6, 30)).tap { |d| d.lines.build(description: "作業", unit_price: 10_000) }
+    invoice.save!
+    invoice.issue!
+
+    document = @mine.documents.new(client: client, issued_on: Date.new(2099, 6, 30), kind: :receipt, source_document: invoice, revenue: sale)
+    document.lines.build(description: "作業", unit_price: 10_000)
+
+    assert_not document.valid?
+    assert_equal [ "この帳簿の取引先を選択してください", "この帳簿の請求書ではありません", "この帳簿の売上ではありません" ],
+                 document.errors.where(:client).map(&:message) + document.errors[:source_document] + document.errors[:revenue]
+  end
+
+  test "複製 and a 領収書 from a 請求書 stay in the source's book" do
+    @mine.create_business_profile!(trade_name: "自分事務所")
+    invoice = @mine.documents.new(client: @mine.clients.create!(name: "テスト社"), issued_on: Date.new(2099, 6, 30))
+    invoice.lines.build(description: "作業", unit_price: 10_000)
+    invoice.save!
+    invoice.issue!
+
+    assert_equal [ @mine, @mine ], [ Document.copy_of(invoice).book, Document.receipt_from(invoice).book ]
+  end
 end

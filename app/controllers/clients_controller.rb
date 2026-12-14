@@ -4,7 +4,7 @@ class ClientsController < ApplicationController
   before_action :set_client, only: [ :edit, :update, :destroy ]
 
   def index
-    render Views::Clients::Index.new(clients: Client.ordered)
+    render Views::Clients::Index.new(clients: Current.book.clients.ordered)
   end
 
   def new
@@ -44,7 +44,7 @@ class ClientsController < ApplicationController
   private
 
   def set_client
-    @client = Client.find(params[:id])
+    @client = Current.book.clients.find(params[:id])
   end
 
   def client_params

@@ -20,8 +20,8 @@ class DocumentsController < ApplicationController
   before_action :require_draft, only: [ :edit, :update, :destroy ]
 
   def index
-    render Views::Documents::Index.new(documents: Document.includes(:client, :lines, :revenue).newest_first,
-      profile_saved: BusinessProfile.exists?, any_clients: Client.exists?)
+    render Views::Documents::Index.new(documents: documents.includes(:client, :lines, :revenue).newest_first,
+      profile_saved: profile_saved?, any_clients: Current.book.clients.exists?)
   end
 
   def show
@@ -33,19 +33,19 @@ class DocumentsController < ApplicationController
   # month's copy of any document (?copy_from=ID). Nothing is saved until the
   # form is submitted.
   def new
-    copied = Document.find_by(id: params[:copy_from])
-    invoice = Document.invoice.issued.find_by(id: params[:from_document])
+    copied = documents.find_by(id: params[:copy_from])
+    invoice = documents.invoice.issued.find_by(id: params[:from_document])
     @document = if copied then Document.copy_of(copied)
     elsif invoice then Document.receipt_from(invoice)
-    else Current.book.documents.new(kind: requested_kind, issued_on: Date.current, client: Client.find_by(id: params[:client_id]))
+    else documents.new(kind: requested_kind, issued_on: Date.current, client: Current.book.clients.find_by(id: params[:client_id]))
     end
     @document.due_on ||= @document.suggested_due_on # the client's 支払条件
-    @document.number = Document.next_number(@document.kind, @document.issued_on.year)
+    @document.number = documents.next_number(@document.kind, @document.issued_on.year)
     render_form Views::Documents::New, copied_from: copied
   end
 
   def create
-    @document = Current.book.documents.new(document_params)
+    @document = documents.new(document_params)
     if @document.save
       redirect_to document_path(@document), notice: "下書きを保存しました。"
     else
@@ -71,7 +71,7 @@ class DocumentsController < ApplicationController
   end
 
   def issue
-    return redirect_to(business_profile_path, alert: "発行する前に事業者情報を登録してください。") unless BusinessProfile.exists?
+    return redirect_to(business_profile_path, alert: "発行する前に事業者情報を登録してください。") unless profile_saved?
 
     @document.issue!
     redirect_to document_path(@document), notice: "#{@document.kind_label}を発行しました。"
@@ -102,8 +102,8 @@ class DocumentsController < ApplicationController
   # file. While the form can't make a document yet, a short hint (422, plain
   # text) says what's missing.
   def preview
-    document = Current.book.documents.new(preview_params)
-    document.number = Document.next_number(document.kind, document.issued_on.year) if document.number.blank? && document.issued_on
+    document = documents.new(preview_params)
+    document.number = documents.next_number(document.kind, document.issued_on.year) if document.number.blank? && document.issued_on
     missing = preview_blocker(document)
     return render(plain: PREVIEW_HINTS.fetch(missing), status: :unprocessable_entity) if missing
 
@@ -121,8 +121,13 @@ class DocumentsController < ApplicationController
 
   private
 
+  # The current book's documents: another book's id is a 404.
+  def documents = Current.book.documents
+
+  def profile_saved? = Current.book.business_profile.present?
+
   def set_document
-    @document = Document.find(params[:id])
+    @document = documents.find(params[:id])
   end
 
   def require_draft
@@ -132,8 +137,8 @@ class DocumentsController < ApplicationController
   def own_rate_limit? = action_name == "preview"
 
   def preview_blocker(document)
-    if !BusinessProfile.exists? then :profile
-    elsif document.client.nil? then :client
+    if !profile_saved? then :profile
+    elsif document.client&.book_id != Current.book.id then :client # none, or not one of this book's
     elsif document.issued_on.nil? then :issued_on
     elsif document.lines.empty? then :lines
     end
@@ -158,7 +163,7 @@ class DocumentsController < ApplicationController
   def render_form(view, copied_from: nil, **options)
     [ BLANK_ROWS - @document.lines.size, 1 ].max.times { @document.lines.build }
     @wide_layout = true # room for the preview beside the form
-    render view.new(document: @document, clients: Client.ordered, **{ copied_from: }.compact), **options
+    render view.new(document: @document, clients: Current.book.clients.ordered, **{ copied_from: }.compact), **options
   end
 
   def document_params

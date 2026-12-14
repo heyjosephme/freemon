@@ -10,7 +10,7 @@ require "support/book_world"
 class IsolationTest < ActionDispatch::IntegrationTest
   # Areas whose queries don't go through the book yet. Each scoping commit
   # takes one out; the list is gone when the last one lands.
-  PENDING = %i[billing scans].freeze
+  PENDING = %i[scans].freeze
 
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
@@ -202,6 +202,61 @@ class IsolationTest < ActionDispatch::IntegrationTest
       assert_select "#catch-up", text: /自分の家賃/
       assert_no_match(/他人の家賃/, response.body)
     end
+  end
+
+  test "a new 請求書 can't be copied from, based on or addressed to another person's records" do
+    sign_in @mine.user
+
+    { copy_from: @theirs.document.id, from_document: @theirs.issued_document.id, client_id: @theirs.client.id }.each do |param, id|
+      get new_document_url(param => id)
+
+      assert_response :success, "with #{param}"
+      assert_no_match(/他人/, response.body, "with #{param}")
+    end
+    # The same with one's own shows what was asked for.
+    get new_document_url(copy_from: @mine.document.id)
+    assert_select "input[name='document[subject]'][value='自分への請求 (6月分)']"
+  end
+
+  test "a 請求書 can't be saved for another person's client or as the receipt of their 請求書" do
+    sign_in @mine.user
+    line = { "0" => { description: "作業", quantity: 1, unit_price: 10_000 } }
+    document = { issued_on: "2099-06-30", lines_attributes: line }
+
+    assert_no_difference -> { Document.count } do
+      post documents_url, params: { document: document.merge(client_id: @theirs.client.id) }
+      assert_response :unprocessable_entity
+
+      post documents_url, params: { document: document.merge(client_id: @mine.client.id, kind: "receipt", source_document_id: @theirs.issued_document.id) }
+      assert_response :unprocessable_entity
+
+      patch document_url(@mine.document), params: { document: { client_id: @theirs.client.id } }
+      assert_response :unprocessable_entity
+    end
+    assert_equal @mine.client, @mine.document.reload.client
+  end
+
+  test "the preview doesn't draw a 請求書 addressed to another person's client" do
+    sign_in @mine.user
+    form = { issued_on: "2099-06-30", lines_attributes: { "0" => { description: "作業", quantity: 1, unit_price: 10_000 } } }
+
+    post preview_documents_url, params: { document: form.merge(client_id: @theirs.client.id) }
+    assert_response :unprocessable_entity
+    assert_equal DocumentsController::PREVIEW_HINTS[:client], response.body
+
+    post preview_documents_url, params: { document: form.merge(client_id: @mine.client.id) }
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
+
+  test "事業者情報 is one's own: saving it leaves the other person's as it was" do
+    sign_in @mine.user
+
+    get business_profile_url
+    assert_select "dd", text: "自分事務所"
+
+    patch business_profile_url, params: { business_profile: { trade_name: "自分の新しい屋号" } }
+    assert_equal [ "自分の新しい屋号", "他人事務所" ], [ @mine, @theirs ].map { |world| world.book.reload.business_profile.trade_name }
   end
 
   private

@@ -51,11 +51,13 @@ class Document < ApplicationRecord
                      uniqueness: { scope: [ :book_id, :kind ], message: "すでに使われています" }
   validates :issued_on, presence: { message: "入力してください" }
   validate :has_lines_and_amount
+  validate :references_in_the_same_book
   validate :content_unchanged, on: :update, if: :locked?
 
   scope :newest_first, -> { order(issued_on: :desc, id: :desc) }
 
   # The next free number for a kind and year: INV-2026-001, INV-2026-002, …
+  # Numbers run per book: book.documents.next_number(kind, year).
   def self.next_number(kind, year)
     prefix = "#{NUMBER_PREFIXES.fetch(kind.to_s)}-#{year}-"
     last = where(kind:).where("number LIKE ?", "#{sanitize_sql_like(prefix)}%").pluck(:number)
@@ -121,7 +123,7 @@ class Document < ApplicationRecord
   # stores no files, so there the PDF is rendered again on each request.
   def issue!
     raise NotIssuable, "下書きではありません" unless draft?
-    raise NotIssuable, "事業者情報が未登録です" unless BusinessProfile.exists?
+    raise NotIssuable, "事業者情報が未登録です" unless book.reload_business_profile # as saved now, not as first loaded
 
     transaction do
       update!(status: :issued, recipient_name: client.name, recipient_honorific: client.honorific_label,
@@ -149,7 +151,7 @@ class Document < ApplicationRecord
   def register_revenue!
     raise NotRegistrable, "売上として登録できません" unless revenue_registrable?
 
-    fiscal_year = FiscalYear.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
+    fiscal_year = book.fiscal_years.find_by(year: issued_on.year) or raise MissingFiscalYear, issued_on.year
 
     transaction do
       sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total,
@@ -165,7 +167,15 @@ class Document < ApplicationRecord
   private
 
   def assign_number
-    self.number = self.class.next_number(kind, issued_on.year) if number.blank? && issued_on
+    self.number = book.documents.next_number(kind, issued_on.year) if number.blank? && issued_on && book
+  end
+
+  # A document's client, the 請求書 a 領収書 came from and the sale it was
+  # registered as are all in its own book, whatever ids a form sends.
+  def references_in_the_same_book
+    errors.add(:client, "この帳簿の取引先を選択してください") if client && client.book_id != book_id
+    errors.add(:source_document, "この帳簿の請求書ではありません") if source_document && source_document.book_id != book_id
+    errors.add(:revenue, "この帳簿の売上ではありません") if revenue && revenue.book&.id != book_id
   end
 
   # Only while it stays a draft: issuing must not touch the lines.
