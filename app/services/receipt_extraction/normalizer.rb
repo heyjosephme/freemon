@@ -21,7 +21,9 @@ module ReceiptExtraction
     IMAGE_TYPES = %w[image/jpeg image/png image/webp image/heic image/heif].freeze
     PDF_TYPE = "application/pdf"
 
-    # `code` is stable (tests and the eval report use it); the message is for people.
+    # `code` is stable (tests and the eval report use it); the message is for
+    # people, in the language being read when the file was turned away
+    # (receipt_extraction.rejected.… in config/locales).
     class Rejected < StandardError
       attr_reader :code
 
@@ -38,9 +40,9 @@ module ReceiptExtraction
 
     def call(bytes, filename:)
       bytes = bytes.b
-      reject!(:empty, "ファイルが空です") if bytes.empty?
+      reject!(:empty) if bytes.empty?
       if bytes.bytesize > MAX_BYTES
-        reject!(:too_large, "ファイルが大きすぎます（#{bytes.bytesize / 1.megabyte}MB、上限#{MAX_BYTES / 1.megabyte}MB）")
+        reject!(:too_large, size: bytes.bytesize / 1.megabyte, limit: MAX_BYTES / 1.megabyte)
       end
 
       # By content, never by extension: a renamed file is still what it is.
@@ -50,7 +52,7 @@ module ReceiptExtraction
       elsif IMAGE_TYPES.include?(content_type)
         image(bytes, filename, content_type)
       else
-        reject!(:unsupported_type, "対応していない形式です（#{content_type}）。JPEG・PNG・WebP・HEIC・PDF に対応しています")
+        reject!(:unsupported_type, type: content_type)
       end
     end
 
@@ -61,7 +63,7 @@ module ReceiptExtraction
       original = Vips::Image.new_from_buffer(bytes, "")
       long_edge = [ original.width, original.height ].max
       if long_edge < MIN_EDGE
-        reject!(:too_small, "画像が小さすぎます（#{original.width}×#{original.height}px、長辺#{MIN_EDGE}px以上が必要）")
+        reject!(:too_small, width: original.width, height: original.height, minimum: MIN_EDGE)
       end
 
       # thumbnail applies the EXIF orientation; size: :down never enlarges;
@@ -72,22 +74,25 @@ module ReceiptExtraction
       Result.new(kind: :image, media_type: "image/jpeg", data: data, filename: filename, content_type: content_type,
                  width: image.width, height: image.height, pages: nil)
     rescue Vips::Error => e
-      reject!(:unreadable, "画像を開けません（#{e.message.lines.first.to_s.strip}）")
+      reject!(:unreadable, :unreadable_image, detail: e.message.lines.first.to_s.strip)
     end
 
     def pdf(bytes, filename)
       pages = PDF::Reader.new(StringIO.new(bytes)).page_count
-      reject!(:too_many_pages, "PDFのページ数が多すぎます（#{pages}ページ、上限#{MAX_PDF_PAGES}ページ）") if pages > MAX_PDF_PAGES
-      reject!(:unreadable, "PDFにページがありません") if pages.zero?
+      reject!(:too_many_pages, pages: pages, limit: MAX_PDF_PAGES) if pages > MAX_PDF_PAGES
+      reject!(:unreadable, :no_pages) if pages.zero?
 
       Result.new(kind: :pdf, media_type: PDF_TYPE, data: bytes, filename: filename, content_type: PDF_TYPE,
                  width: nil, height: nil, pages: pages)
     rescue PDF::Reader::EncryptedPDFError
-      reject!(:encrypted_pdf, "パスワード付きのPDFは読み取れません")
+      reject!(:encrypted_pdf)
     rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError, PDF::Reader::InvalidPageError => e
-      reject!(:unreadable, "PDFを開けません（#{e.message}）")
+      reject!(:unreadable, :unreadable_pdf, detail: e.message)
     end
 
-    def reject!(code, message) = raise(Rejected.new(code, message))
+    # `reason` names the message when one code has several.
+    def reject!(code, reason = code, **details)
+      raise Rejected.new(code, I18n.t("receipt_extraction.rejected.#{reason}", **details))
+    end
   end
 end

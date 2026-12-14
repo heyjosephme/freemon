@@ -17,7 +17,7 @@ class Revenue < ApplicationRecord
   validates :date, presence: true
   # 源泉徴収税額: income tax the client withheld and pays to the tax office, so
   # it's part of the sale but never received.
-  validates :withholding_tax, numericality: { greater_than_or_equal_to: 0, only_integer: true, message: "源泉徴収税額は0以上の整数で入力してください" }
+  validates :withholding_tax, numericality: { greater_than_or_equal_to: 0, only_integer: true, message: :not_whole_yen }
   validate :withholding_within_amount
 
   # Extract consumption tax from tax-included amount
@@ -42,7 +42,7 @@ class Revenue < ApplicationRecord
   def withholding_within_amount
     return unless amount.is_a?(Integer) && withholding_tax.is_a?(Integer) && withholding_tax > amount
 
-    errors.add(:withholding_tax, "源泉徴収税額は金額以下にしてください")
+    errors.add(:withholding_tax, :more_than_amount)
   end
 
   def sync_journal_entry

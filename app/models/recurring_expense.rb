@@ -8,7 +8,9 @@
 # recorded nor skipped, and recording one saves an ordinary expense in that
 # month's fiscal year. Editing a template leaves recorded expenses alone.
 class RecurringExpense < ApplicationRecord
-  INTERVALS = { 1 => "毎月", 2 => "2か月ごと", 12 => "毎年" }.freeze
+  # How often a bill comes back, in months, with the name each has in
+  # config/locales (enums.recurring_expense.interval.…).
+  INTERVALS = { 1 => :monthly, 2 => :bimonthly, 12 => :yearly }.freeze
 
   # One payment that's due: the template and the date it falls on.
   Bill = Data.define(:recurring_expense, :date) do
@@ -25,12 +27,11 @@ class RecurringExpense < ApplicationRecord
   before_validation :tidy_skipped_months
   before_destroy :unlink_expenses
 
-  validates :description, presence: { message: "内容を入力してください" }
-  validates :amount, allow_nil: true,
-                     numericality: { greater_than: 0, only_integer: true, message: "金額は1円以上で入力してください（毎回変わるなら空欄）" }
-  validates :business_ratio, numericality: { in: 1..100, only_integer: true, message: "家事按分率は1〜100で入力してください" }
-  validates :interval_months, inclusion: { in: INTERVALS.keys, message: "間隔を選んでください" }
-  validates :starts_on, presence: { message: "初回の支払日を入力してください" }
+  validates :description, presence: true
+  validates :amount, allow_nil: true, numericality: { greater_than: 0, only_integer: true, message: :not_whole_yen }
+  validates :business_ratio, numericality: { in: 1..100, only_integer: true, message: :out_of_range }
+  validates :interval_months, inclusion: { in: INTERVALS.keys }
+  validates :starts_on, presence: true
   validate :ends_after_it_starts
 
   # Every template's bills due in the year up to the end of this month that are
@@ -90,16 +91,22 @@ class RecurringExpense < ApplicationRecord
   # "毎月27日", "2か月ごと（偶数月）10日", "毎年4月1日". A schedule that starts on
   # the 31st falls on the last day of every month.
   def schedule_label
-    day = starts_on.day == 31 ? "末日" : "#{starts_on.day}日"
+    day = starts_on.day == 31 ? I18n.t("models.recurring_expense.schedule.last_day") : I18n.t("models.recurring_expense.schedule.day", day: starts_on.day)
     case interval_months
-    when 1 then "毎月#{day}"
-    when 2 then "2か月ごと（#{starts_on.month.even? ? "偶数月" : "奇数月"}）#{day}"
-    else "毎年#{starts_on.month}月#{day}"
+    when 1 then I18n.t("models.recurring_expense.schedule.monthly", day:)
+    when 2 then I18n.t("models.recurring_expense.schedule.bimonthly_#{starts_on.month.even? ? "even" : "odd"}", day:)
+    else I18n.t("models.recurring_expense.schedule.yearly", month: I18n.l(starts_on, format: :month_name), day:)
     end
   end
 
   # "2026年4月〜", or "2026年4月〜2027年3月" once it has an end.
-  def period_label = [ starts_on, ends_on ].map { |date| date && "#{date.year}年#{date.month}月" }.join("〜")
+  def period_label
+    from, to = [ starts_on, ends_on ].map { |date| date && I18n.l(date, format: :year_month) }
+    to ? I18n.t("models.recurring_expense.period.closed", from:, to:) : I18n.t("models.recurring_expense.period.open", from:)
+  end
+
+  # [[label, months], …] for the form.
+  def self.interval_choices = INTERVALS.map { |months, name| [ I18n.t("enums.recurring_expense.interval.#{name}"), months ] }
 
   private
 
@@ -117,7 +124,7 @@ class RecurringExpense < ApplicationRecord
   end
 
   def ends_after_it_starts
-    errors.add(:ends_on, "終了日は初回の支払日より後にしてください") if starts_on && ends_on && ends_on < starts_on
+    errors.add(:ends_on, :before_start) if starts_on && ends_on && ends_on < starts_on
   end
 
   # Recorded expenses stay; they just stop pointing here.

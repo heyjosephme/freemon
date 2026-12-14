@@ -21,3 +21,192 @@ ja:
       in: "%{count}の範囲で入力してください"
       too_short: "%{count}文字以上で入力してください"
       too_long: "%{count}文字以内で入力してください"
+  # The labels of a model's choices: enums.<model>.<attribute>.<value>
+  # (ApplicationRecord.enum_label). Where one is an official term, it is
+  # written as the glossary writes it.
+  enums:
+    expense:
+      category:
+        equipment: 備品・器具
+        office: 家賃・事務所
+        utilities: 水道光熱費
+        entertainment: 接待交際費
+        communication: 通信費
+        software: ソフトウェア
+        transportation: 交通費
+        books: 書籍・学習
+        other: その他
+      purchase_channel:
+        in_person: 店頭・対面
+        online: オンライン
+      kind:
+        ordinary: 経費
+        asset: 設備・資産
+      accounting_method:
+        immediate_expense: 少額の減価償却資産（10万円未満・全額経費）
+        lump_sum_3_year: 一括償却資産（10〜20万円未満・3年均等）
+        small_asset_special: 少額減価償却資産の特例（40万円未満・全額経費・青色）
+        normal_depreciation: 通常の減価償却（定額法）
+    deduction:
+      deduction_type:
+        kokumin_health: 国民健康保険
+        kokumin_pension: 国民年金
+        life_insurance: 生命保険料控除
+        medical: 医療費控除
+        furusato: ふるさと納税
+        other_deduction: その他
+    fiscal_year:
+      filing_type:
+        blue_65: 青色申告 65万円控除
+        blue_10: 青色申告 10万円控除
+        white: 白色申告
+      consumption_tax_timing:
+        accrued: 未払計上（この年の経費）
+        when_paid: 納付時（翌年の経費）
+    client:
+      payment_terms:
+        end_of_month: 当月末
+        end_of_next_month: 翌月末
+        end_of_month_after_next: 翌々月末
+        net_30: 発行日から30日
+    document:
+      kind:
+        invoice: 請求書
+        receipt: 領収書
+      status:
+        draft: 下書き
+        issued: 発行済み
+        void: 無効
+    document_line:
+      tax_rate:
+        standard: 10%
+        reduced: 8% (軽減)
+        exempt: 対象外
+    recurring_expense:
+      interval:
+        monthly: 毎月
+        bimonthly: 2か月ごと
+        yearly: 毎年
+  models:
+    expense:
+      # A short note beside an asset in a list: "資産・定額法4年".
+      asset_summary:
+        immediate_expense: 資産・全額経費
+        lump_sum_3_year: 資産・一括償却3年
+        small_asset_special: 資産・少額特例
+        normal_depreciation: 資産・定額法%{years}年
+    recurring_expense:
+      # When a bill falls due: "毎月27日", "2か月ごと（偶数月）10日", "毎年4月1日".
+      schedule:
+        monthly: 毎月%{day}
+        bimonthly_even: 2か月ごと（偶数月）%{day}
+        bimonthly_odd: 2か月ごと（奇数月）%{day}
+        yearly: 毎年%{month}%{day}
+        day: "%{day}日"
+        last_day: 末日
+      # From when to when: "2026年4月〜", "2026年4月〜2027年3月".
+      period:
+        open: "%{from}〜"
+        closed: "%{from}〜%{to}"
+  services:
+    tax_reserve_estimator:
+      income_tax:
+        label: 所得税
+        timing: 翌年 3/15 まで
+      consumption_tax:
+        label: 消費税
+        timing: 翌年 3/31 まで
+      resident_tax:
+        label: 住民税 概算
+        timing: 翌年 6月〜（普通徴収 4期）
+      health_insurance:
+        label: 国民健康保険 概算
+        timing: 翌年 6月〜翌々年 3月
+    tax_saving_simulator:
+      shokibo:
+        name: 小規模企業共済
+        note: 掛金は全額が所得控除。受取時に退職所得等として課税される「課税の繰延べ」制度です。
+      ideco:
+        name: iDeCo（個人型確定拠出年金）
+        note: 第1号被保険者の上限は月6.8万円。掛金は全額所得控除ですが、原則60歳まで引き出せません。
+      sefuti:
+        name: 経営セーフティ共済（倒産防止共済）
+        note: 掛金は必要経費に算入（事業所得・国保も圧縮）。解約時は益金算入。40ヶ月以上の納付で全額返戻されます。
+  activerecord:
+    errors:
+      models:
+        expense:
+          attributes:
+            accounting_method:
+              blank: 償却方法を選んでください
+              immediate_expense_limit: 全額経費（少額の減価償却資産）は10万円未満の資産だけです
+              lump_sum_range: 一括償却資産は10万円以上20万円未満の資産だけです
+              small_asset_range: 少額減価償却資産の特例は10万円以上40万円未満の資産だけです
+              small_asset_range_before_raise: 少額減価償却資産の特例は10万円以上30万円未満の資産だけです（2026年3月までの取得は30万円未満）
+              blue_return_only: 少額減価償却資産の特例は青色申告だけで使えます
+              annual_cap: 少額減価償却資産の特例は年300万円までです（この年の残り %{room}）
+            useful_life:
+              out_of_range: "耐用年数を2〜50年で入力してください（例: パソコン 4年）"
+            recurring_month:
+              taken: この月の分はもう登録されています
+            recurring_expense:
+              other_book: この帳簿の定期経費ではありません
+        revenue:
+          attributes:
+            withholding_tax:
+              not_whole_yen: 源泉徴収税額は0以上の整数で入力してください
+              more_than_amount: 源泉徴収税額は金額以下にしてください
+        recurring_expense:
+          attributes:
+            description:
+              blank: 内容を入力してください
+            amount:
+              not_whole_yen: 金額は1円以上で入力してください（毎回変わるなら空欄）
+            business_ratio:
+              out_of_range: 家事按分率は1〜100で入力してください
+            interval_months:
+              inclusion: 間隔を選んでください
+            starts_on:
+              blank: 初回の支払日を入力してください
+            ends_on:
+              before_start: 終了日は初回の支払日より後にしてください
+        business_profile:
+          attributes:
+            base:
+              unnamed: 屋号か氏名のどちらかを入力してください
+            registration_number:
+              invalid: 「T」と13桁の数字で入力してください
+            email:
+              invalid: 形式が正しくありません
+        document:
+          attributes:
+            base:
+              no_lines: 明細を1行以上入力してください
+              no_total: 合計が1円以上になるようにしてください
+              locked: 発行済みの書類は変更できません
+              locked_against_deletion: 発行済みの書類は削除できません
+            client:
+              blank: 選択してください
+              other_book: この帳簿の取引先を選択してください
+            source_document:
+              other_book: この帳簿の請求書ではありません
+            revenue:
+              other_book: この帳簿の売上ではありません
+        document_line:
+          attributes:
+            quantity:
+              not_positive: 0より大きい数で入力してください
+            unit_price:
+              not_whole_yen: 整数（円）で入力してください
+        journal_entry:
+          attributes:
+            base:
+              unbalanced: 借方合計と貸方合計が一致しません
+        journal_entry_line:
+          attributes:
+            account:
+              other_book: この帳簿の勘定科目を選んでください
+        receipt_scan_item:
+          attributes:
+            expense:
+              other_book: この帳簿の経費ではありません

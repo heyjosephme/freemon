@@ -38,7 +38,7 @@ class JournalEntry < ApplicationRecord
 
   def debits_equal_credits
     if total_debits != total_credits
-      errors.add(:base, "借方合計と貸方合計が一致しません (Debits must equal credits)")
+      errors.add(:base, :unbalanced)
     end
   end
 end

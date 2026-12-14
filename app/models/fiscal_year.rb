@@ -14,13 +14,9 @@ class FiscalYear < ApplicationRecord
   # or in the following year, when it's paid.
   enum :consumption_tax_timing, { accrued: 0, when_paid: 1 }, prefix: :consumption_tax, default: :accrued
 
-  CONSUMPTION_TAX_TIMING_LABELS = {
-    "accrued" => "未払計上（この年の経費）",
-    "when_paid" => "納付時（翌年の経費）"
-  }.freeze
-
-  # 確定申告 deadlines (month, day) in the spring after the year ends.
-  FILING_DEADLINES = { "所得税" => [ 3, 15 ], "消費税" => [ 3, 31 ] }.freeze
+  # 確定申告 deadlines (month, day) in the spring after the year ends, by the
+  # tax's term in the glossary.
+  FILING_DEADLINES = { income_tax: [ 3, 15 ], consumption_tax: [ 3, 31 ] }.freeze
 
   validates :year, presence: true, uniqueness: { scope: :book_id }, numericality: { in: 2020..2099, only_integer: true }
   validates :filing_type, presence: true
@@ -64,13 +60,7 @@ class FiscalYear < ApplicationRecord
       .select { |_tax, deadline| today <= deadline }
   end
 
-  def filing_type_label
-    case filing_type
-    when "blue_65" then "青色申告 65万円控除"
-    when "blue_10" then "青色申告 10万円控除"
-    when "white" then "白色申告"
-    end
-  end
+  def filing_type_label = self.class.enum_label(:filing_type, filing_type)
 
   def total_revenue
     revenues.sum(:amount)

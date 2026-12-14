@@ -20,3 +20,192 @@ en:
       in: "Please enter a value in the range %{count}"
       too_short: "Please enter at least %{count} characters"
       too_long: "Please enter at most %{count} characters"
+  # The labels of a model's choices: enums.<model>.<attribute>.<value>
+  # (ApplicationRecord.enum_label). Where one is an official term, it is
+  # written as the glossary writes it.
+  enums:
+    expense:
+      category:
+        equipment: Equipment & fixtures
+        office: Rent & office
+        utilities: Utilities (水道光熱費)
+        entertainment: Entertainment (接待交際費)
+        communication: Communication expenses (通信費)
+        software: Software
+        transportation: Transportation
+        books: Books & learning
+        other: Other
+      purchase_channel:
+        in_person: In person
+        online: Online
+      kind:
+        ordinary: Expense
+        asset: Equipment or asset
+      accounting_method:
+        immediate_expense: "Low-value depreciable asset (少額の減価償却資産): under ¥100,000, expensed in full"
+        lump_sum_3_year: "Lump-sum depreciable asset (一括償却資産): ¥100,000 to under ¥200,000, a third a year for 3 years"
+        small_asset_special: "Special measure for small depreciable assets (少額減価償却資産の特例): under ¥400,000, expensed in full, blue return only"
+        normal_depreciation: "Ordinary depreciation (減価償却), straight-line method (定額法)"
+    deduction:
+      deduction_type:
+        kokumin_health: National Health Insurance (国民健康保険)
+        kokumin_pension: National Pension (国民年金)
+        life_insurance: Life insurance deduction (生命保険料控除)
+        medical: Medical expense deduction (医療費控除)
+        furusato: Hometown tax donation (ふるさと納税)
+        other_deduction: Other
+    fiscal_year:
+      filing_type:
+        blue_65: Blue return (青色申告), ¥650,000 deduction
+        blue_10: Blue return (青色申告), ¥100,000 deduction
+        white: White return (白色申告)
+      consumption_tax_timing:
+        accrued: "Accrued at year-end (未払計上): an expense of this year"
+        when_paid: "Deducted when paid (納付時): an expense of the following year"
+    client:
+      payment_terms:
+        end_of_month: End of the month of issue
+        end_of_next_month: End of the following month
+        end_of_month_after_next: End of the month after next
+        net_30: 30 days from the issue date
+    document:
+      kind:
+        invoice: Invoice
+        receipt: Receipt
+      status:
+        draft: Draft
+        issued: Issued
+        void: Void
+    document_line:
+      tax_rate:
+        standard: 10%
+        reduced: 8% (reduced)
+        exempt: Not taxable
+    recurring_expense:
+      interval:
+        monthly: Every month
+        bimonthly: Every 2 months
+        yearly: Every year
+  models:
+    expense:
+      # A short note beside an asset in a list: "Asset · straight-line method (定額法), 4 years".
+      asset_summary:
+        immediate_expense: Asset · expensed in full
+        lump_sum_3_year: Asset · lump sum over 3 years
+        small_asset_special: Asset · small-asset special measure
+        normal_depreciation: Asset · straight-line method (定額法), %{years} years
+    recurring_expense:
+      # When a bill falls due: "Monthly on day 27", "Every April, on day 1".
+      schedule:
+        monthly: Monthly on %{day}
+        bimonthly_even: Every 2 months (even months) on %{day}
+        bimonthly_odd: Every 2 months (odd months) on %{day}
+        yearly: Every %{month}, on %{day}
+        day: "day %{day}"
+        last_day: the last day
+      # From when to when: "From Apr 2026", "Apr 2026 – Mar 2027".
+      period:
+        open: "From %{from}"
+        closed: "%{from} – %{to}"
+  services:
+    tax_reserve_estimator:
+      income_tax:
+        label: Income tax (所得税)
+        timing: By March 15 of the following year
+      consumption_tax:
+        label: Consumption tax (消費税)
+        timing: By March 31 of the following year
+      resident_tax:
+        label: Resident tax (住民税), estimate
+        timing: From June of the following year, in 4 instalments (ordinary collection (普通徴収))
+      health_insurance:
+        label: National Health Insurance (国民健康保険), estimate
+        timing: June of the following year to March of the year after
+    tax_saving_simulator:
+      shokibo:
+        name: Small Enterprise Mutual Aid (小規模企業共済)
+        note: Contributions are deducted from income in full (income deductions (所得控除)). The payout is taxed when you receive it, as retirement income (退職所得) or similar, so this defers tax rather than removing it.
+      ideco:
+        name: iDeCo, the individual defined-contribution pension (個人型確定拠出年金)
+        note: For a Category 1 insured person the limit is ¥68,000 a month. Contributions are deducted from income in full (income deductions (所得控除)), but as a rule can't be withdrawn before age 60.
+      sefuti:
+        name: Business Safety Net Mutual Aid (経営セーフティ共済), also called Bankruptcy Prevention Mutual Aid (倒産防止共済)
+        note: Contributions count as deductible expenses (必要経費), so they lower business income (事業所得) and National Health Insurance (国民健康保険) too. The refund on cancellation is taxable income. After 40 months of contributions the full amount is returned.
+  activerecord:
+    errors:
+      models:
+        expense:
+          attributes:
+            accounting_method:
+              blank: Please choose a depreciation method
+              immediate_expense_limit: Expensing in full as a low-value depreciable asset (少額の減価償却資産) is only for assets under ¥100,000
+              lump_sum_range: A lump-sum depreciable asset (一括償却資産) must cost at least ¥100,000 and less than ¥200,000
+              small_asset_range: The special measure for small depreciable assets (少額減価償却資産の特例) is only for assets of at least ¥100,000 and less than ¥400,000
+              small_asset_range_before_raise: The special measure for small depreciable assets (少額減価償却資産の特例) is only for assets of at least ¥100,000 and less than ¥300,000 (the limit for assets acquired up to March 2026)
+              blue_return_only: The special measure for small depreciable assets (少額減価償却資産の特例) is only available with a blue return (青色申告)
+              annual_cap: The special measure for small depreciable assets (少額減価償却資産の特例) is limited to ¥3,000,000 a year (%{room} left this year)
+            useful_life:
+              out_of_range: "Enter a useful life (耐用年数) of 2 to 50 years (a computer is 4 years)"
+            recurring_month:
+              taken: This month's bill has already been recorded
+            recurring_expense:
+              other_book: This recurring expense isn't in these books
+        revenue:
+          attributes:
+            withholding_tax:
+              not_whole_yen: The tax withheld (源泉徴収税額) must be a whole number, 0 or more
+              more_than_amount: The tax withheld (源泉徴収税額) can't be more than the amount
+        recurring_expense:
+          attributes:
+            description:
+              blank: Please enter a description
+            amount:
+              not_whole_yen: The amount must be ¥1 or more (leave it blank if it changes every time)
+            business_ratio:
+              out_of_range: The business-use ratio (家事按分率) must be between 1 and 100
+            interval_months:
+              inclusion: Please choose how often it repeats
+            starts_on:
+              blank: Please enter the date of the first payment
+            ends_on:
+              before_start: The end date must be after the first payment
+        business_profile:
+          attributes:
+            base:
+              unnamed: Enter a trade name (屋号) or your name
+            registration_number:
+              invalid: Enter “T” followed by 13 digits
+            email:
+              invalid: This isn't in the right format
+        document:
+          attributes:
+            base:
+              no_lines: Enter at least one line item
+              no_total: The total must be ¥1 or more
+              locked: An issued document can't be changed
+              locked_against_deletion: An issued document can't be deleted
+            client:
+              blank: Please choose one
+              other_book: Choose a client from these books
+            source_document:
+              other_book: This invoice isn't in these books
+            revenue:
+              other_book: This sale isn't in these books
+        document_line:
+          attributes:
+            quantity:
+              not_positive: Enter a number greater than 0
+            unit_price:
+              not_whole_yen: Enter a whole number of yen
+        journal_entry:
+          attributes:
+            base:
+              unbalanced: Total debits and total credits must be equal
+        journal_entry_line:
+          attributes:
+            account:
+              other_book: Choose an account (勘定科目) from these books
+        receipt_scan_item:
+          attributes:
+            expense:
+              other_book: This expense isn't in these books

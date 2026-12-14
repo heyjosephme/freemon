@@ -40,6 +40,24 @@ class DocumentPdfTest < ActiveSupport::TestCase
     assert_not_includes text.lines(chomp: true), "書" # no 下書き watermark
   end
 
+  test "a document written by someone who reads English is the same Japanese document" do
+    japanese = text_of(DocumentPdf.new(@document).render)
+
+    I18n.with_locale(:en) do
+      assert_equal "Invoice", @document.kind_label # the interface's name for it
+      assert_equal japanese, text_of(DocumentPdf.new(@document).render)
+
+      @document.issue!
+    end
+
+    assert_equal "御中", @document.recipient_honorific
+    issued = text_of(@document.pdf.download)
+    [ "請　求　書", "株式会社テックコープ 御中", "登録番号 T1234567890123", "2030年6月30日", "単価 (税抜)", "軽減税率", "普通", "¥1,324,147" ].each do |expected|
+      assert_includes issued, expected
+    end
+    assert_no_match(/Invoice|Receipt|Ordinary|Qualified|Subtotal|Total|Due|Bank/i, issued)
+  end
+
   test "without a registration number it's a plain invoice with no number line" do
     @profile.update!(registration_number: nil)
 

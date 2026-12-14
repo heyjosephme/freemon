@@ -47,7 +47,7 @@ class CashflowReportTest < ActiveSupport::TestCase
   test "by_category uses human labels, sorts descending, and computes percentages" do
     slices = @report.by_category
     assert_equal [ 100_000, 60_000 ], slices.map(&:amount)
-    assert_equal Expense::CATEGORY_LABELS["equipment"], slices[0].label
+    assert_equal Expense.category_label("equipment"), slices[0].label
     assert_in_delta 62.5, slices[0].pct, 0.01
     assert_in_delta 37.5, slices[1].pct, 0.01
   end

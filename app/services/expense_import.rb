@@ -39,13 +39,23 @@ class ExpenseImport < CsvImport
     "normal_depreciation" => %w[定額 定額法 減価償却 normal normal_depreciation]
   }.flat_map { |key, names| names.map { |name| [ name, key ] } }.to_h.freeze
 
-  # Every name a category answers to: its key, its full label as the form shows
-  # it, and each part of that label, so 備品・器具 (Equipment) also matches
-  # "備品・器具", "備品", "器具" and "equipment". Plus a few everyday names:
-  # コワーキング from 家賃・事務所's old label, its account 地代家賃, 光熱費, 交際費 and 接待.
-  CATEGORIES = Expense::CATEGORY_LABELS.each_with_object({}) do |(key, label), names|
-    japanese, english = label.match(/\A(.+) \((.+)\)\z/).captures
-    [ key, label, japanese, *japanese.split("・"), english, *english.split("/") ].each do |name|
+  # The English beside each category's name on the forms as they used to be
+  # ("備品・器具 (Equipment)"), which files made then may still use.
+  ENGLISH_NAMES = {
+    "equipment" => "Equipment", "office" => "Rent/Office", "utilities" => "Utilities", "entertainment" => "Entertainment",
+    "communication" => "Communication", "software" => "Software", "transportation" => "Transportation",
+    "books" => "Books/Learning", "other" => "Other"
+  }.freeze
+
+  # Every name a category answers to: its key, its Japanese name and each part
+  # of it, and the same for its old English one, so 備品・器具 also matches
+  # "備品", "器具", "equipment" and "備品・器具 (Equipment)". Plus a few everyday
+  # names: コワーキング from 家賃・事務所's old label, its account 地代家賃, 光熱費,
+  # 交際費 and 接待. A file is read the same way whatever language its owner reads.
+  CATEGORIES = Expense::CATEGORY_ORDER.each_with_object({}) do |key, names|
+    japanese = Expense.category_name(key)
+    english = ENGLISH_NAMES.fetch(key)
+    [ key, "#{japanese} (#{english})", japanese, *japanese.split("・"), english, *english.split("/") ].each do |name|
       names[name.unicode_normalize(:nfkc).downcase] = key
     end
   end.merge("コワーキング" => "office", "地代家賃" => "office", "光熱費" => "utilities",
@@ -131,7 +141,7 @@ class ExpenseImport < CsvImport
     return "other" if name.empty?
 
     CATEGORIES.fetch(name) do
-      errors << "カテゴリが不明です: #{text.inspect}（使える値: #{Expense::CATEGORY_LABELS.keys.map { |key| Expense.category_name(key) }.join("、")}）"
+      errors << "カテゴリが不明です: #{text.inspect}（使える値: #{Expense::CATEGORY_ORDER.map { |key| Expense.category_name(key) }.join("、")}）"
       nil
     end
   end

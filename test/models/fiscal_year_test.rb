@@ -9,13 +9,13 @@ class FiscalYearTest < ActiveSupport::TestCase
 
   test "filing deadlines open on January 1st after the year ends" do
     assert_empty @fiscal_year.open_filing_deadlines(Date.new(2030, 12, 31))
-    assert_equal({ "所得税" => Date.new(2031, 3, 15), "消費税" => Date.new(2031, 3, 31) },
+    assert_equal({ income_tax: Date.new(2031, 3, 15), consumption_tax: Date.new(2031, 3, 31) },
                  @fiscal_year.open_filing_deadlines(Date.new(2031, 1, 1)))
   end
 
   test "each deadline drops off once it has passed" do
-    assert_equal [ "所得税", "消費税" ], @fiscal_year.open_filing_deadlines(Date.new(2031, 3, 15)).keys
-    assert_equal [ "消費税" ], @fiscal_year.open_filing_deadlines(Date.new(2031, 3, 16)).keys
+    assert_equal [ :income_tax, :consumption_tax ], @fiscal_year.open_filing_deadlines(Date.new(2031, 3, 15)).keys
+    assert_equal [ :consumption_tax ], @fiscal_year.open_filing_deadlines(Date.new(2031, 3, 16)).keys
     assert_empty @fiscal_year.open_filing_deadlines(Date.new(2031, 4, 1))
   end
 

@@ -53,7 +53,7 @@ class Views::RecurringExpenses::Index < Views::Base
         plain template.description
         span(class: "ml-2") { render Badge.new(text: "終了", color: :gray) } if template.ended?
       end
-      td(class: td_classes) { render Badge.new(text: Expense::CATEGORY_LABELS[template.category], color: :gray) }
+      td(class: td_classes) { render Badge.new(text: Expense.category_label(template.category), color: :gray) }
       td(class: "#{td_classes} text-right") { template.fixed_amount? ? yen(template.amount) : "毎回入力" }
       td(class: "#{td_classes} text-right") { "#{template.business_ratio}%" }
       td(class: td_classes) { template.schedule_label }

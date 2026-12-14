@@ -15,23 +15,19 @@ class TaxSavingSimulator
   RESIDENT_RATE = 0.10
   PRESET_MONTHLY = [ 10_000, 30_000, 50_000 ].freeze
 
-  Instrument = Data.define(:key, :name, :kind, :max_annual, :note)
+  # Each one's name and note are in config/locales
+  # (services.tax_saving_simulator.…), in the language being read.
+  Instrument = Data.define(:key, :kind, :max_annual) do
+    def name = I18n.t("services.tax_saving_simulator.#{key}.name")
+    def note = I18n.t("services.tax_saving_simulator.#{key}.note")
+  end
   Scenario = Data.define(:annual, :monthly, :savings, :effective_rate, :at_max)
   Result = Data.define(:instrument, :scenarios, :max_savings)
 
   INSTRUMENTS = [
-    Instrument.new(
-      key: :shokibo, name: "小規模企業共済", kind: :income_deduction, max_annual: 840_000,
-      note: "掛金は全額が所得控除。受取時に退職所得等として課税される「課税の繰延べ」制度です。"
-    ),
-    Instrument.new(
-      key: :ideco, name: "iDeCo（個人型確定拠出年金）", kind: :income_deduction, max_annual: 816_000,
-      note: "第1号被保険者の上限は月6.8万円。掛金は全額所得控除ですが、原則60歳まで引き出せません。"
-    ),
-    Instrument.new(
-      key: :sefuti, name: "経営セーフティ共済（倒産防止共済）", kind: :business_expense, max_annual: 2_400_000,
-      note: "掛金は必要経費に算入（事業所得・国保も圧縮）。解約時は益金算入。40ヶ月以上の納付で全額返戻されます。"
-    )
+    Instrument.new(key: :shokibo, kind: :income_deduction, max_annual: 840_000),
+    Instrument.new(key: :ideco, kind: :income_deduction, max_annual: 816_000),
+    Instrument.new(key: :sefuti, kind: :business_expense, max_annual: 2_400_000)
   ].freeze
 
   def initialize(fiscal_year, include_care: false)

@@ -13,7 +13,7 @@ class Views::Deductions::Form < Views::Base
       render Card.new do
         div(class: "mb-4") do
           f.label :deduction_type, "控除の種類 (Deduction Type)", class: LABEL
-          f.select :deduction_type, Deduction::DEDUCTION_TYPE_LABELS.map { |k, v| [ v, k ] }, {}, class: input_classes
+          f.select :deduction_type, Deduction.enum_choices(:deduction_type), {}, class: input_classes
           @deduction.errors[:deduction_type].each do |error|
             p(class: "mt-1 text-sm text-negative") { error }
           end

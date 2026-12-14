@@ -48,35 +48,10 @@ class Expense < ApplicationRecord
   SMALL_ASSET_LIMIT_BEFORE_RAISE = 300_000
   SMALL_ASSET_ANNUAL_CAP = 3_000_000
 
-  PURCHASE_CHANNEL_LABELS = {
-    "in_person" => "店頭・対面",
-    "online" => "オンライン"
-  }.freeze
-
-  KIND_LABELS = {
-    "ordinary" => "経費",
-    "asset" => "設備・資産"
-  }.freeze
-
-  ACCOUNTING_METHOD_LABELS = {
-    "immediate_expense" => "少額の減価償却資産（10万円未満・全額経費）",
-    "lump_sum_3_year" => "一括償却資産（10〜20万円未満・3年均等）",
-    "small_asset_special" => "少額減価償却資産の特例（40万円未満・全額経費・青色）",
-    "normal_depreciation" => "通常の減価償却（定額法）"
-  }.freeze
-
-  # In the order forms list them.
-  CATEGORY_LABELS = {
-    "equipment" => "備品・器具 (Equipment)",
-    "office" => "家賃・事務所 (Rent/Office)",
-    "utilities" => "水道光熱費 (Utilities)",
-    "entertainment" => "接待交際費 (Entertainment)",
-    "communication" => "通信費 (Communication)",
-    "software" => "ソフトウェア (Software)",
-    "transportation" => "交通費 (Transportation)",
-    "books" => "書籍・学習 (Books/Learning)",
-    "other" => "その他 (Other)"
-  }.freeze
+  # The categories in the order forms list them, which isn't the enum's.
+  # Their labels, and those of the other choices, are in config/locales
+  # (enums.expense.…).
+  CATEGORY_ORDER = %w[equipment office utilities entertainment communication software transportation books other].freeze
 
   # Assets whose cost is spread over later years rather than deducted when bought.
   scope :depreciable, -> { asset.where(accounting_method: [ :lump_sum_3_year, :normal_depreciation ]) }
@@ -93,8 +68,7 @@ class Expense < ApplicationRecord
   validates :business_ratio, presence: true, numericality: { in: 1..100, only_integer: true }
   validates :date, presence: true
   validate :accounting_method_fits, if: :asset?
-  validates :recurring_month, uniqueness: { scope: :recurring_expense_id, message: "この月の分はもう登録されています" },
-                              if: :recurring_expense_id?
+  validates :recurring_month, uniqueness: { scope: :recurring_expense_id }, if: :recurring_expense_id?
   validate :recurring_expense_in_the_same_book, if: :recurring_expense
 
   # Deductible amount after applying business use ratio (家事按分)
@@ -115,16 +89,24 @@ class Expense < ApplicationRecord
     amount >= IMMEDIATE_LIMIT && recurring_expense_id.nil?
   end
 
-  def category_label
-    CATEGORY_LABELS[category]
+  # A category as the interface names it. Outside Japanese it is followed by
+  # the account it posts to, as that account is written on a tax form:
+  # "Rent & office (地代家賃)". A category named after its account already is.
+  def self.category_label(category)
+    label = enum_label(:category, category)
+    account = ChartOfAccounts::STANDARD_NAMES.fetch(JournalEntrySync::CATEGORY_ACCOUNT_MAP.fetch(category.to_s))
+    I18n.locale == :ja || label.include?(account) ? label : Freemon::Glossary.with_original(label, account)
   end
 
-  # The Japanese part of a category's label, e.g. "備品・器具".
-  def self.category_name(category) = CATEGORY_LABELS.fetch(category).sub(/ \(.*\)\z/, "")
+  # [[label, key], …] for a select, in the order forms list them.
+  def self.category_choices = CATEGORY_ORDER.map { |category| [ category_label(category), category ] }
 
-  def purchase_channel_label
-    PURCHASE_CHANNEL_LABELS[purchase_channel]
-  end
+  # A category's Japanese name, e.g. "備品・器具", whatever language is being read.
+  def self.category_name(category) = I18n.t("enums.expense.category.#{category}", locale: :ja)
+
+  def category_label = self.class.category_label(category)
+
+  def purchase_channel_label = self.class.enum_label(:purchase_channel, purchase_channel)
 
   # Paid in person but no photo of the paper receipt attached yet.
   def receipt_missing?
@@ -142,9 +124,7 @@ class Expense < ApplicationRecord
   def asset_summary
     return unless asset?
 
-    method = { "immediate_expense" => "全額経費", "lump_sum_3_year" => "一括償却3年",
-               "small_asset_special" => "少額特例", "normal_depreciation" => "定額法#{useful_life}年" }[accounting_method]
-    "資産・#{method}"
+    I18n.t("models.expense.asset_summary.#{accounting_method}", years: useful_life)
   end
 
   # The cost that becomes 必要経費 each year, before 家事按分: all of it in the
@@ -173,7 +153,7 @@ class Expense < ApplicationRecord
   private
 
   def recurring_expense_in_the_same_book
-    errors.add(:recurring_expense, "この帳簿の定期経費ではありません") if fiscal_year && recurring_expense.book_id != fiscal_year.book_id
+    errors.add(:recurring_expense, :other_book) if fiscal_year && recurring_expense.book_id != fiscal_year.book_id
   end
 
   def settle_asset_fields
@@ -201,29 +181,28 @@ class Expense < ApplicationRecord
 
   def accounting_method_fits
     if accounting_method.nil?
-      errors.add(:accounting_method, "償却方法を選んでください")
+      errors.add(:accounting_method, :blank)
       return
     end
     return if amount.blank?
 
     case accounting_method
     when "immediate_expense"
-      errors.add(:accounting_method, "全額経費（少額の減価償却資産）は10万円未満の資産だけです") unless amount < IMMEDIATE_LIMIT
+      errors.add(:accounting_method, :immediate_expense_limit) unless amount < IMMEDIATE_LIMIT
     when "lump_sum_3_year"
-      errors.add(:accounting_method, "一括償却資産は10万円以上20万円未満の資産だけです") unless amount.in?(IMMEDIATE_LIMIT...LUMP_SUM_LIMIT)
+      errors.add(:accounting_method, :lump_sum_range) unless amount.in?(IMMEDIATE_LIMIT...LUMP_SUM_LIMIT)
     when "small_asset_special"
       if !amount.in?(IMMEDIATE_LIMIT...small_asset_limit)
-        errors.add(:accounting_method, "少額減価償却資産の特例は10万円以上#{small_asset_limit / 10_000}万円未満の資産だけです" \
-                                       "#{'（2026年3月までの取得は30万円未満）' if small_asset_limit < SMALL_ASSET_LIMIT}")
+        errors.add(:accounting_method, small_asset_limit < SMALL_ASSET_LIMIT ? :small_asset_range_before_raise : :small_asset_range)
       elsif !fiscal_year&.blue?
-        errors.add(:accounting_method, "少額減価償却資産の特例は青色申告だけで使えます")
+        errors.add(:accounting_method, :blue_return_only)
       elsif amount > small_asset_room
-        errors.add(:accounting_method, "少額減価償却資産の特例は年300万円までです（この年の残り #{Freemon::Yen.format(small_asset_room)}）")
+        errors.add(:accounting_method, :annual_cap, room: Freemon::Yen.format(small_asset_room))
       elsif useful_life.present? && !useful_life.between?(2, 50)
-        errors.add(:useful_life, "耐用年数を2〜50年で入力してください（例: パソコン 4年）")
+        errors.add(:useful_life, :out_of_range)
       end
     when "normal_depreciation"
-      errors.add(:useful_life, "耐用年数を2〜50年で入力してください（例: パソコン 4年）") unless useful_life.to_i.between?(2, 50)
+      errors.add(:useful_life, :out_of_range) unless useful_life.to_i.between?(2, 50)
     end
   end
 

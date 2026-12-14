@@ -1,0 +1,16 @@
+# Receipt extraction: why a file was turned away or a scan failed.
+en:
+  receipt_extraction:
+    rejected:
+      empty: The file is empty
+      too_large: The file is too large (%{size} MB; the limit is %{limit} MB)
+      unsupported_type: This type of file isn't supported (%{type}). JPEG, PNG, WebP, HEIC and PDF are
+      too_small: The image is too small (%{width}×%{height} px; the long edge must be at least %{minimum} px)
+      unreadable_image: The image can't be opened (%{detail})
+      too_many_pages: The PDF has too many pages (%{pages}; the limit is %{limit})
+      no_pages: The PDF has no pages
+      encrypted_pdf: A password-protected PDF can't be read
+      unreadable_pdf: The PDF can't be opened (%{detail})
+    failed:
+      incomplete: "The answer wasn't completed (stop_reason: %{stop_reason})"
+      off_schema: The answer doesn't fit the schema

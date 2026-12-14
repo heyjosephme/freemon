@@ -12,6 +12,11 @@ require "prawn/table"
 # 消費税 for each rate, and the recipient's name. Without a 登録番号 it is an
 # ordinary 請求書 and simply leaves the number out.
 #
+# It is always Japanese, whatever language its author reads the interface
+# in: it goes to Japanese clients and the tax office. Its text is written
+# here, not in config/locales, and it is drawn with the locale set to Japanese
+# so that nothing it formats follows the reader's.
+#
 # The font is BIZ UDPGothic (SIL Open Font License, vendor/fonts). It is
 # TrueType, so Prawn embeds only the glyphs a document uses.
 class DocumentPdf
@@ -30,8 +35,12 @@ class DocumentPdf
     @recipient = document.recipient
   end
 
-  def render
-    @pdf = Prawn::Document.new(page_size: "A4", margin: 48, info: { Title: "#{@document.kind_label} #{@document.number}", Creator: "Freemon" })
+  def render = I18n.with_locale(:ja) { draw }
+
+  private
+
+  def draw
+    @pdf = Prawn::Document.new(page_size: "A4", margin: 48, info: { Title: "#{@document.printed_kind} #{@document.number}", Creator: "Freemon" })
     @pdf.font_families.update("jp" => { normal: FONT })
     @pdf.font "jp", size: 9.5
     @pdf.fill_color INK
@@ -50,14 +59,12 @@ class DocumentPdf
     @pdf.render
   end
 
-  private
-
   attr_reader :pdf
 
   def width = pdf.bounds.width
 
   def title
-    heavy { pdf.text @document.kind_label.chars.join("　"), size: 22, align: :center }
+    heavy { pdf.text @document.printed_kind.chars.join("　"), size: 22, align: :center }
     pdf.move_down 14
     meta = [ "No. #{@document.number}", "発行日 #{date(@document.issued_on)}" ]
     meta << "取引日 #{date(@document.transacted_on)}" if @document.transacted_on && @document.transacted_on != @document.issued_on
@@ -190,7 +197,7 @@ class DocumentPdf
 
   def bank_details
     section "お振込先"
-    account = [ @profile.bank_name, @profile.bank_branch, @profile.bank_account_type_label, @profile.bank_account_number ].compact_blank.join("　")
+    account = [ @profile.bank_name, @profile.bank_branch, @profile.printed_bank_account_type, @profile.bank_account_number ].compact_blank.join("　")
     pdf.text account
     pdf.text "口座名義　#{@profile.bank_account_holder}" if @profile.bank_account_holder.present?
     pdf.move_down 18
@@ -232,7 +239,7 @@ class DocumentPdf
   end
 
   def yen(amount)
-    "#{"-" if amount.negative?}¥#{ActiveSupport::NumberHelper.number_to_delimited(amount.abs)}"
+    Freemon::Yen.format(amount)
   end
 
   def quantity(value) = ActiveSupport::NumberHelper.number_to_rounded(value, precision: 2, strip_insignificant_zeros: true, delimiter: ",")

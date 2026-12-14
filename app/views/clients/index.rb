@@ -41,7 +41,7 @@ class Views::Clients::Index < Views::Base
 
   def client_row(client)
     tr do
-      td(class: "#{TD} whitespace-nowrap") { "#{client.name} #{client.honorific_label}" }
+      td(class: "#{TD} whitespace-nowrap") { "#{client.name} #{client.printed_honorific}" }
       td(class: "#{TD} text-muted") { [ client.postal_code.presence && "〒#{client.postal_code}", client.address ].compact_blank.join(" ") }
       td(class: "#{TD} whitespace-nowrap text-muted") { client.payment_terms_label }
       td(class: "#{TD} text-muted") { client.notes }

@@ -40,7 +40,7 @@ class CashflowReport
 
   def by_category
     @by_category ||= build_slices(
-      fiscal_year.expenses.each_with_object(Hash.new(0)) { |e, h| h[Expense::CATEGORY_LABELS[e.category]] += e.amount }
+      fiscal_year.expenses.each_with_object(Hash.new(0)) { |e, h| h[Expense.category_label(e.category)] += e.amount }
     )
   end
 

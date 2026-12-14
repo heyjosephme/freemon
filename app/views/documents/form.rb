@@ -164,7 +164,7 @@ class Views::Documents::Form < Views::Base
           label(class: SMALL_LABEL) do
             plain "税率"
             select(name: name.(:tax_rate), class: SMALL_INPUT, data: { field: "taxRate", action: update }) do
-              DocumentLine::TAX_RATE_LABELS.each do |key, text|
+              DocumentLine.enum_choices(:tax_rate).each do |text, key|
                 option(value: key, selected: line.tax_rate == key) { text }
               end
             end

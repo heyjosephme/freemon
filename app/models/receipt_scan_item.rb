@@ -18,6 +18,6 @@ class ReceiptScanItem < ApplicationRecord
 
   # A scanned receipt becomes an expense in the book it was scanned for.
   def expense_in_the_same_book
-    errors.add(:expense, "この帳簿の経費ではありません") if expense.book&.id != receipt_scan&.book_id
+    errors.add(:expense, :other_book) if expense.book&.id != receipt_scan&.book_id
   end
 end

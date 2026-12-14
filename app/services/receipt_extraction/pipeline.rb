@@ -54,11 +54,11 @@ module ReceiptExtraction
     def build_items(scan, response)
       # A refusal or a cut-off answer isn't bound by the schema, so don't trust it.
       unless response.stop_reason == "end_turn"
-        return scan.assign_attributes(status: :failed, failure_reason: "応答が完了しませんでした (stop_reason: #{response.stop_reason})")
+        return scan.assign_attributes(status: :failed, failure_reason: I18n.t("receipt_extraction.failed.incomplete", stop_reason: response.stop_reason))
       end
 
       data = parse(response.text) or
-        return scan.assign_attributes(status: :failed, failure_reason: "応答がスキーマに合いません")
+        return scan.assign_attributes(status: :failed, failure_reason: I18n.t("receipt_extraction.failed.off_schema"))
 
       scan.assign_attributes(status: :extracted, image_type: data["image_type"])
       data["receipts"].each_with_index do |receipt, position|

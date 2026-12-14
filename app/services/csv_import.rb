@@ -133,9 +133,11 @@ class CsvImport
   end
 
   # Backstop for model validations the parser doesn't know about.
-  # Messages the model writes as whole sentences read better without the attribute name.
+  # A message the model has for that very mistake is a whole sentence and
+  # reads better without the attribute name; a general one needs it.
   def model_error_messages(record)
-    record.errors.map { |error| error.type.is_a?(String) ? error.message : error.full_message }
+    scope = "activerecord.errors.models.#{record.model_name.i18n_key}.attributes"
+    record.errors.map { |error| I18n.exists?("#{scope}.#{error.attribute}.#{error.type}") ? error.message : error.full_message }
   end
 
   def date_value(text, errors)

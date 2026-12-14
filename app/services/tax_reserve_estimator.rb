@@ -7,7 +7,13 @@
 # This bridges cashflow and tax: the headline figure (and "% of each invoice")
 # tells the user what to reserve so a spring tax bill isn't a surprise.
 class TaxReserveEstimator
-  Component = Data.define(:key, :label, :amount, :timing)
+  # What each is called and when it falls due are in config/locales
+  # (services.tax_reserve_estimator.…), in the language being read.
+  Component = Data.define(:key, :label, :amount, :timing) do
+    def self.for(key, amount)
+      new(key:, amount:, label: I18n.t("services.tax_reserve_estimator.#{key}.label"), timing: I18n.t("services.tax_reserve_estimator.#{key}.timing"))
+    end
+  end
 
   def initialize(fiscal_year, include_care: false)
     @fiscal_year = fiscal_year
@@ -21,14 +27,10 @@ class TaxReserveEstimator
     health = HealthInsuranceEstimator.new(income_tax, include_care: @include_care).calculate
 
     components = [
-      Component.new(key: :income_tax, label: "所得税 (Income Tax)",
-                    amount: clamp(income_tax[:final_tax]), timing: "翌年 3/15 まで"),
-      Component.new(key: :consumption_tax, label: "消費税 (Consumption Tax)",
-                    amount: consumption_tax[:payable], timing: "翌年 3/31 まで"),
-      Component.new(key: :resident_tax, label: "住民税 概算 (Resident Tax, est.)",
-                    amount: resident[:total], timing: "翌年 6月〜（普通徴収 4期）"),
-      Component.new(key: :health_insurance, label: "国民健康保険 概算 (Health Insurance, est.)",
-                    amount: health[:total], timing: "翌年 6月〜翌々年 3月")
+      Component.for(:income_tax, clamp(income_tax[:final_tax])),
+      Component.for(:consumption_tax, consumption_tax[:payable]),
+      Component.for(:resident_tax, resident[:total]),
+      Component.for(:health_insurance, health[:total])
     ]
 
     total = components.sum(&:amount)

@@ -30,7 +30,7 @@ class Views::BusinessProfiles::Edit < Views::Base
         field(f, :bank_branch, "支店名 (Branch)")
         div(class: "mb-4") do
           f.label :bank_account_type, "口座種別 (Account type)", class: LABEL
-          f.select :bank_account_type, BusinessProfile::BANK_ACCOUNT_TYPE_LABELS.map { |key, label| [ label, key ] }, {}, class: "block w-full #{INPUT}"
+          f.select :bank_account_type, BusinessProfile.bank_account_type_choices, {}, class: "block w-full #{INPUT}"
         end
         field(f, :bank_account_number, "口座番号 (Account number)")
         field(f, :bank_account_holder, "口座名義 (Account holder)", placeholder: "ヤマダ タロウ")

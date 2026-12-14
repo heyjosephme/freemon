@@ -21,7 +21,7 @@ class RecurringBillsTest < ApplicationSystemTestCase
     within("nav") { click_on "定期経費" }
     click_on "＋ 定期経費を追加"
     fill_in "内容 (Description)", with: "電気"
-    select "水道光熱費 (Utilities)", from: "カテゴリ (Category)"
+    select "水道光熱費", from: "カテゴリ (Category)"
     fill_in "家事按分率 (Business Use %)", with: "30"
     fill_in "初回の支払日 (First payment)", with: "2031-05-26"
     click_on "追加"

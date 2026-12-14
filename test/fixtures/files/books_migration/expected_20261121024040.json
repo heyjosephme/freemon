@@ -3733,25 +3733,25 @@
         "components": [
           {
             "key": "income_tax",
-            "label": "所得税 (Income Tax)",
+            "label": "所得税",
             "amount": 2704399,
             "timing": "翌年 3/15 まで"
           },
           {
             "key": "consumption_tax",
-            "label": "消費税 (Consumption Tax)",
+            "label": "消費税",
             "amount": 216000,
             "timing": "翌年 3/31 まで"
           },
           {
             "key": "resident_tax",
-            "label": "住民税 概算 (Resident Tax, est.)",
+            "label": "住民税 概算",
             "amount": 1304700,
             "timing": "翌年 6月〜（普通徴収 4期）"
           },
           {
             "key": "health_insurance",
-            "label": "国民健康保険 概算 (Health Insurance, est.)",
+            "label": "国民健康保険 概算",
             "amount": 890000,
             "timing": "翌年 6月〜翌々年 3月"
           }
@@ -3972,25 +3972,25 @@
         "components": [
           {
             "key": "income_tax",
-            "label": "所得税 (Income Tax)",
+            "label": "所得税",
             "amount": 803774,
             "timing": "翌年 3/15 まで"
           },
           {
             "key": "consumption_tax",
-            "label": "消費税 (Consumption Tax)",
+            "label": "消費税",
             "amount": 136000,
             "timing": "翌年 3/31 まで"
           },
           {
             "key": "resident_tax",
-            "label": "住民税 概算 (Resident Tax, est.)",
+            "label": "住民税 概算",
             "amount": 651600,
             "timing": "翌年 6月〜（普通徴収 4期）"
           },
           {
             "key": "health_insurance",
-            "label": "国民健康保険 概算 (Health Insurance, est.)",
+            "label": "国民健康保険 概算",
             "amount": 812040,
             "timing": "翌年 6月〜翌々年 3月"
           }
@@ -4235,25 +4235,25 @@
         "components": [
           {
             "key": "income_tax",
-            "label": "所得税 (Income Tax)",
+            "label": "所得税",
             "amount": 626120,
             "timing": "翌年 3/15 まで"
           },
           {
             "key": "consumption_tax",
-            "label": "消費税 (Consumption Tax)",
+            "label": "消費税",
             "amount": 112000,
             "timing": "翌年 3/31 まで"
           },
           {
             "key": "resident_tax",
-            "label": "住民税 概算 (Resident Tax, est.)",
+            "label": "住民税 概算",
             "amount": 564600,
             "timing": "翌年 6月〜（普通徴収 4期）"
           },
           {
             "key": "health_insurance",
-            "label": "国民健康保険 概算 (Health Insurance, est.)",
+            "label": "国民健康保険 概算",
             "amount": 721593,
             "timing": "翌年 6月〜翌々年 3月"
           }

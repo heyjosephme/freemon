@@ -19,8 +19,9 @@ class Document < ApplicationRecord
     end
   end
 
-  KIND_LABELS = { "invoice" => "請求書", "receipt" => "領収書" }.freeze
-  STATUS_LABELS = { "draft" => "下書き", "issued" => "発行済み", "void" => "無効" }.freeze
+  # What a document is headed, which is always Japanese. The interface's own
+  # names for kinds and statuses are in config/locales (enums.document.…).
+  PRINTED_KINDS = { "invoice" => "請求書", "receipt" => "領収書" }.freeze
   NUMBER_PREFIXES = { "invoice" => "INV", "receipt" => "REC" }.freeze
   # What may still change once a document has been issued.
   UNLOCKED_ATTRIBUTES = %w[status revenue_id updated_at].freeze
@@ -46,10 +47,9 @@ class Document < ApplicationRecord
 
   before_validation :assign_number, :number_lines
 
-  validates :client, presence: { message: "選択してください" }
-  validates :number, presence: { message: "入力してください" },
-                     uniqueness: { scope: [ :book_id, :kind ], message: "すでに使われています" }
-  validates :issued_on, presence: { message: "入力してください" }
+  validates :client, presence: true
+  validates :number, presence: true, uniqueness: { scope: [ :book_id, :kind ] }
+  validates :issued_on, presence: true
   validate :has_lines_and_amount
   validate :references_in_the_same_book
   validate :content_unchanged, on: :update, if: :locked?
@@ -92,8 +92,9 @@ class Document < ApplicationRecord
     end
   end
 
-  def kind_label = KIND_LABELS[kind]
-  def status_label = STATUS_LABELS[status]
+  def printed_kind = PRINTED_KINDS[kind]
+  def kind_label = self.class.enum_label(:kind, kind)
+  def status_label = self.class.enum_label(:status, status)
 
   # Issued or void in the database: the content can no longer change.
   def locked? = persisted? && status_in_database != "draft"
@@ -107,7 +108,7 @@ class Document < ApplicationRecord
     if recipient_name.present?
       Recipient.new(name: recipient_name, honorific: recipient_honorific, postal_code: recipient_postal_code, address: recipient_address)
     else
-      Recipient.new(name: client&.name, honorific: client&.honorific_label, postal_code: client&.postal_code, address: client&.address)
+      Recipient.new(name: client&.name, honorific: client&.printed_honorific, postal_code: client&.postal_code, address: client&.address)
     end
   end
 
@@ -126,7 +127,7 @@ class Document < ApplicationRecord
     raise NotIssuable, "事業者情報が未登録です" unless book.reload_business_profile # as saved now, not as first loaded
 
     transaction do
-      update!(status: :issued, recipient_name: client.name, recipient_honorific: client.honorific_label,
+      update!(status: :issued, recipient_name: client.name, recipient_honorific: client.printed_honorific,
               recipient_postal_code: client.postal_code, recipient_address: client.address)
       unless Freemon::Demo.enabled?
         pdf.attach(io: StringIO.new(DocumentPdf.new(self).render), filename: pdf_filename, content_type: "application/pdf")
@@ -173,9 +174,9 @@ class Document < ApplicationRecord
   # A document's client, the 請求書 a 領収書 came from and the sale it was
   # registered as are all in its own book, whatever ids a form sends.
   def references_in_the_same_book
-    errors.add(:client, "この帳簿の取引先を選択してください") if client && client.book_id != book_id
-    errors.add(:source_document, "この帳簿の請求書ではありません") if source_document && source_document.book_id != book_id
-    errors.add(:revenue, "この帳簿の売上ではありません") if revenue && revenue.book&.id != book_id
+    errors.add(:client, :other_book) if client && client.book_id != book_id
+    errors.add(:source_document, :other_book) if source_document && source_document.book_id != book_id
+    errors.add(:revenue, :other_book) if revenue && revenue.book&.id != book_id
   end
 
   # Only while it stays a draft: issuing must not touch the lines.
@@ -187,20 +188,20 @@ class Document < ApplicationRecord
 
   def has_lines_and_amount
     if current_lines.empty?
-      errors.add(:base, "明細を1行以上入力してください")
+      errors.add(:base, :no_lines)
     elsif !totals.total.positive?
-      errors.add(:base, "合計が1円以上になるようにしてください")
+      errors.add(:base, :no_total)
     end
   end
 
   def content_unchanged
-    errors.add(:base, "発行済みの書類は変更できません") if (changed - UNLOCKED_ATTRIBUTES).any?
+    errors.add(:base, :locked) if (changed - UNLOCKED_ATTRIBUTES).any?
   end
 
   def ensure_draft
     return if draft?
 
-    errors.add(:base, "発行済みの書類は削除できません")
+    errors.add(:base, :locked_against_deletion)
     throw :abort
   end
 end

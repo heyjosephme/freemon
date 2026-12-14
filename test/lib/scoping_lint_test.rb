@@ -22,7 +22,7 @@ class ScopingLintTest < ActiveSupport::TestCase
   # Class methods that read no records: building an unsaved object, enum
   # mappings and labels, and constructors that take the book from a record
   # they are given.
-  HARMLESS = %w[new default_name current_year category_name copy_of receipt_from from_expense transaction human_attribute_name model_name name
+  HARMLESS = %w[new default_name enum_label enum_choices category_choices honorific_choices interval_choices bank_account_type_choices current_year category_name copy_of receipt_from from_expense transaction human_attribute_name model_name name
                 categories purchase_channels kinds accounting_methods entity_types account_types deduction_types filing_types
                 consumption_tax_timings honorifics payment_terms statuses tax_rates bank_account_types].freeze
 

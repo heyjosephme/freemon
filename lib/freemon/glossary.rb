@@ -52,7 +52,12 @@ module Freemon
     def gloss(translation, original, locale: I18n.locale)
       return original if locale.to_s == ORIGINAL || translation.blank? || translation == original
 
-      locale.to_s.start_with?("zh") ? "#{translation}（#{original}）" : "#{translation} (#{original})"
+      with_original(translation, original, locale: locale)
+    end
+
+    # "text (original)", in the brackets of the language being written.
+    def with_original(text, original, locale: I18n.locale)
+      locale.to_s.start_with?("zh") ? "#{text}（#{original}）" : "#{text} (#{original})"
     end
 
     # What is Japanese inside a page in another language (see

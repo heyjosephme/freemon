@@ -1,0 +1,16 @@
+# Receipt extraction: why a file was turned away or a scan failed.
+ja:
+  receipt_extraction:
+    rejected:
+      empty: ファイルが空です
+      too_large: ファイルが大きすぎます（%{size}MB、上限%{limit}MB）
+      unsupported_type: 対応していない形式です（%{type}）。JPEG・PNG・WebP・HEIC・PDF に対応しています
+      too_small: 画像が小さすぎます（%{width}×%{height}px、長辺%{minimum}px以上が必要）
+      unreadable_image: 画像を開けません（%{detail}）
+      too_many_pages: PDFのページ数が多すぎます（%{pages}ページ、上限%{limit}ページ）
+      no_pages: PDFにページがありません
+      encrypted_pdf: パスワード付きのPDFは読み取れません
+      unreadable_pdf: PDFを開けません（%{detail}）
+    failed:
+      incomplete: "応答が完了しませんでした (stop_reason: %{stop_reason})"
+      off_schema: 応答がスキーマに合いません

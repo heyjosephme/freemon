@@ -53,6 +53,9 @@ necessary_expenses:
 household_apportionment:
   ja: 家事按分
   en: Business-use apportionment
+business_use_ratio:
+  ja: 家事按分率
+  en: Business-use ratio
 salary_income:
   ja: 給与所得
   en: Salary income
@@ -119,6 +122,18 @@ reconstruction_tax:
 resident_tax:
   ja: 住民税
   en: Resident tax
+individual_dc_pension:
+  ja: 個人型確定拠出年金
+  en: Individual defined-contribution pension
+bankruptcy_prevention_mutual_aid:
+  ja: 倒産防止共済
+  en: Bankruptcy Prevention Mutual Aid
+ordinary_collection:
+  ja: 普通徴収
+  en: Ordinary collection
+retirement_income:
+  ja: 退職所得
+  en: Retirement income
 small_enterprise_mutual_aid:
   ja: 小規模企業共済
   en: Small Enterprise Mutual Aid

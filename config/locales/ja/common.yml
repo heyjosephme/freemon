@@ -14,3 +14,4 @@ ja:
       year_month: "%Y年%-m月"
       month: "%-m月"
       full: "%Y年%-m月%-d日"
+      month_name: "%-m月"

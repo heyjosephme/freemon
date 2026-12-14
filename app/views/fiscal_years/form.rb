@@ -27,7 +27,7 @@ class Views::FiscalYears::Form < Views::Base
 
         div(class: "mb-4") do
           f.label :consumption_tax_timing, "消費税を経費にする時期 (When consumption tax is expensed)", class: LABEL
-          f.select :consumption_tax_timing, FiscalYear::CONSUMPTION_TAX_TIMING_LABELS.invert, {}, class: input_classes
+          f.select :consumption_tax_timing, FiscalYear.enum_choices(:consumption_tax_timing), {}, class: input_classes
           p(class: "mt-1 text-sm text-muted") do
             plain "税込経理では、納める消費税が租税公課（経費）になります。未払計上はこの年の、納付時は翌年の所得から引きます（ダッシュボードの事業利益には含めません）。"
           end

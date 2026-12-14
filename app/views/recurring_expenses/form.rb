@@ -11,15 +11,15 @@ class Views::RecurringExpenses::Form < Views::Base
         field(f, :description, "内容 (Description)", type: :text_field, placeholder: "例: 家賃、インターネット、電気代")
         field(f, :amount, "金額 税込 (Amount, tax included)", type: :number_field, min: 1, placeholder: "¥",
           hint: "毎回同じ金額なら入力します。電気代・携帯代など毎回変わるなら空欄にして、登録のときに入力します。")
-        select_field(f, :category, "カテゴリ (Category)", Expense::CATEGORY_LABELS.map { |key, label| [ label, key ] })
+        select_field(f, :category, "カテゴリ (Category)", Expense.category_choices)
         field(f, :business_ratio, "家事按分率 (Business Use %)", type: :number_field, min: 1, max: 100,
           hint: "事業で使用している割合 (1-100%)。毎回この割合で登録されます。")
         # A select rather than a checkbox so the status can stay unset: "" saves nil.
         select_field(f, :invoice_eligible, "インボイス (Invoice)", [ [ "未設定（管理しない）", "" ], [ "あり（適格請求書あり）", true ], [ "なし", false ] ],
           hint: "住宅の家賃は消費税が非課税なので「なし」か「未設定」にします。本則課税では「あり」の経費だけが仕入税額控除の対象です。")
-        select_field(f, :purchase_channel, "購入方法 (Purchased)", Expense::PURCHASE_CHANNEL_LABELS.map { |key, label| [ label, key ] },
+        select_field(f, :purchase_channel, "購入方法 (Purchased)", Expense.enum_choices(:purchase_channel),
           hint: "口座振替・振込・カード払いや電子明細の請求は「オンライン」に。要領収書の対象になりません。")
-        select_field(f, :interval_months, "間隔 (Repeats)", RecurringExpense::INTERVALS.map { |months, label| [ label, months ] },
+        select_field(f, :interval_months, "間隔 (Repeats)", RecurringExpense.interval_choices,
           hint: "水道は2か月ごとの請求が多いです。")
         field(f, :starts_on, "初回の支払日 (First payment)", type: :date_field,
           hint: "この日の分からダッシュボードに出て、以後も同じ日（短い月は月末）の日付で登録します。手入力済みの月より後の日付にしてください。")

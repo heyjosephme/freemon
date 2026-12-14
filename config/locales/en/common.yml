@@ -14,3 +14,4 @@ en:
       year_month: "%b %Y"
       month: "%b"
       full: "%B %-d, %Y"
+      month_name: "%B"

@@ -11,12 +11,12 @@ class Views::Clients::Form < Views::Base
         field(f, :name, "名前 (Name)", placeholder: "例: 株式会社テックコープ")
         div(class: "mb-4") do
           f.label :honorific, "敬称 (Honorific)", class: LABEL
-          f.select :honorific, Client::HONORIFIC_LABELS.map { |key, label| [ label, key ] }, {}, class: "block w-full #{INPUT}"
+          f.select :honorific, Client.honorific_choices, {}, class: "block w-full #{INPUT}"
           p(class: "mt-1 text-sm text-muted") { "会社・団体は「御中」、個人は「様」です。" }
         end
         div(class: "mb-4") do
           f.label :payment_terms, "支払条件 (Payment terms)", class: LABEL
-          f.select :payment_terms, Client::PAYMENT_TERMS_LABELS.map { |key, label| [ label, key ] }, { include_blank: "指定なし" }, class: "block w-full #{INPUT}"
+          f.select :payment_terms, Client.enum_choices(:payment_terms), { include_blank: "指定なし" }, class: "block w-full #{INPUT}"
           p(class: "mt-1 text-sm text-muted") { "指定すると、この取引先への請求書の支払期限を発行日から自動で入れます（あとで変更できます）。" }
         end
         field(f, :postal_code, "郵便番号 (Postal code)", placeholder: "100-0005")

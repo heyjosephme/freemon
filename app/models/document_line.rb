@@ -8,15 +8,14 @@ class DocumentLine < ApplicationRecord
   UNIT_SUGGESTIONS = %w[時間 日 式 個].freeze
   # What a copy of a line takes with it (a 領収書 from a 請求書, 複製).
   COPIED = %i[description quantity unit unit_price tax_rate].freeze
-  TAX_RATE_LABELS = { "standard" => "10%", "reduced" => "8% (軽減)", "exempt" => "対象外" }.freeze
 
   belongs_to :document, inverse_of: :lines
 
   enum :tax_rate, { standard: 0, reduced: 1, exempt: 2 }, default: :standard
 
-  validates :description, presence: { message: "入力してください" }
-  validates :quantity, numericality: { greater_than: 0, message: "0より大きい数で入力してください" }
-  validates :unit_price, numericality: { only_integer: true, message: "整数（円）で入力してください" }
+  validates :description, presence: true
+  validates :quantity, numericality: { greater_than: 0, message: :not_positive }
+  validates :unit_price, numericality: { only_integer: true, message: :not_whole_yen }
 
   normalizes :unit, with: ->(value) { value.strip.presence }
 
@@ -26,7 +25,7 @@ class DocumentLine < ApplicationRecord
   # Whole yen, rounded down (1.5 × ¥333 = ¥499).
   def amount = (quantity.to_d * unit_price.to_i).floor
 
-  def tax_rate_label = TAX_RATE_LABELS[tax_rate]
+  def tax_rate_label = self.class.enum_label(:tax_rate, tax_rate)
 
   private
 

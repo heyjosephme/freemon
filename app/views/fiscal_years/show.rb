@@ -8,8 +8,6 @@
 class Views::FiscalYears::Show < Views::Base
   RECENT_EXPENSES = 8
   RECENT_REVENUES = 3
-  CATEGORY_CHOICES = Expense::CATEGORY_LABELS.keys.map { |key| [ Expense.category_name(key), key ] }.freeze
-  CHANNEL_CHOICES = Expense::PURCHASE_CHANNEL_LABELS.map { |key, label| [ label, key ] }.freeze
 
   # entry_date: the date of the expense just added from here, so the next one in
   # the batch starts on the same day.
@@ -53,7 +51,7 @@ class Views::FiscalYears::Show < Views::Base
   def filing_banner
     return unless @filing_year
 
-    deadlines = @filing_year.open_filing_deadlines.map { |tax, date| "#{tax} #{date.month}/#{date.day}まで" }.join("・")
+    deadlines = @filing_year.open_filing_deadlines.map { |tax, date| "#{term(tax)} #{date.month}/#{date.day}まで" }.join("・")
     div(class: "mb-6") do
       a(href: tax_summary_fiscal_year_path(@filing_year), class: "block") do
         div(class: "rounded-lg border border-warning-line bg-warning-soft px-5 py-4 flex items-center justify-between gap-4 hover:border-warning transition-colors") do
@@ -262,9 +260,9 @@ class Views::FiscalYears::Show < Views::Base
       end
       div(class: "flex flex-wrap items-center gap-2") do
         f.label :category, "カテゴリ", class: "sr-only"
-        f.select :category, CATEGORY_CHOICES, {}, class: "#{INPUT} w-44"
+        f.select :category, Expense.category_choices, {}, class: "#{INPUT} w-44"
         f.label :purchase_channel, "購入方法", class: "sr-only"
-        f.select :purchase_channel, CHANNEL_CHOICES, {}, class: "#{INPUT} w-36"
+        f.select :purchase_channel, Expense.enum_choices(:purchase_channel), {}, class: "#{INPUT} w-36"
         f.submit "追加", class: "ml-auto #{Button.classes(size: :sm)}"
       end
     end

@@ -17,6 +17,6 @@ class JournalEntryLine < ApplicationRecord
     return unless account && journal_entry&.fiscal_year
     return if account.book_id == journal_entry.fiscal_year.book_id
 
-    errors.add(:account, "この帳簿の勘定科目を選んでください")
+    errors.add(:account, :other_book)
   end
 end

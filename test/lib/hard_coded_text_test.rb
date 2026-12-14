@@ -15,7 +15,9 @@ require "prism"
 #
 # It is a search, not a proof: it knows where text usually goes, and what is
 # deliberately Japanese (the PDF, journal descriptions, sample data) is listed
-# below with its reason.
+# below with its reason. An exception's message (`raise X, "…"`) is left
+# alone: it is for the log, and what a person is told is written where the
+# exception is rescued.
 class HardCodedTextTest < ActiveSupport::TestCase
   RUBY = Dir[Rails.root.join("{app,lib/freemon}/**/*.rb")].freeze
   ERB = Dir[Rails.root.join("app/**/*.{html,text}.erb")].freeze
@@ -33,13 +35,43 @@ class HardCodedTextTest < ActiveSupport::TestCase
                     notice alert subtitle heading caption empty description summary].freeze
 
   # Whole files that are Japanese on purpose: path => why.
-  JAPANESE_FILES = {}.freeze
+  JAPANESE_FILES = {
+    "app/services/document_pdf.rb" => "a 請求書 or 領収書 is always Japanese, whatever language its author reads",
+    "app/services/journal_entry_sync.rb" => "journal descriptions are bookkeeping data, stored in Japanese",
+    "app/models/chart_of_accounts.rb" => "account names are bookkeeping data, stored in Japanese",
+    "app/models/month_shift.rb" => "reads the months written in Japanese documents",
+    "lib/freemon/demo.rb" => "sample data, which is bookkeeping data",
+    "app/services/csv_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
+    "app/services/expense_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
+    "app/services/revenue_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
+    "app/services/receipt_extraction.rb" => "its error reaches the log and the eval task only",
+    "app/services/receipt_extraction/anthropic_provider.rb" => "provider errors reach the log and the eval task only",
+    "app/services/receipt_extraction/replay_provider.rb" => "the eval task's output",
+    "app/services/receipt_extraction/evaluation.rb" => "reads Japanese company names and amounts in the eval's ground truth",
+    "app/services/receipt_extraction/japanese_date.rb" => "reads the dates printed on Japanese receipts",
+    "app/services/receipt_extraction/schema.rb" => "the prompt: it asks for a Japanese description, which becomes bookkeeping data",
+    "app/services/receipt_extraction/checker.rb" => "check reasons are stored with the scan; nothing shows them yet (see CLAUDE.md)"
+  }.freeze
 
   # Single strings: "path: the literal" => why.
   ALLOWED = {
     "app/components/base.rb: Before " => "an HTML comment naming the component, in development only",
     "lib/freemon/japanese_markup.rb: <span lang=\"ja\">" => "markup, not text",
-    "lib/freemon/japanese_markup.rb: </span>" => "markup, not text"
+    "lib/freemon/japanese_markup.rb: </span>" => "markup, not text",
+    "lib/freemon/locale.rb: 日本語" => "a language's name is written in that language",
+    "lib/freemon/locale.rb: 简体中文" => "a language's name is written in that language",
+    "app/models/client.rb: 御中" => "敬称 as printed on a document",
+    "app/models/client.rb: 様" => "敬称 as printed on a document",
+    "app/models/business_profile.rb: 普通" => "口座種別 as printed on a document",
+    "app/models/business_profile.rb: 当座" => "口座種別 as printed on a document",
+    "app/models/document.rb: 請求書" => "a document's heading, as printed",
+    "app/models/document.rb: 領収書" => "a document's heading, as printed",
+    "app/models/document.rb: として" => "a 領収書's 但し書き, as printed",
+    "app/models/document.rb: 年の年度がありません" => "an exception's message, for the log",
+    "app/models/document_line.rb: 時間" => "単位 as printed on a document",
+    "app/models/document_line.rb: 日" => "単位 as printed on a document",
+    "app/models/document_line.rb: 式" => "単位 as printed on a document",
+    "app/models/document_line.rb: 個" => "単位 as printed on a document"
   }.freeze
 
   # Not yet moved into config/locales. Each area's commit takes its files off
@@ -90,6 +122,7 @@ class HardCodedTextTest < ActiveSupport::TestCase
 
     assert_equal %w[written], ruby_findings(Rails.root.join("app/models/sample.rb"), 'validates :name, presence: { message: "入力してください" }').map(&:rule)
     assert_empty ruby_findings(Rails.root.join("app/models/sample.rb"), 'raise ArgumentError, "Unknown kind"')
+    assert_empty ruby_findings(Rails.root.join("app/models/sample.rb"), 'raise NotIssuable, "下書きではありません" unless draft?')
   end
 
   test "the scan reads templates and JavaScript too" do
@@ -156,6 +189,8 @@ class HardCodedTextTest < ActiveSupport::TestCase
     yield node, shown
     case node
     when Prism::CallNode
+      return if node.name == :raise && node.receiver.nil? # an exception's message is for the log
+
       walk(node.receiver, false, &block)
       text_method = TEXT_METHODS.include?(node.name)
       node.arguments&.arguments&.each { |argument| walk(argument, text_method && string?(argument), &block) }

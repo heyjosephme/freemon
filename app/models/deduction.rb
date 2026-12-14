@@ -12,19 +12,8 @@ class Deduction < ApplicationRecord
     other_deduction: 5   # その他の控除
   }
 
-  DEDUCTION_TYPE_LABELS = {
-    "kokumin_health" => "国民健康保険 (National Health Insurance)",
-    "kokumin_pension" => "国民年金 (National Pension)",
-    "life_insurance" => "生命保険料控除 (Life Insurance)",
-    "medical" => "医療費控除 (Medical Expenses)",
-    "furusato" => "ふるさと納税 (Furusato Nozei)",
-    "other_deduction" => "その他 (Other)"
-  }.freeze
-
   validates :deduction_type, presence: true
   validates :amount, presence: true, numericality: { greater_than: 0, only_integer: true }
 
-  def deduction_type_label
-    DEDUCTION_TYPE_LABELS[deduction_type]
-  end
+  def deduction_type_label = self.class.enum_label(:deduction_type, deduction_type)
 end

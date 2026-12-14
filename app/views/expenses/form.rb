@@ -20,7 +20,7 @@ class Views::Expenses::Form < Views::Base
 
         div(class: "mb-4") do
           f.label :category, "カテゴリ (Category)", class: LABEL
-          f.select :category, Expense::CATEGORY_LABELS.map { |k, v| [ v, k ] }, {}, class: input_classes
+          f.select :category, Expense.category_choices, {}, class: input_classes
           @expense.errors[:category].each do |error|
             p(class: "mt-1 text-sm text-negative") { error }
           end
@@ -40,7 +40,7 @@ class Views::Expenses::Form < Views::Base
 
         div(class: "mb-4") do
           f.label :purchase_channel, "購入方法 (Purchased)", class: LABEL
-          f.select :purchase_channel, Expense::PURCHASE_CHANNEL_LABELS.map { |key, label| [ label, key ] }, {}, class: input_classes
+          f.select :purchase_channel, Expense.enum_choices(:purchase_channel), {}, class: input_classes
           p(class: "mt-1 text-sm text-muted") { "オンラインは電子領収書がメールで届くので撮影は不要です。店頭・対面は紙の領収書を撮影して添付しましょう。" }
         end
 
@@ -74,7 +74,7 @@ class Views::Expenses::Form < Views::Base
   def asset_fields(f)
     div(class: "mb-4", data: { controller: "asset-fields" }) do
       f.label :kind, "区分 (Type)", class: LABEL
-      f.select :kind, Expense::KIND_LABELS.map { |key, label| [ label, key ] }, {},
+      f.select :kind, Expense.enum_choices(:kind), {},
         class: input_classes, data: { asset_fields_target: "kind", action: "asset-fields#toggle" }
       p(class: "mt-1 text-sm text-muted") { "10万円以上のパソコン・カメラ・家具などは「設備・資産」にすると、償却方法に沿って計上されます。" }
 
@@ -82,7 +82,7 @@ class Views::Expenses::Form < Views::Base
         legend(class: "px-1 text-sm font-medium text-ink") { "設備・資産の場合" }
         div(class: "mb-4") do
           f.label :accounting_method, "償却方法 (Accounting method)", class: LABEL
-          f.select :accounting_method, [ [ "自動（金額から判定）", "" ], *Expense::ACCOUNTING_METHOD_LABELS.map { |key, label| [ label, key ] } ], {},
+          f.select :accounting_method, [ [ "自動（金額から判定）", "" ], *Expense.enum_choices(:accounting_method) ], {},
             class: input_classes
           p(class: "mt-1 text-sm text-muted") { "自動: 10万円未満は全額経費、40万円未満（2026年3月までの取得は30万円未満）は少額減価償却資産の特例（青色申告）、それ以上は定額法。" }
           @expense.errors[:accounting_method].each do |error|
