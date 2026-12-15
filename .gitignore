@@ -42,3 +42,6 @@
 !/eval/receipts/README.md
 !/eval/receipts/ground_truth.example.csv
 /eval/runs/
+
+# Each person's own Claude Code settings.
+/.claude/settings.local.json
