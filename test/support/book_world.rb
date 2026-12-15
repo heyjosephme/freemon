@@ -12,6 +12,9 @@ class BookWorld
               :journal_entry, :account, :recurring_expense, :client, :business_profile, :business_address, :bank_account, :document, :issued_document,
               :receipt_scan
 
+  # Everything money touches points into the same book: the sale is received
+  # into its bank account and the expense paid from it (set once the bank
+  # account exists, in build_billing), and the earlier year has opening balances.
   def initialize(test, marker:)
     @marker = marker
     @user = test.create_user(email_address: "#{marker.unicode_normalize(:nfkd).gsub(/[^a-z0-9]/i, "").presence || SecureRandom.hex(4)}-#{SecureRandom.hex(3)}@example.com")
@@ -88,6 +91,10 @@ class BookWorld
     @business_profile = book.create_business_profile!(trade_name: "#{marker}事務所", name: "#{marker} 太郎")
     @business_address = book.business_addresses.create!(label: "#{marker}の自宅", address: "#{marker}県#{marker}市1-2-3")
     @bank_account = book.bank_accounts.create!(label: "#{marker}の口座", bank_name: "#{marker}銀行", number: "1234567", holder: "#{marker} タロウ")
+    revenue.update!(received_on: Date.new(YEAR, 4, 30), deposit_account: bank_account.account)
+    expense.update!(payment_account: bank_account.account)
+    recurring_expense.update!(payment_account: bank_account.account)
+    OpeningBalances.new(book).save(bank_account.account.id.to_s => "1000000")
     @client = book.clients.create!(name: "#{marker}株式会社")
     @issued_document = new_document("#{marker}への請求 (4月分)", Date.new(YEAR, 4, 30)).tap(&:save!).tap(&:issue!) # INV-2099-001
     @document = new_document("#{marker}への請求 (5月分)", Date.new(YEAR, 5, 31)).tap(&:save!)                     # INV-2099-002, a draft

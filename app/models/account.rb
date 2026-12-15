@@ -16,6 +16,8 @@ class Account < ApplicationRecord
 
   belongs_to :book
   has_many :journal_entry_lines, dependent: :restrict_with_error
+  # The bank account it is the journal's side of, if any (and while that exists).
+  has_one :bank_account, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: { scope: :book_id }
   validates :name, presence: true

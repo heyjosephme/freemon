@@ -39,7 +39,8 @@ class Freemon::LauncherTest < ActiveSupport::TestCase
     # The live database: everything it had, under one user and one book.
     assert_equal "owner@freemon.localhost", value(@database, "SELECT email_address FROM users")
     assert_equal [ 1, 1 ], [ value(@database, "SELECT COUNT(*) FROM users"), value(@database, "SELECT COUNT(*) FROM books") ]
-    assert_equal [ 41, 60, 116 ], %w[revenues expenses journal_entries].map { |table| value(@database, "SELECT COUNT(*) FROM #{table}") }
+    # 116 entries as they were, and the collection of each of the 41 sales (AddMoneyAccountsAndCollections).
+    assert_equal [ 41, 60, 157 ], %w[revenues expenses journal_entries].map { |table| value(@database, "SELECT COUNT(*) FROM #{table}") }
     assert_equal 0, value(@database, "SELECT COUNT(*) FROM fiscal_years WHERE book_id IS NOT (SELECT id FROM books)")
 
     # Nothing to migrate now, so no second snapshot.
@@ -54,7 +55,7 @@ class Freemon::LauncherTest < ActiveSupport::TestCase
     assert_not_includes output, "Backed up"
     assert_empty Dir[File.join(@home, "backups", "*")]
     assert_equal "owner@freemon.localhost", value(@database, "SELECT email_address FROM users")
-    assert_equal [ 1, 0, 23 ], [ "books", "fiscal_years", "accounts" ].map { |table| value(@database, "SELECT COUNT(*) FROM #{table}") }
+    assert_equal [ 1, 0, ChartOfAccounts::DEFAULTS.size ], [ "books", "fiscal_years", "accounts" ].map { |table| value(@database, "SELECT COUNT(*) FROM #{table}") }
   end
 
   private

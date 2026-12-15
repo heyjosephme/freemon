@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -62,6 +62,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.boolean "is_default", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "account_id"
+    t.index ["account_id"], name: "index_bank_accounts_on_account_id", unique: true
     t.index ["book_id"], name: "index_bank_accounts_on_book_id"
     t.index ["book_id"], name: "index_bank_accounts_on_default_per_book", unique: true, where: "is_default"
   end
@@ -72,6 +74,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.integer "entity_type", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "received_notice", default: false, null: false
+    t.date "bank_ledgers_since"
     t.index ["user_id"], name: "index_books_on_user_id"
   end
 
@@ -195,7 +199,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.integer "useful_life"
     t.integer "recurring_expense_id"
     t.date "recurring_month"
+    t.integer "payment_account_id"
     t.index ["fiscal_year_id"], name: "index_expenses_on_fiscal_year_id"
+    t.index ["payment_account_id"], name: "index_expenses_on_payment_account_id"
     t.index ["recurring_expense_id", "recurring_month"], name: "index_expenses_on_recurring_expense_id_and_recurring_month", unique: true
   end
 
@@ -290,7 +296,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "book_id", null: false
+    t.integer "payment_account_id"
     t.index ["book_id"], name: "index_recurring_expenses_on_book_id"
+    t.index ["payment_account_id"], name: "index_recurring_expenses_on_payment_account_id"
   end
 
   create_table "revenues", force: :cascade do |t|
@@ -301,7 +309,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "withholding_tax", default: 0, null: false
+    t.date "received_on"
+    t.integer "deposit_account_id"
+    t.index ["deposit_account_id"], name: "index_revenues_on_deposit_account_id"
     t.index ["fiscal_year_id"], name: "index_revenues_on_fiscal_year_id"
+    t.index ["received_on"], name: "index_revenues_on_received_on"
   end
 
   create_table "salary_incomes", force: :cascade do |t|
@@ -340,6 +352,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   add_foreign_key "accounts", "books"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bank_accounts", "accounts"
   add_foreign_key "bank_accounts", "books"
   add_foreign_key "books", "users"
   add_foreign_key "business_addresses", "books"
@@ -353,6 +366,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   add_foreign_key "documents", "clients"
   add_foreign_key "documents", "documents", column: "source_document_id"
   add_foreign_key "documents", "revenues", on_delete: :nullify
+  add_foreign_key "expenses", "accounts", column: "payment_account_id"
   add_foreign_key "expenses", "fiscal_years"
   add_foreign_key "expenses", "recurring_expenses"
   add_foreign_key "fiscal_years", "books"
@@ -362,7 +376,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   add_foreign_key "receipt_scan_items", "expenses", on_delete: :nullify
   add_foreign_key "receipt_scan_items", "receipt_scans"
   add_foreign_key "receipt_scans", "books"
+  add_foreign_key "recurring_expenses", "accounts", column: "payment_account_id"
   add_foreign_key "recurring_expenses", "books"
+  add_foreign_key "revenues", "accounts", column: "deposit_account_id"
   add_foreign_key "revenues", "fiscal_years"
   add_foreign_key "salary_incomes", "fiscal_years"
   add_foreign_key "sessions", "books", on_delete: :nullify

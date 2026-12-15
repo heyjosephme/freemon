@@ -41,6 +41,16 @@ zh-CN:
           receipts_missing: "尚未上传收据的经费："
           count: "%{count}条"
           check_expenses: "在经费列表中确认 →"
+        received_notice:
+          title: 此前的销售已按销售当天到账记录
+          body: "现在可以记录到账日了。已登记的销售全部视为在其日期到账，记入%{deposits}。尚未到账的，请在销售的编辑页面取消勾选“已到账”。"
+          dismiss: 关闭
+        unreceived:
+          title:
+            other: "未到账的销售 %{count} 笔"
+          overdue: "已逾期（期限 %{date}）"
+          receive: 标记为已到账
+          receive_title: 记录为今天到账（可在编辑中修改日期）
         recurring:
           none_pending: "定期经费：没有未登记的账单 ✓"
           manage: "管理"
@@ -128,8 +138,22 @@ zh-CN:
         business_profit_target: "事业利润目标"
         business_profit_target_example: "例：5000000"
         business_profit_target_hint: "选填。销售 − 经费（家事分摊（家事按分）后）的全年目标金额（日元）。留空则不设目标。"
+        opening_balances_hint: 输入开始使用本应用那一年1月1日的存款、现金、应收账款（売掛金）等，资产负债表（貸借対照表）就会从实际余额开始。
+        opening_balances_link: 输入期初余额（期首残高） →
+        opening_balances_carried_over: 在本账簿的第一个年度输入。本年度从上一年结转。
+    # 期首残高: the opening amounts of the book's earliest year.
+    opening_balances:
+      show:
+        title: "%{year}年 %{opening_balance}"
+        intro: "按科目输入截至%{date}业务拥有和欠下的金额。留空即为0日元。"
+        posting: "保存后，会作为当天的%{opening_entry}记入日记账（仕訳帳）。"
+        invalid: 金额请输入0以上的整数（日元）。
+        capital_hint: 资产 − 负债。自动计算。
   flash:
     fiscal_years:
       created: "已创建年度。"
       updated: "已更新年度。"
       destroyed: "已删除年度。"
+      opening_balances_moved: "期初余额（期首残高）已移到%{year}年。请在设置中确认是否为%{year}年1月1日的金额。"
+    opening_balances:
+      saved: 期初余额（期首残高）已保存。

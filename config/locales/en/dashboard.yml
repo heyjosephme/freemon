@@ -42,6 +42,17 @@ en:
           receipts_missing: "Expenses with no receipt attached: "
           count: "%{count}"
           check_expenses: Check in the expense list →
+        received_notice:
+          title: Earlier sales have been recorded as received on the day of the sale
+          body: "The app now records when a sale is paid. Every sale already entered counts as received on its own date, into %{deposits}. For one that hasn't been paid yet, edit the sale and untick “Already received”."
+          dismiss: Dismiss
+        unreceived:
+          title:
+            one: "1 sale not yet received"
+            other: "%{count} sales not yet received"
+          overdue: "Overdue (due %{date})"
+          receive: Mark as received
+          receive_title: Records it as received today (edit the sale to change the date)
         recurring:
           none_pending: "Recurring expenses: nothing left to record ✓"
           manage: Manage
@@ -130,8 +141,22 @@ en:
         business_profit_target: Business profit target
         business_profit_target_example: "e.g. 5000000"
         business_profit_target_hint: Optional. The year's target for sales − expenses after business-use apportionment (家事按分), in yen. Leave it blank for no target.
+        opening_balances_hint: Enter what you had in the bank, in cash, in accounts receivable (売掛金) and so on at January 1st of the year you started using the app, and the balance sheet (貸借対照表) starts from your real balances.
+        opening_balances_link: Enter opening balances (期首残高) →
+        opening_balances_carried_over: They are entered for the book's first year. This year carries its balances over from the year before.
+    # 期首残高: the opening amounts of the book's earliest year.
+    opening_balances:
+      show:
+        title: "%{year} %{opening_balance}"
+        intro: "Enter what the business had and owed on %{date}, account by account. Blank means ¥0."
+        posting: "Saving posts them to the journal (仕訳帳) as the %{opening_entry} of that day."
+        invalid: Enter each amount as a whole number of yen, 0 or more.
+        capital_hint: Assets less liabilities. Worked out for you.
   flash:
     fiscal_years:
       created: The year has been created.
       updated: The year has been updated.
       destroyed: The year has been deleted.
+      opening_balances_moved: "The opening balances (期首残高) have moved to %{year}. Check in the year's settings that they are the amounts as of January 1st, %{year}."
+    opening_balances:
+      saved: The opening balances (期首残高) have been saved.

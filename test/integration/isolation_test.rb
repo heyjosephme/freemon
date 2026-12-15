@@ -12,6 +12,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
+    "opening_balances" => :years,
     "journal_entries" => :journal, "accounts" => :journal,
     "recurring_expenses" => :recurring,
     "clients" => :billing, "documents" => :billing,
@@ -170,6 +171,68 @@ class IsolationTest < ActionDispatch::IntegrationTest
       post fiscal_year_journal_entries_url(@mine.fiscal_year),
            params: { journal_entry: { date: "2099-06-01", description: "自分の科目へ", lines_attributes: lines.(@mine.account) } }
     end
+  end
+
+  test "an expense, a 定期経費 and a sale can't name another person's account as 支払元 or 入金先" do
+    sign_in @mine.user
+    theirs = @theirs.bank_account.account
+
+    post fiscal_year_expenses_url(@mine.fiscal_year),
+         params: { expense: { description: "よその口座から", amount: 1_000, category: "other", business_ratio: 100, date: "2099-06-01", payment_account_id: theirs.id } }
+    assert_nil @mine.book.expenses.find_by!(description: "よその口座から").payment_account
+
+    patch fiscal_year_expense_url(@mine.fiscal_year, @mine.expense), params: { expense: { payment_account_id: theirs.id } }
+    assert_not_equal theirs, @mine.expense.reload.payment_account
+
+    patch recurring_expense_url(@mine.recurring_expense), params: { recurring_expense: { payment_account_id: theirs.id } }
+    assert_not_equal theirs, @mine.recurring_expense.reload.payment_account
+
+    post fiscal_year_revenues_url(@mine.fiscal_year),
+         params: { revenue: { client_name: "よその口座へ", amount: 1_000, date: "2099-06-01", marked_received: "1", deposit_account_id: theirs.id } }
+    assert_nil @mine.book.revenues.find_by!(client_name: "よその口座へ").deposit_account
+
+    # Whatever reached the models would be refused there too.
+    assert_predicate @mine.fiscal_year.expenses.build(description: "x", amount: 1, date: Date.new(2099, 6, 1), payment_account: theirs), :invalid?
+    assert_predicate @mine.fiscal_year.revenues.build(client_name: "x", amount: 1, date: Date.new(2099, 6, 1), deposit_account: theirs), :invalid?
+    assert_predicate @mine.book.recurring_expenses.build(description: "x", starts_on: Date.new(2099, 6, 1), payment_account: theirs), :invalid?
+    assert_equal 0, JournalEntryLine.where(account: theirs).joins(:journal_entry).where(journal_entries: { fiscal_year: @mine.book.fiscal_years }).count
+  end
+
+  test "期首残高 only ever opens one's own accounts, and the forms offer only one's own" do
+    sign_in @mine.user
+    theirs = @theirs.bank_account.account
+    before = @mine.book.opening_entry.lines.pluck(:account_id, :amount).sort
+
+    patch fiscal_year_opening_balances_url(@mine.earlier_year), params: { amounts: { theirs.id => "777", @mine.bank_account.account.id => "1000000" } }
+
+    assert_redirected_to fiscal_year_opening_balances_url(@mine.earlier_year)
+    assert_equal before, @mine.book.reload.opening_entry.lines.pluck(:account_id, :amount).sort
+    assert_equal 0, @mine.book.journal_entries.joins(:lines).where(journal_entry_lines: { account_id: theirs.id }).count
+
+    [ fiscal_year_opening_balances_url(@mine.earlier_year), new_fiscal_year_expense_url(@mine.fiscal_year),
+      new_fiscal_year_revenue_url(@mine.fiscal_year), new_recurring_expense_url, fiscal_year_url(@mine.fiscal_year) ].each do |url|
+      get url
+      assert_response :success
+      assert_includes response.body, "自分の口座"
+      assert_no_match(/他人/, response.body)
+    end
+  end
+
+  test "入金済みにする and the dashboard's note only act on one's own book" do
+    sign_in @mine.user
+    unpaid = @theirs.fiscal_year.revenues.create!(client_name: "他人の未入金", amount: 1_000, date: Date.new(2099, 6, 1))
+    @theirs.book.update!(received_notice: true)
+
+    post receive_fiscal_year_revenue_url(@mine.fiscal_year, unpaid)
+    assert_response :not_found
+    post dismiss_received_notice_book_url(@theirs.book)
+    assert_response :not_found
+
+    assert_nil unpaid.reload.received_on
+    assert @theirs.book.reload.received_notice
+    get fiscal_year_url(@mine.fiscal_year)
+    assert_no_match(/他人の未入金/, response.body)
+    assert_select "#received-notice", count: 0
   end
 
   test "定期経費にする can't start from another person's expense" do

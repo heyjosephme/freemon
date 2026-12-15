@@ -20,6 +20,7 @@ class Views::Revenues::Index < Views::Base
               th(class: th_classes) { t("common.client") }
               th(class: "#{th_classes} text-right") { t(".amount") }
               th(class: "#{th_classes} text-right") { term(:consumption_tax) }
+              th(class: th_classes) { term(:payment_received) }
               th(class: th_classes) { "" }
             end
           end
@@ -36,6 +37,7 @@ class Views::Revenues::Index < Views::Base
                   end
                 end
                 td(class: "#{td_classes} text-right text-muted") { yen(revenue.consumption_tax_component) }
+                td(class: "#{td_classes} whitespace-nowrap") { receipt(revenue) }
                 td(class: "#{td_classes} text-right") do
                   div(class: "flex gap-3 justify-end") do
                     a(href: edit_fiscal_year_revenue_path(@fiscal_year, revenue), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
@@ -56,7 +58,7 @@ class Views::Revenues::Index < Views::Base
               # Hidden while its frame is empty, so the table looks the same until 複製 fills it.
               if copy_target
                 tr(class: "[&:has(turbo-frame:empty)]:hidden") do
-                  td(colspan: 5, class: "px-4 pb-3") { turbo_frame(id: Views::Revenues::CopyRow.frame_id(revenue), class: "block") }
+                  td(colspan: 6, class: "px-4 pb-3") { turbo_frame(id: Views::Revenues::CopyRow.frame_id(revenue), class: "block") }
                 end
               end
             end
@@ -66,6 +68,10 @@ class Views::Revenues::Index < Views::Base
               td(class: "#{td_classes} font-medium", colspan: 2) { t("common.total") }
               td(class: "#{td_classes} text-right font-bold") { yen(@revenues.sum(:amount)) }
               td(class: "#{td_classes} text-right text-muted") { yen(@revenues.sum { |r| r.consumption_tax_component }) }
+              td(class: "#{td_classes} text-muted") do
+                unreceived = @revenues.reject(&:received?).sum(&:received_amount)
+                plain t(".unreceived_total", amount: yen(unreceived)) if unreceived.positive?
+              end
               td { "" }
             end
           end
@@ -81,6 +87,23 @@ class Views::Revenues::Index < Views::Base
   end
 
   private
+
+  # When it was paid, or that it hasn't been, with the one button that says it was paid today.
+  def receipt(revenue)
+    if revenue.received?
+      span(class: "text-muted") { l(revenue.received_on, format: :month_day) }
+    else
+      div(class: "flex items-center gap-2") do
+        if revenue.overdue?
+          render Badge.new(text: t(".overdue", date: l(revenue.document.due_on, format: :month_day_in_text)), color: :red)
+        else
+          render Badge.new(text: t(".unreceived"), color: :yellow)
+        end
+        button_to t(".receive"), receive_fiscal_year_revenue_path(@fiscal_year, revenue),
+          title: t(".receive_title"), class: "#{LINK} text-sm whitespace-nowrap cursor-pointer"
+      end
+    end
+  end
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

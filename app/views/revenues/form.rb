@@ -19,6 +19,7 @@ class Views::Revenues::Form < Views::Base
         field(f, :withholding_tax, term(:withholding_tax), type: :number_field, min: 0, placeholder: "¥0",
           hint: t(".withholding_tax_hint"))
         field(f, :date, t("common.date"), type: :date_field)
+        receipt_fields(f)
 
         if Freemon::Demo.enabled?
           p(class: "mb-4 text-sm text-muted") { t(".no_files_in_demo") }
@@ -45,6 +46,35 @@ class Views::Revenues::Form < Views::Base
   end
 
   private
+
+  # 入金: ticked, the sale has been paid, on the day given (blank: the day of
+  # the sale) into the account chosen. Unticked, it stays in 売掛金.
+  def receipt_fields(f)
+    fieldset(id: "receipt-fields", class: "mb-4 rounded-md border border-line p-4") do
+      legend(class: "px-1 text-sm font-medium text-ink") { term(:payment_received) }
+      div(class: "mb-3 flex items-center gap-2") do
+        f.check_box :marked_received, { checked: received?, class: CHECKBOX }
+        f.label :marked_received, t(".received"), class: "text-sm text-ink"
+      end
+      p(class: "mb-3 text-sm text-muted") { t(".received_hint", receivable: term(:accounts_receivable)) }
+      field(f, :received_on, t(".received_on"), type: :date_field, hint: t(".received_on_hint"))
+      div do
+        f.label :deposit_account_id, t(".deposit_account"), class: LABEL
+        f.select :deposit_account_id, deposit_choices, {}, class: input_classes
+        @revenue.errors[:deposit_account].each do |error|
+          p(class: "mt-1 text-sm text-negative") { error }
+        end
+      end
+    end
+  end
+
+  # What the form was sent with, else whether the sale has been received.
+  def received? = @revenue.marked_received.nil? ? @revenue.received? : @revenue.marked_received
+
+  def deposit_choices
+    account = @revenue.deposit_account
+    @fiscal_year.book.deposit_choices(current: account, plain: @revenue.persisted? && account.nil? ? true : :auto)
+  end
 
   def field(f, attr, label, type:, hint: nil, **opts)
     div(class: "mb-4") do

@@ -6,7 +6,7 @@
 # has one shared book and none of this.
 class BooksController < ApplicationController
   before_action :not_in_the_demo
-  before_action :set_book, only: [ :edit, :update, :switch ]
+  before_action :set_book, only: [ :edit, :update, :switch, :dismiss_received_notice ]
   # 切り替え is how a tab left on another book catches up, so it is never refused as stale.
   skip_before_action :refuse_form_from_another_book, only: :switch
 
@@ -45,6 +45,12 @@ class BooksController < ApplicationController
   def switch
     Current.session.update!(book: @book)
     redirect_to root_path, notice: t("flash.books.switched", name: @book.name), status: :see_other
+  end
+
+  # The note has been read; it doesn't come back.
+  def dismiss_received_notice
+    @book.update!(received_notice: false)
+    redirect_back_or_to root_path, status: :see_other
   end
 
   private

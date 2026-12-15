@@ -131,7 +131,7 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Business revenue (事業収入)"
     assert_select "h1 span[lang=ja]", text: "事業収入"
     assert_select "a", text: "＋ Add a sale"
-    assert_equal [ "Date", "Client", "Amount (tax included)", "Consumption tax (消費税)", "" ], css_select("thead th").map { |th| th.text.strip }
+    assert_equal [ "Date", "Client", "Amount (tax included)", "Consumption tax (消費税)", "Payment received (入金)", "" ], css_select("thead th").map { |th| th.text.strip }
     assert_select "td p", text: "Withholding (源泉徴収) ¥51,050"
     assert_select "a[title=?]", "Duplicate for next month", text: "Duplicate"
     assert_select "button[data-turbo-confirm=?]", "Delete the sale to “株式会社テックコープ” (¥550,000)?", text: "Delete"

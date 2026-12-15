@@ -11,7 +11,11 @@ class Views::FiscalYears::Show < Views::Base
 
   # entry_date: the date of the expense just added from here, so the next one in
   # the batch starts on the same day.
-  def initialize(fiscal_year:, reserve:, months:, filing_year: nil, start_current_year: false, recurring_bills: [], entry_date: nil)
+  # payment_account: 支払元 the quick-add row starts on (the last one used, else the book's default).
+  # unreceived: the book's sales up to this year that haven't been paid.
+  # received_notice: the one-time note for books whose sales predate 入金.
+  def initialize(fiscal_year:, reserve:, months:, filing_year: nil, start_current_year: false, recurring_bills: [], entry_date: nil,
+                 payment_account: nil, unreceived: [], received_notice: false)
     @fiscal_year = fiscal_year
     @reserve = reserve
     @months = months
@@ -19,6 +23,9 @@ class Views::FiscalYears::Show < Views::Base
     @start_current_year = start_current_year
     @recurring_bills = recurring_bills
     @entry_date = entry_date if entry_date&.year == fiscal_year.year
+    @payment_account = payment_account
+    @unreceived = unreceived
+    @received_notice = received_notice
   end
 
   def view_template
@@ -30,6 +37,7 @@ class Views::FiscalYears::Show < Views::Base
 
     filing_banner
     start_year_banner
+    received_notice
     render ConsumptionTaxUnsetNotice.new(fiscal_year: @fiscal_year, method: @reserve[:consumption_method])
     year_summary
     catch_up
@@ -81,6 +89,21 @@ class Views::FiscalYears::Show < Views::Base
       button_to t(".start_year.button", year: year), fiscal_years_path,
         params: { fiscal_year: { year: year } },
         class: Button.classes(size: :sm)
+    end
+  end
+
+  # Once, for a book that had sales before 入金 was recorded: they were all
+  # taken as paid on their own date. Shown until it is dismissed.
+  def received_notice
+    return unless @received_notice
+
+    div(id: "received-notice", class: "mb-6 rounded-lg border border-info-line bg-info-soft px-5 py-4 flex items-start justify-between gap-4") do
+      div do
+        p(class: "text-sm font-semibold text-info") { t(".received_notice.title") }
+        p(class: "text-xs text-info mt-0.5") { t(".received_notice.body", deposits: term(:ordinary_deposits)) }
+      end
+      button_to t(".received_notice.dismiss"), dismiss_received_notice_book_path(@fiscal_year.book),
+        class: "text-sm font-medium text-info underline underline-offset-4 whitespace-nowrap cursor-pointer"
     end
   end
 
@@ -175,11 +198,12 @@ class Views::FiscalYears::Show < Views::Base
             p(class: "text-xs text-muted") { entered_through }
           end
           recurring_bills
+          unreceived_sales
           if notes.any?
             ul(class: "divide-y divide-line text-sm") do
               notes.each { |note| li(class: "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2", &note) }
             end
-          elsif @recurring_bills.empty? && !@fiscal_year.book.recurring_expenses.exists?
+          elsif @recurring_bills.empty? && @unreceived.empty? && !@fiscal_year.book.recurring_expenses.exists?
             p(class: "text-sm text-muted") { t(".catch_up.nothing") }
           end
         end
@@ -226,11 +250,12 @@ class Views::FiscalYears::Show < Views::Base
   def months_without_revenue
     return [] unless current_year? || @filing_year == @fiscal_year
 
-    first = @months.find { |month| month.revenue.positive? }&.month
+    # By the sale's own date: the chart's months are when money came in, which can be later or not yet.
+    with_sales = @fiscal_year.revenues.pluck(:date).map(&:month).uniq
     last = current_year? ? Date.current.month - 1 : 12
-    return [] unless first
+    return [] if with_sales.empty?
 
-    @months.select { |month| month.month.between?(first, last) && month.revenue.zero? }.map(&:month)
+    (with_sales.min..last).to_a - with_sales
   end
 
   # In-person expenses with no photo of the paper receipt (Expense#receipt_missing?).
@@ -273,6 +298,9 @@ class Views::FiscalYears::Show < Views::Base
         f.select :category, Expense.category_choices, {}, class: "#{INPUT} w-44"
         f.label :purchase_channel, t(".purchase_channel"), class: "sr-only"
         f.select :purchase_channel, Expense.enum_choices(:purchase_channel), {}, class: "#{INPUT} w-36"
+        f.label :payment_account_id, term(:payment_source), class: "sr-only"
+        f.select :payment_account_id, @fiscal_year.book.payment_source_choices(current: @payment_account, plain: @payment_account.nil? ? true : :auto),
+          { selected: @payment_account&.id }, title: term(:payment_source), class: "#{INPUT} w-44"
         f.submit t("common.add"), class: "ml-auto #{Button.classes(size: :sm)}"
       end
     end
@@ -302,6 +330,35 @@ class Views::FiscalYears::Show < Views::Base
       # rather than pushing the rest of the dashboard down.
       ul(class: "max-h-96 overflow-y-auto divide-y divide-warning-line") { @recurring_bills.each { |bill| recurring_bill(bill) } }
       record_all_fixed_bills
+    end
+  end
+
+  # Sales not paid yet (売掛金), the book's up to this year, oldest first; those past
+  # the 支払期限 of their 請求書 say so. One button says a sale was paid today; the
+  # date and the account can be changed on its form.
+  def unreceived_sales
+    return if @unreceived.empty?
+
+    div(id: "unreceived-sales", class: "mb-3 rounded-md border border-line px-3 py-2") do
+      div(class: "flex items-baseline justify-between gap-3") do
+        h3(class: "text-sm font-semibold text-ink") { t(".unreceived.title", count: @unreceived.size) }
+        span(class: "text-sm tabular-nums text-muted") { yen(@unreceived.sum(&:received_amount)) }
+      end
+      ul(class: "max-h-96 overflow-y-auto divide-y divide-line") do
+        @unreceived.each do |revenue|
+          li(class: "flex flex-wrap items-center gap-2 py-2") do
+            span(class: "w-20 shrink-0 tabular-nums text-sm text-muted") { l(revenue.date, format: revenue.date.year == @fiscal_year.year ? :month_day : :year_month) }
+            a(href: edit_fiscal_year_revenue_path(revenue.fiscal_year, revenue, return_to: ("dashboard" if revenue.fiscal_year == @fiscal_year)),
+              class: "min-w-0 flex-1 basis-32 truncate text-sm #{LINK}") { revenue.client_name }
+            if revenue.overdue?
+              render Badge.new(text: t(".unreceived.overdue", date: l(revenue.document.due_on, format: :month_day_in_text)), color: :red)
+            end
+            span(class: "tabular-nums text-sm text-ink") { yen(revenue.received_amount) }
+            button_to t(".unreceived.receive"), receive_fiscal_year_revenue_path(revenue.fiscal_year, revenue),
+              title: t(".unreceived.receive_title"), class: Button.classes(variant: :secondary, size: :sm)
+          end
+        end
+      end
     end
   end
 

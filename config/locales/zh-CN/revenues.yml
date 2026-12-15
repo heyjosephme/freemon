@@ -6,6 +6,11 @@ zh-CN:
         add: "＋ 添加销售"
         amount: "金额（含税）"
         withheld: "源泉征收（源泉徴収）%{amount}"
+        unreceived: 未到账
+        overdue: "已逾期（期限 %{date}）"
+        receive: 标记为已到账
+        receive_title: 记录为今天到账（可在编辑中修改日期）
+        unreceived_total: "未到账 %{amount}"
         duplicate: "复制"
         duplicate_title: "复制为下个月的记录"
         confirm_delete: "要删除“%{name}”的销售 %{amount} 吗？"
@@ -19,6 +24,11 @@ zh-CN:
         client_name: "客户名称"
         amount: "金额（含税）"
         withholding_tax_hint: "如果客户代扣并代缴了所得税，请填写该金额。金额（含税）保持扣除前的数额。这笔税额在确定申报（確定申告）时会作为已缴税额扣除。"
+        received: 已到账
+        received_hint: "取消勾选后，在到账之前会留在%{receivable}中。"
+        received_on: 到账日
+        received_on_hint: 留空则与销售日期相同。
+        deposit_account: 到账账户
         no_files_in_demo: "演示版不能上传文件。"
         invoices: "账单・凭证"
         file_types: "PDF、PNG、JPG（可多选）"
@@ -29,3 +39,4 @@ zh-CN:
       created: "已登记销售。"
       updated: "已更新销售。"
       deleted: "已删除销售。"
+      received: "已将“%{name}”的销售记录为 %{date} 到账。"

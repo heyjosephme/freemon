@@ -33,6 +33,35 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     end
   end
 
+  test "the sample books make a 貸借対照表 that looks real: opening balances, two bank accounts, a mix of 支払元, a sale not paid yet" do
+    travel_to Date.new(2031, 7, 15) do
+      Freemon::Demo.seed_sample_data(book)
+    end
+    last_year, this_year = book.fiscal_years.order(:year)
+    bank, net = book.bank_journal_accounts
+
+    # 期首残高, on the first year's January 1st: 1,200,000 + 300,000 + 30,000 + 550,000.
+    opening = book.opening_entry
+    assert_equal [ last_year, Date.new(2030, 1, 1) ], [ opening.fiscal_year, opening.date ]
+    assert_equal 2_080_000, OpeningBalances.new(book).capital
+
+    # 支払元: both bank accounts, 現金 and 事業主借 are all used.
+    assert_equal [ "事業主借", "普通預金（ネット銀行）", "普通預金（事業用）", "現金" ], book.expenses.includes(:payment_account).map { |expense| expense.payment_account.name }.uniq.sort
+    # 入金: June's two invoices aren't due until the end of July, so they are the ones still unpaid; May's came in on June 30th.
+    assert_equal [ Date.new(2031, 6, 15), Date.new(2031, 6, 30) ], book.revenues.unreceived.map(&:date)
+    assert_equal Date.new(2031, 6, 30), this_year.revenues.find_by!(date: Date.new(2031, 5, 31)).received_on
+    # December's was paid in January, so it is this year's cash and last year's 売掛金.
+    december = last_year.revenues.find_by!(date: Date.new(2030, 12, 31))
+    assert_equal [ Date.new(2031, 1, 31), this_year ], [ december.received_on, december.journal_entries.max_by(&:id).fiscal_year ]
+
+    [ last_year, this_year ].each do |fiscal_year|
+      sheet = Nokogiri::HTML5.fragment(ApplicationController.render(Views::FiscalYears::BalanceSheet.new(fiscal_year: fiscal_year), layout: false)).text
+      assert_includes sheet, "資産 = 負債 + 資本 ✓"
+      assert_no_match(/-¥/, sheet, "no account of #{fiscal_year.year} is below zero")
+      [ bank, net ].each { |account| assert_includes sheet, account.display_name }
+    end
+  end
+
   test "reset refuses to run outside demo mode and leaves the data alone" do
     fiscal_year = book.fiscal_years.create!(year: 2099)
     fiscal_year.revenues.create!(client_name: "実在の取引先", amount: 100_000, date: Date.new(2099, 1, 31))
@@ -72,7 +101,7 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     assert_not BankAccount.exists?(bank_name: "訪問者銀行")
     assert_equal 0, ActiveStorage::Blob.count # the demo's issued 請求書 stores no PDF
     assert_equal [ Date.current.year - 1, Date.current.year ], FiscalYear.order(:year).pluck(:year)
-    assert_equal ChartOfAccounts::DEFAULTS.size, Account.count
+    assert_equal ChartOfAccounts::DEFAULTS.size + 2, Account.count # and each bank account's own
     assert Freemon::Demo.book.accounts.exists?(code: "401")
   end
 

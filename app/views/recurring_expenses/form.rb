@@ -19,6 +19,10 @@ class Views::RecurringExpenses::Form < Views::Base
           hint: t(".invoice_hint"))
         select_field(f, :purchase_channel, t(".purchase_channel"), Expense.enum_choices(:purchase_channel),
           hint: t(".purchase_channel_hint"))
+        # Blank follows the book's default bank account, whatever it is when a bill is recorded.
+        select_field(f, :payment_account_id, term(:payment_source),
+          [ [ t(".payment_source_default"), "" ], *@recurring_expense.book.payment_source_choices(current: @recurring_expense.payment_account, plain: false) ],
+          hint: t(".payment_source_hint"), errors: :payment_account)
         select_field(f, :interval_months, t(".interval"), RecurringExpense.interval_choices,
           hint: t(".interval_hint"))
         field(f, :starts_on, t(".starts_on"), type: :date_field,
@@ -66,11 +70,11 @@ class Views::RecurringExpenses::Form < Views::Base
     end
   end
 
-  def select_field(f, attr, label, choices, hint: nil)
+  def select_field(f, attr, label, choices, hint: nil, errors: attr)
     div(class: "mb-4") do
       f.label attr, label, class: LABEL
       f.select attr, choices, {}, class: input_classes
-      field_notes(attr, hint)
+      field_notes(errors, hint)
     end
   end
 

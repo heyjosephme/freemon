@@ -97,7 +97,11 @@ class RecurringExpensesController < ApplicationController
   end
 
   def recurring_expense_params
-    params.expect(recurring_expense: [ :description, :amount, :category, :business_ratio, :invoice_eligible, :purchase_channel,
-                                       :interval_months, :starts_on, :ends_on, skipped_months: [] ])
+    permitted = params.expect(recurring_expense: [ :description, :amount, :category, :business_ratio, :invoice_eligible, :purchase_channel,
+                                                   :payment_account_id, :interval_months, :starts_on, :ends_on, skipped_months: [] ])
+    return permitted unless permitted.key?(:payment_account_id)
+
+    # 支払元 is one of this book's accounts, or none (the book's default when a bill is recorded).
+    permitted.except(:payment_account_id).merge(payment_account: Current.book.accounts.find_by(id: permitted[:payment_account_id]))
   end
 end

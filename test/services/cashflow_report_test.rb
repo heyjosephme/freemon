@@ -5,9 +5,10 @@ require "test_helper"
 class CashflowReportTest < ActiveSupport::TestCase
   setup do
     @fiscal_year = book.fiscal_years.create!(year: 2099)
-    @fiscal_year.revenues.create!(client_name: "Client A", amount: 300_000, date: Date.new(2099, 1, 15))
-    @fiscal_year.revenues.create!(client_name: "Client A", amount: 200_000, date: Date.new(2099, 3, 10))
-    @fiscal_year.revenues.create!(client_name: "Client B", amount: 600_000, date: Date.new(2099, 3, 20))
+    # Each paid on the day of the sale.
+    @fiscal_year.revenues.create!(client_name: "Client A", amount: 300_000, date: Date.new(2099, 1, 15), received_on: Date.new(2099, 1, 15))
+    @fiscal_year.revenues.create!(client_name: "Client A", amount: 200_000, date: Date.new(2099, 3, 10), received_on: Date.new(2099, 3, 10))
+    @fiscal_year.revenues.create!(client_name: "Client B", amount: 600_000, date: Date.new(2099, 3, 20), received_on: Date.new(2099, 3, 20))
     @fiscal_year.expenses.create!(description: "Laptop", amount: 100_000, category: :equipment, business_ratio: 50, date: Date.new(2099, 1, 5))
     @fiscal_year.expenses.create!(description: "Coworking", amount: 60_000, category: :office, business_ratio: 100, date: Date.new(2099, 3, 1))
     @report = CashflowReport.new(@fiscal_year)
@@ -65,12 +66,40 @@ class CashflowReportTest < ActiveSupport::TestCase
   end
 
   test "cash in is what the client paid: the sale less 源泉徴収" do
-    @fiscal_year.revenues.create!(client_name: "Client C", amount: 110_000, withholding_tax: 10_210, date: Date.new(2099, 5, 31))
+    @fiscal_year.revenues.create!(client_name: "Client C", amount: 110_000, withholding_tax: 10_210, date: Date.new(2099, 5, 31), received_on: Date.new(2099, 5, 31))
     report = CashflowReport.new(@fiscal_year)
 
     assert_equal 99_790, report.months[4].revenue # 110,000 − 10,210
     assert_equal 99_790, report.by_client.find { |slice| slice.label == "Client C" }.amount
     assert_equal 1_199_790, report.totals[:revenue] # 300,000 + 200,000 + 600,000 + 99,790
     assert_equal 1_210_000, @fiscal_year.total_revenue # the sales figure stays whole
+  end
+
+  test "cash comes in the month a sale is paid, not the month of the sale" do
+    @fiscal_year.revenues.create!(client_name: "Client C", amount: 110_000, date: Date.new(2099, 5, 31), received_on: Date.new(2099, 6, 30))
+    report = CashflowReport.new(@fiscal_year)
+
+    assert_equal [ 0, 110_000 ], report.months.values_at(4, 5).map(&:revenue) # nothing in May, the payment in June
+    assert_equal 1_210_000, report.totals[:revenue] # 1,100,000 + 110,000
+  end
+
+  test "a sale that hasn't been paid isn't cash yet" do
+    unpaid = @fiscal_year.revenues.create!(client_name: "Client C", amount: 110_000, date: Date.new(2099, 5, 31))
+
+    assert_equal 1_100_000, CashflowReport.new(@fiscal_year).totals[:revenue]
+    assert_not_includes CashflowReport.new(@fiscal_year).by_client.map(&:label), "Client C"
+    assert_equal 1_210_000, @fiscal_year.total_revenue # it is a sale all the same
+
+    unpaid.receive!(on: Date.new(2099, 7, 10))
+    assert_equal 110_000, CashflowReport.new(@fiscal_year).months[6].revenue
+  end
+
+  test "a sale paid the following year is that year's cash" do
+    earlier = book.fiscal_years.create!(year: 2098)
+    earlier.revenues.create!(client_name: "Client D", amount: 220_000, date: Date.new(2098, 12, 31), received_on: Date.new(2099, 1, 31))
+
+    assert_equal 0, CashflowReport.new(earlier).totals[:revenue]
+    assert_equal 520_000, CashflowReport.new(@fiscal_year).months[0].revenue # 300,000 of its own + 220,000 of December's
+    assert_equal [ "Client B", "Client A", "Client D" ], CashflowReport.new(@fiscal_year).by_client.map(&:label)
   end
 end

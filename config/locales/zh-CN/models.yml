@@ -167,11 +167,17 @@ zh-CN:
               taken: 这个月的账单已经登记过了
             recurring_expense:
               other_book: 这不是本账簿的定期经费
+            payment_account:
+              other_book: 请选择本账簿的账户。
         revenue:
           attributes:
             withholding_tax:
               not_whole_yen: 源泉征收税额（源泉徴収税額）请输入0以上的整数
               more_than_amount: 源泉征收税额（源泉徴収税額）不能超过金额
+            received_on:
+              before_sale: 到账日不能早于销售日期。
+            deposit_account:
+              other_book: 请选择本账簿的账户。
         recurring_expense:
           attributes:
             description:
@@ -186,6 +192,8 @@ zh-CN:
               blank: 请输入首次付款日
             ends_on:
               before_start: 结束日期必须晚于首次付款日
+            payment_account:
+              other_book: 请选择本账簿的账户。
         business_profile:
           attributes:
             base:

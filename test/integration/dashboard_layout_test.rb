@@ -104,7 +104,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
 
   test "the summary shows the twelve months and marks the one in progress" do
     travel_to Date.new(2099, 3, 10) do
-      @fiscal_year.revenues.create!(client_name: "取引先", amount: 100_000, date: Date.new(2099, 2, 28))
+      @fiscal_year.revenues.create!(client_name: "取引先", amount: 100_000, date: Date.new(2099, 2, 28), received_on: Date.new(2099, 2, 28))
 
       get fiscal_year_url(@fiscal_year)
       assert_select "#year-summary svg text", count: 12

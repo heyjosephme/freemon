@@ -32,6 +32,8 @@ class Views::FiscalYears::Form < Views::Base
           errors_for(:business_profit_target)
         end
 
+        opening_balances_link
+
         div(class: "flex gap-3") do
           f.submit(@fiscal_year.persisted? ? t("common.update") : t("common.create"),
             class: Button.classes)
@@ -43,6 +45,21 @@ class Views::FiscalYears::Form < Views::Base
   end
 
   private
+
+  # 期首残高 are entered once, for the book's earliest year; later years carry over.
+  def opening_balances_link
+    return unless @fiscal_year.persisted?
+
+    div(id: "opening-balances-link", class: "mb-6 rounded-md border border-line p-4") do
+      h3(class: "text-sm font-medium text-ink") { term(:opening_balance) }
+      if @fiscal_year.earliest?
+        p(class: "mt-1 text-sm text-muted") { t(".opening_balances_hint") }
+        p(class: "mt-2 text-sm") { a(href: fiscal_year_opening_balances_path(@fiscal_year), class: LINK) { t(".opening_balances_link") } }
+      else
+        p(class: "mt-1 text-sm text-muted") { t(".opening_balances_carried_over") }
+      end
+    end
+  end
 
   # 申告: 青色 or 白色, and for 青色 the two things its 特別控除 depends on. The amount they
   # give this year is shown under them (TaxRules).

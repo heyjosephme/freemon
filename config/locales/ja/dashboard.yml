@@ -41,6 +41,16 @@ ja:
           receipts_missing: "領収書が未添付の経費: "
           count: "%{count}件"
           check_expenses: 経費一覧で確認 →
+        received_notice:
+          title: これまでの売上は、売上日に入金されたものとして記録しました
+          body: "入金日を記録できるようになりました。登録済みの売上はすべて、その日付で%{deposits}に入金済みとしています。まだ入金されていないものは、売上の編集で「入金済み」のチェックを外してください。"
+          dismiss: 閉じる
+        unreceived:
+          title:
+            other: "未入金の売上 %{count}件"
+          overdue: "期限超過（%{date}）"
+          receive: 入金済みにする
+          receive_title: 今日入金されたものとして記録します（日付は編集で変更できます）
         recurring:
           none_pending: "定期経費: 未登録はありません ✓"
           manage: 管理
@@ -128,8 +138,22 @@ ja:
         business_profit_target: 事業利益の目標
         business_profit_target_example: "例: 5000000"
         business_profit_target_hint: 任意。売上 − 経費（按分後）の年間目標額（円）。空欄なら目標なし。
+        opening_balances_hint: アプリを使い始めた年の1月1日時点の預金・現金・売掛金などを入力すると、貸借対照表が実際の残高から始まります。
+        opening_balances_link: 期首残高を入力 →
+        opening_balances_carried_over: この帳簿の最初の年度で入力します。この年度は前年から繰り越されます。
+    # 期首残高: the opening amounts of the book's earliest year.
+    opening_balances:
+      show:
+        title: "%{year}年 %{opening_balance}"
+        intro: "%{date}時点で事業が持っていたもの・借りていたものを、科目ごとに入力します。空欄は0円です。"
+        posting: "保存すると、その日付の%{opening_entry}として仕訳帳に記帳されます。"
+        invalid: 金額は0以上の整数（円）で入力してください。
+        capital_hint: 資産 − 負債。自動で計算されます。
   flash:
     fiscal_years:
       created: 確定申告年度を作成しました。
       updated: 確定申告年度を更新しました。
       destroyed: 確定申告年度を削除しました。
+      opening_balances_moved: "期首残高を%{year}年に移しました。%{year}年1月1日時点の金額になっているか、設定から確認してください。"
+    opening_balances:
+      saved: 期首残高を保存しました。

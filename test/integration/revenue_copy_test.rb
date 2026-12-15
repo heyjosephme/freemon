@@ -40,7 +40,7 @@ class RevenueCopyTest < ActionDispatch::IntegrationTest
     get fiscal_year_revenues_url(@fiscal_year)
 
     assert_select "a[href=?][data-turbo-frame=?]", new_fiscal_year_revenue_path(@fiscal_year, from_revenue: @revenue.id), frame, text: "複製"
-    assert_select "tr[class*='turbo-frame:empty'] td[colspan='5'] turbo-frame##{frame}:empty"
+    assert_select "tr[class*='turbo-frame:empty'] td[colspan='6'] turbo-frame##{frame}:empty"
   end
 
   test "December's copy goes into next year once that year has been started" do

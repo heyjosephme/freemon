@@ -27,6 +27,9 @@ en:
     book:
       # What a user's first book is called until they rename it.
       default_name: My books
+      # Choices of 支払元 and 入金先 (Book#payment_source_choices).
+      owner_money: "%{account}: your own money or a private card"
+      plain_deposits: "%{account}, no particular account"
   activerecord:
     errors:
       models:

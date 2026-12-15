@@ -167,11 +167,17 @@ en:
               taken: This month's bill has already been recorded
             recurring_expense:
               other_book: This recurring expense isn't in these books
+            payment_account:
+              other_book: Choose an account of this book.
         revenue:
           attributes:
             withholding_tax:
               not_whole_yen: The tax withheld (源泉徴収税額) must be a whole number, 0 or more
               more_than_amount: The tax withheld (源泉徴収税額) can't be more than the amount
+            received_on:
+              before_sale: The date received can't be before the date of the sale.
+            deposit_account:
+              other_book: Choose an account of this book.
         recurring_expense:
           attributes:
             description:
@@ -186,6 +192,8 @@ en:
               blank: Please enter the date of the first payment
             ends_on:
               before_start: The end date must be after the first payment
+            payment_account:
+              other_book: Choose an account of this book.
         business_profile:
           attributes:
             base:

@@ -31,6 +31,7 @@ en:
         invoice_hint: Under the standard method (本則課税), only expenses marked “Yes” count towards the input tax credit (仕入税額控除). Under the simplified method (簡易課税) or the 20% special measure (2割特例) you can leave this unset.
         purchase_channel: Purchased
         purchase_channel_hint: An online purchase comes with an e-receipt by email, so there is nothing to photograph. For an in-person purchase, photograph the paper receipt and attach it.
+        payment_source_hint: A business credit card is treated as paid from its bank account on the day of the purchase. For something paid with your own money or a private card, choose owner's contributions (事業主借).
         no_files_in_demo: Files can't be attached in the demo.
         receipts: Receipts and invoices
         file_types: PDF, PNG or JPG (you can choose several)
@@ -69,6 +70,8 @@ en:
         invoice_hint: Rent on a home is exempt from consumption tax (消費税), so choose “No” or “Not set”. Under the standard method (本則課税), only expenses marked “Yes” count towards the input tax credit (仕入税額控除).
         purchase_channel: Purchased
         purchase_channel_hint: Choose “Online” for bills paid by direct debit, bank transfer or card, or billed with an electronic statement. They are never flagged “Receipt needed”.
+        payment_source_default: Default bank account (whichever it is when a bill is recorded)
+        payment_source_hint: Every bill is recorded as paid from here.
         interval: Repeats
         interval_hint: Water is often billed every 2 months.
         starts_on: First payment

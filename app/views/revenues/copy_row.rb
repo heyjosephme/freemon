@@ -22,6 +22,9 @@ class Views::Revenues::CopyRow < Views::Base
                 class: "my-1 flex flex-wrap items-center gap-2 rounded-md bg-primary-soft px-2 py-2",
                 data: { turbo_frame: "_top", controller: "inline-form", action: "keydown.esc->inline-form#cancel" }) do |f|
         input(type: "hidden", name: "return_to", value: @return_to) if @return_to
+        # Like any sale typed in by hand, the copy counts as received on its date, where the original was.
+        f.hidden_field :marked_received, value: "1"
+        f.hidden_field :deposit_account_id
         f.label :date, t("common.date"), class: "sr-only"
         f.date_field :date, required: true, class: "#{INPUT} w-36"
         f.label :client_name, t("common.client"), class: "sr-only"

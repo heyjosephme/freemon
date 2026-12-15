@@ -21,7 +21,10 @@ class FiscalYearsController < ApplicationController
       filing_year: open_filing_year,
       start_current_year: start_current_year?,
       recurring_bills: Current.book.recurring_expenses.pending_in(@fiscal_year.year),
-      entry_date: entry_date
+      entry_date: entry_date,
+      payment_account: remembered_payment_account,
+      unreceived: Current.book.revenues.unreceived.where(date: ..Date.new(@fiscal_year.year, 12, 31)).includes(:document, :fiscal_year).to_a,
+      received_notice: Current.book.received_notice?
     )
   end
 
@@ -37,6 +40,8 @@ class FiscalYearsController < ApplicationController
     attributes = fiscal_year_params
     @fiscal_year = fiscal_years.new(copied_settings(attributes[:year].to_i).merge(attributes.to_h.symbolize_keys))
     if @fiscal_year.save
+      # An earlier year than any before now holds the opening balances, which were typed in for another January 1st.
+      flash[:alert] = t("flash.fiscal_years.opening_balances_moved", year: @fiscal_year.year) if @fiscal_year.took_opening_balances
       redirect_to @fiscal_year, notice: t("flash.fiscal_years.created")
     else
       render Views::FiscalYears::New.new(fiscal_year: @fiscal_year), status: :unprocessable_entity
@@ -139,6 +144,12 @@ class FiscalYearsController < ApplicationController
     Date.iso8601(flash[:entry_date].to_s)
   rescue Date::Error
     nil
+  end
+
+  # 支払元 of the expense just added from the dashboard, else where a new expense starts.
+  def remembered_payment_account
+    remembered = flash[:payment_account_id]
+    remembered.nil? ? Current.book.default_payment_account : Current.book.accounts.find_by(id: remembered)
   end
 
   # Until this year has a record, the dashboard the home page lands on offers to create it.

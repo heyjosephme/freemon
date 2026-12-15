@@ -171,7 +171,8 @@ class Document < ApplicationRecord
 
   # 売上として登録: a Revenue for the tax-inclusive total (before 源泉徴収) on
   # the issue date, carrying the 源泉徴収税額, with a copy of the PDF, so removing the file from the
-  # Revenue leaves the issued copy alone.
+  # Revenue leaves the issued copy alone. It starts unreceived (売掛金), to come
+  # into the 振込先 the 請求書 asked to be paid into.
   def register_revenue!
     raise NotRegistrable, "売上として登録できません" unless revenue_registrable?
 
@@ -179,7 +180,8 @@ class Document < ApplicationRecord
 
     transaction do
       sale = fiscal_year.revenues.create!(client_name: recipient.name, amount: totals.total,
-                                          withholding_tax: totals.withholding_tax, date: issued_on)
+                                          withholding_tax: totals.withholding_tax, date: issued_on,
+                                          deposit_account: (chosen_bank_account&.account if invoice?))
       if pdf.attached?
         sale.invoices.attach(io: StringIO.new(pdf.download), filename: pdf_filename, content_type: "application/pdf")
       end

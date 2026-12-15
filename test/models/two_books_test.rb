@@ -151,6 +151,40 @@ class TwoBooksTest < ActiveSupport::TestCase
     assert_empty JournalEntry.where(fiscal_year: @theirs.fiscal_years)
   end
 
+  test "each book's bank accounts get that book's own journal accounts, under the same codes" do
+    mine = @mine.bank_accounts.create!(label: "自分の口座", bank_name: "自分銀行", number: "1")
+    theirs = @theirs.bank_accounts.create!(label: "他人の口座", bank_name: "他人銀行", number: "2")
+
+    assert_equal [ [ "102-1", @mine ], [ "102-1", @theirs ] ], [ mine, theirs ].map { |bank| [ bank.account.code, bank.account.book ] }
+    assert_equal [ "自分の口座", "現金" ], @mine.deposit_choices.map(&:first)
+    assert_equal @mine.accounts.where(code: %w[102-1 101 290]).pluck(:id).sort, @mine.payment_source_choices.map(&:last).sort
+  end
+
+  test "sales are collected, cash is counted and 消費税 is paid in each book's own accounts and years" do
+    [ @mine, @theirs ].each { |book| book.bank_accounts.create!(bank_name: "#{book.name}の銀行", number: "1") }
+    mine = @mine.fiscal_years.create!(year: 2025)
+    theirs = @theirs.fiscal_years.create!(year: 2025)
+    # Mine is paid in January 2026, a year only theirs has.
+    sale = mine.revenues.create!(client_name: "自分商事", amount: 550_000, date: Date.new(2025, 12, 31), received_on: Date.new(2026, 1, 31),
+                                 deposit_account: @mine.default_deposit_account)
+    theirs_2026 = @theirs.fiscal_years.create!(year: 2026)
+
+    assert_equal 1, sale.reload.journal_entries.count, "their 2026 is not a year of my book"
+    assert_equal 0, CashflowReport.new(theirs_2026).totals[:revenue]
+    assert_equal 0, JournalEntryLine.joins(:journal_entry).where(journal_entries: { fiscal_year_id: [ theirs.id, theirs_2026.id ] }).count
+  end
+
+  test "opening balances are each book's own, and follow that book's earliest year only" do
+    mine = @mine.fiscal_years.create!(year: 2025)
+    @theirs.fiscal_years.create!(year: 2025)
+    OpeningBalances.new(@mine).save(@mine.cash_account.id.to_s => "30000")
+
+    assert_not @theirs.fiscal_years.create!(year: 2024).took_opening_balances
+    assert_nil @theirs.opening_entry
+    assert_equal mine, @mine.reload.opening_entry.fiscal_year
+    assert_equal 0, OpeningBalances.new(@theirs).capital
+  end
+
   test "a journal line can't use another book's account" do
     entry = @mine.fiscal_years.create!(year: 2026).journal_entries.build(date: Date.new(2026, 1, 1), description: "よその科目")
     entry.lines.build(account: @theirs.accounts.find_by!(code: "102"), side: :debit, amount: 1_000)

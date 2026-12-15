@@ -8,7 +8,8 @@ require "open3"
 # (see test/support/books_migration/build_snapshot.rb); probe.rb loads it into
 # a scratch database, migrates it with today's migrations and reports what it
 # finds. Nothing may differ from what the same probe printed before books
-# existed: every row, every link, the ledger, the tax results and the reports.
+# existed: every row, every link, the ledger, the tax results and the reports
+# (but for what later migrations are meant to change, which probe.rb lists).
 class BooksMigrationTest < ActiveSupport::TestCase
   PROBE = "test/support/books_migration/probe.rb"
   TAMPER_PROBE = "test/support/books_migration/tamper_probe.rb"

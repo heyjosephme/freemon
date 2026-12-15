@@ -35,6 +35,9 @@ class Book < ApplicationRecord
   has_many :revenues, through: :fiscal_years
   has_many :expenses, through: :fiscal_years
   has_many :journal_entries, through: :fiscal_years
+  # 開始仕訳: the entry that holds the opening balances (OpeningBalances), in
+  # the book's earliest year.
+  has_one :opening_entry, as: :source, class_name: "JournalEntry", dependent: :destroy
 
   validates :name, presence: true
 
@@ -46,6 +49,47 @@ class Book < ApplicationRecord
 
   def entity_type_label = Freemon::Glossary.term(ENTITY_TYPE_TERMS.fetch(entity_type))
 
+  # --- where money is: the journal accounts a payment or a receipt can name
+
+  # A bank account's own journal account, for each the book has now, the default first.
+  def bank_journal_accounts = bank_accounts.default_first.includes(:account).filter_map(&:account)
+
+  def cash_account = accounts.find_by(code: JournalEntrySync::CASH)
+
+  def owner_account = accounts.find_by(code: JournalEntrySync::OWNER_INVESTMENT)
+
+  # Where a new expense starts as paid from: the default bank account, else 現金.
+  def default_payment_account = bank_accounts.default&.account || cash_account
+
+  # Where a sale starts as received: the default bank account. Without one it
+  # is nil, which posts to the plain 普通預金.
+  def default_deposit_account = bank_accounts.default&.account
+
+  # 支払元 for a select, [[label, account id], …]: the bank accounts, 現金 and
+  # 事業主借 (the owner's own money or private card). `current` is what the
+  # record has now, kept in the list even when it is no longer offered (a
+  # deleted bank account's). The blank choice is the plain 普通預金: offered to
+  # a book without bank accounts (plain: :auto), always (true, for a record
+  # that never said) or never (false).
+  def payment_source_choices(current: nil, plain: :auto)
+    money_choices(current:, plain:) + [ owner_account ].compact.map { |account| [ I18n.t("models.book.owner_money", account: account.label), account.id ] }
+  end
+
+  # 入金先: the same without 事業主借.
+  def deposit_choices(current: nil, plain: :auto) = money_choices(current:, plain:)
+
   # 事業者情報: the saved one, or a new one for this book until it has been saved.
   def profile = business_profile || BusinessProfile.new(book: self)
+
+  private
+
+  def money_choices(current:, plain:)
+    banks = bank_accounts.default_first.includes(:account).select(&:account)
+    choices = banks.map { |bank| [ bank.display_name, bank.account_id ] }
+    choices << [ I18n.t("models.book.plain_deposits", account: Freemon::Glossary.term(:ordinary_deposits)), nil ] if plain == true || (plain == :auto && banks.empty?)
+    choices += [ cash_account ].compact.map { |account| [ account.label, account.id ] }
+    listed = choices.map(&:last) + [ owner_account&.id ]
+    choices << [ current.label, current.id ] if current && listed.exclude?(current.id)
+    choices
+  end
 end

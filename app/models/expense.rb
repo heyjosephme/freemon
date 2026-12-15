@@ -8,6 +8,11 @@ class Expense < ApplicationRecord
   # One entry, or for assets spread over years, one when bought plus one per year.
   has_many :journal_entries, as: :source, dependent: :destroy
   has_many_attached :receipts
+  # 支払元: the journal account it was paid from (a bank account's own, 現金, or
+  # 事業主借 for the owner's own money or private card). A business credit card
+  # counts as its bank account on the day of the purchase. None means the
+  # plain 普通預金, as every expense was posted before this existed.
+  belongs_to :payment_account, class_name: "Account", optional: true
 
   after_save :sync_journal_entry
   after_destroy :destroy_journal_entry
@@ -64,6 +69,7 @@ class Expense < ApplicationRecord
   validate :accounting_method_fits, if: :asset?
   validates :recurring_month, uniqueness: { scope: :recurring_expense_id }, if: :recurring_expense_id?
   validate :recurring_expense_in_the_same_book, if: :recurring_expense
+  validate :payment_account_in_the_same_book, if: :payment_account
 
   # Deductible amount after applying business use ratio (家事按分)
   def deductible_amount
@@ -146,6 +152,13 @@ class Expense < ApplicationRecord
 
   def recurring_expense_in_the_same_book
     errors.add(:recurring_expense, :other_book) if fiscal_year && recurring_expense.book_id != fiscal_year.book_id
+  end
+
+  # An expense is paid from its own book's accounts, whatever id a form sends.
+  def payment_account_in_the_same_book
+    return if fiscal_year && payment_account.book_id == fiscal_year.book_id && (payment_account.asset? || payment_account.liability?)
+
+    errors.add(:payment_account, :other_book)
   end
 
   def settle_asset_fields

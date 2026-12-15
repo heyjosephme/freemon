@@ -33,6 +33,8 @@ Rails.application.routes.draw do
     resource :salary_income, only: [ :show, :new, :create, :edit, :update, :destroy ]
     # Attached files are served here, to the book's owner, and nowhere else.
     resources :revenues, except: :show do
+      # 入金済みにする: the sale was paid today.
+      post :receive, on: :member
       resources :invoices, only: :show, controller: "revenue_invoices"
     end
     resources :expenses, except: :show do
@@ -40,6 +42,8 @@ Rails.application.routes.draw do
     end
     resources :deductions, except: :show
     resources :journal_entries, only: [ :index, :new, :create, :edit, :update, :destroy ]
+    # 期首残高: only the book's earliest year has them; any other year's leads there.
+    resource :opening_balances, only: [ :show, :update ]
 
     member do
       get :tax_summary
@@ -60,6 +64,8 @@ Rails.application.routes.draw do
   # 帳簿: a user's own books. 切り替え changes which one the session looks at.
   resources :books, only: [ :index, :new, :create, :edit, :update ] do
     post :switch, on: :member
+    # The dashboard's one-time note about sales entered before 入金 was recorded.
+    post :dismiss_received_notice, on: :member
   end
 
   resources :accounts, only: [ :index, :new, :create, :edit, :update ]

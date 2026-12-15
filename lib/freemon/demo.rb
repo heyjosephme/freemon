@@ -52,40 +52,64 @@ module Freemon
       last_year = book.fiscal_years.create!(year: today.year - 1)
       this_year = book.fiscal_years.create!(year: today.year, business_profit_target: 4_000_000)
       finished = ->(date) { date < today.beginning_of_month }
+      seed_settings(book) # first: sales and expenses name the bank accounts
+      seed_opening_balances(book, last_year)
 
       [ last_year, this_year ].each do |fiscal_year|
         fiscal_year.create_salary_income!(gross_salary: 3_000_000, tax_withheld: 75_000, social_insurance: 420_000)
         fiscal_year.deductions.create!(deduction_type: :kokumin_health, amount: 180_000)
         fiscal_year.deductions.create!(deduction_type: :kokumin_pension, amount: 100_200)
-        seed_revenues(fiscal_year, finished)
+        seed_revenues(fiscal_year, finished, today)
         seed_expenses(fiscal_year, finished)
       end
       seed_assets(last_year)
       seed_recurring_expenses(book, last_year, finished)
-      seed_settings(book)
       seed_documents(book, today)
     end
 
-    # The main client pays every month-end; the second one every third month.
-    def seed_revenues(fiscal_year, finished)
+    # 期首残高: what the business had on January 1st of the first year, two
+    # bank accounts among it, and the 売掛金 for the December before, which the
+    # client paid that January (a hand-made entry: the sale itself predates the book).
+    def seed_opening_balances(book, first_year)
+      bank, net = book.bank_journal_accounts
+      cash, receivable = %w[101 103].map { |code| book.accounts.find_by!(code:) }
+      OpeningBalances.new(book).save(bank.id.to_s => "1200000", net.id.to_s => "300000", cash.id.to_s => "30000", receivable.id.to_s => "550000")
+
+      entry = first_year.journal_entries.build(date: Date.new(first_year.year, 1, 31), description: "前年12月分の入金: #{CLIENTS.keys.first}")
+      entry.lines.build(account: bank, side: :debit, amount: 550_000)
+      entry.lines.build(account: receivable, side: :credit, amount: 550_000)
+      entry.save!
+    end
+
+    # The main client invoices every month-end and pays at the end of the next
+    # month, into the main account; the second one every third month, paying
+    # 45 days later into the other. What isn't due yet is still unreceived.
+    def seed_revenues(fiscal_year, finished, today)
+      bank, net = fiscal_year.book.bank_journal_accounts
       1.upto(12) do |month|
         CLIENTS.each_with_index do |(client_name, amount), index|
           date = index.zero? ? Date.new(fiscal_year.year, month, -1) : Date.new(fiscal_year.year, month, 15)
           next unless finished.(date) && (index.zero? || (month % 3).zero?)
 
-          fiscal_year.revenues.create!(client_name:, amount:, date:)
+          paid_on = index.zero? ? date.next_month.end_of_month : date + 45
+          fiscal_year.revenues.create!(client_name:, amount:, date:, received_on: (paid_on if paid_on <= today),
+                                       deposit_account: index.zero? ? bank : net)
         end
       end
     end
 
+    # A mix of 支払元: the two bank accounts, 現金, and the owner's private card (事業主借).
     def seed_expenses(fiscal_year, finished)
       year = fiscal_year.year
+      book = fiscal_year.book
+      bank, net = book.bank_journal_accounts
+      cash, owner = book.cash_account, book.owner_account
       [
-        { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10) },
-        { description: "Adobe Creative Cloud", amount: 86_880, category: :software, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 2, 1) },
-        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15) },
-        { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20) },
-        { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3) }
+        { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10), payment_account: bank },
+        { description: "Adobe Creative Cloud", amount: 86_880, category: :software, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 2, 1), payment_account: net },
+        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15), payment_account: cash },
+        { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20), payment_account: cash },
+        { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3), payment_account: owner }
       ].each do |attributes|
         fiscal_year.expenses.create!(attributes) if finished.(attributes[:date])
       end
@@ -94,23 +118,26 @@ module Freemon
     # One of each kind the 減価償却 and 償却資産税 pages treat differently.
     def seed_assets(fiscal_year)
       year = fiscal_year.year
+      bank, net = fiscal_year.book.bank_journal_accounts
       fiscal_year.expenses.create!(description: "MacBook Pro", amount: 298_000, category: :equipment, kind: :asset,
                                    accounting_method: :small_asset_special, useful_life: 4, business_ratio: 80,
-                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 3, 1))
+                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 3, 1), payment_account: bank)
       fiscal_year.expenses.create!(description: "撮影機材一式", amount: 480_000, category: :equipment, kind: :asset,
                                    accounting_method: :normal_depreciation, useful_life: 5, business_ratio: 100,
-                                   invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 6, 10))
+                                   invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 6, 10), payment_account: bank)
       fiscal_year.expenses.create!(description: "モニター", amount: 148_000, category: :equipment, kind: :asset,
                                    accounting_method: :lump_sum_3_year, business_ratio: 100,
-                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 9, 5))
+                                   invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 9, 5), payment_account: net)
     end
 
     # 定期経費: a fixed bill and a varying one, recorded through last month, so
-    # this month's are waiting on the dashboard.
+    # this month's are waiting on the dashboard. The first is paid from the
+    # second bank account; the other from whichever is the default.
     def seed_recurring_expenses(book, first_year, finished)
       start = Date.new(first_year.year, 1, 1)
       internet = book.recurring_expenses.create!(description: "インターネット回線", amount: 6_000, category: :communication,
-                                          business_ratio: 50, invoice_eligible: true, starts_on: start + 26)
+                                          business_ratio: 50, invoice_eligible: true, starts_on: start + 26,
+                                          payment_account: book.bank_journal_accounts.second)
       power = book.recurring_expenses.create!(description: "電気代", category: :utilities, business_ratio: 30,
                                        invoice_eligible: true, starts_on: start + 25)
 

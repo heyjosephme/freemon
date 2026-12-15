@@ -156,4 +156,53 @@ class RevenueImportTest < ActiveSupport::TestCase
   def write_file(content)
     File.join(@tmpdir, "revenues.csv").tap { |path| File.binwrite(path, content) }
   end
+
+  test "without an 入金日 column every row is received on its own date, into the default bank account" do
+    bank = book.bank_accounts.create!(bank_name: "サンプル銀行", number: "1234567")
+    import = import_csv("日付,取引先,金額\n2030-07-31,株式会社テックコープ,550000\n")
+
+    import.save!
+
+    sale = @fiscal_year.revenues.sole
+    assert_equal [ Date.new(2030, 7, 31), bank.account ], [ sale.received_on, sale.deposit_account ]
+    assert_equal 2, sale.journal_entries.count # the sale and its collection
+    assert_no_match(/入金/, import.describe(import.rows.first))
+  end
+
+  test "with an 入金日 column, a date is when it was paid and a blank cell is a sale not paid yet" do
+    import = import_csv(<<~CSV)
+      日付,取引先,金額,入金日
+      2030-07-31,株式会社テックコープ,550000,2030/8/31
+      2030-08-31,株式会社テックコープ,550000,
+      2030-09-30,株式会社テックコープ,550000,2030-09-30
+    CSV
+
+    assert_not import.errors?
+    assert_equal [ Date.new(2030, 8, 31), nil, Date.new(2030, 9, 30) ], import.rows.map { |row| row[:received_on] }
+    assert_match "(入金 2030-08-31)", import.describe(import.rows.first)
+    assert_match "(未入金)", import.describe(import.rows.second)
+
+    import.save!
+    assert_equal [ "2030-08-31" ], @fiscal_year.revenues.unreceived.map { |sale| sale.date.iso8601 }
+    assert_nil @fiscal_year.revenues.first.deposit_account # no bank account in this book: the plain 普通預金
+  end
+
+  test "rejects an 入金日 that can't be read or is before the sale" do
+    import = import_csv(<<~CSV)
+      日付,取引先,金額,入金日
+      2030-07-31,株式会社テックコープ,550000,来月
+      2030-08-31,株式会社テックコープ,550000,2030-08-01
+    CSV
+
+    assert import.errors?
+    assert_equal [ 'この行: 入金日が読めません: "来月"', "この行: 入金日は売上の日付以降にしてください" ], import.rows.map { |row| "この行: #{row.message}" }
+  end
+
+  test "a row already there is a duplicate whatever its 入金日" do
+    @fiscal_year.revenues.create!(client_name: "株式会社テックコープ", amount: 550_000, date: Date.new(2030, 7, 31))
+
+    import = import_csv("日付,取引先,金額,入金日\n2030-07-31,株式会社テックコープ,550000,2030-08-31\n")
+
+    assert_equal [ :duplicate ], import.rows.map(&:status)
+  end
 end

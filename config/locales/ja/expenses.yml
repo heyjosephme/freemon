@@ -31,6 +31,7 @@ ja:
         invoice_hint: 本則課税では「あり」の経費だけが仕入税額控除の対象です。簡易課税・2割特例なら未設定で構いません。
         purchase_channel: 購入方法
         purchase_channel_hint: オンラインは電子領収書がメールで届くので撮影は不要です。店頭・対面は紙の領収書を撮影して添付しましょう。
+        payment_source_hint: 事業用のクレジットカードは、引き落とし口座から購入日に支払ったものとして扱います。個人のお金や個人のカードで払ったものは事業主借にします。
         no_files_in_demo: デモではファイルを添付できません。
         receipts: 領収書・請求書
         file_types: PDF, PNG, JPG (複数選択可)
@@ -69,6 +70,8 @@ ja:
         invoice_hint: 住宅の家賃は消費税が非課税なので「なし」か「未設定」にします。本則課税では「あり」の経費だけが仕入税額控除の対象です。
         purchase_channel: 購入方法
         purchase_channel_hint: 口座振替・振込・カード払いや電子明細の請求は「オンライン」に。要領収書の対象になりません。
+        payment_source_default: 既定の口座（登録するときの既定）
+        payment_source_hint: ここで選んだところから支払ったものとして、毎回登録されます。
         interval: 間隔
         interval_hint: 水道は2か月ごとの請求が多いです。
         starts_on: 初回の支払日

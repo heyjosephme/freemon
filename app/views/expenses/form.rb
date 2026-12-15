@@ -26,6 +26,16 @@ class Views::Expenses::Form < Views::Base
           end
         end
 
+        div(class: "mb-4") do
+          f.label :payment_account_id, term(:payment_source), class: LABEL
+          # A blank value is the plain 普通預金: what an expense from before 支払元 has.
+          f.select :payment_account_id, payment_sources, {}, class: input_classes
+          p(class: "mt-1 text-sm text-muted") { t(".payment_source_hint") }
+          @expense.errors[:payment_account].each do |error|
+            p(class: "mt-1 text-sm text-negative") { error }
+          end
+        end
+
         asset_fields(f)
 
         field(f, :business_ratio, term(:business_use_ratio), type: :number_field, min: 1, max: 100,
@@ -69,6 +79,11 @@ class Views::Expenses::Form < Views::Base
   end
 
   private
+
+  def payment_sources
+    account = @expense.payment_account
+    @fiscal_year.book.payment_source_choices(current: account, plain: account.nil? ? true : :auto)
+  end
 
   # 区分, plus the 設備・資産 fields, which only show while 区分 is 設備・資産.
   def asset_fields(f)

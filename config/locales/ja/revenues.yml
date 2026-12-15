@@ -6,6 +6,11 @@ ja:
         add: ＋ 売上を追加
         amount: 金額 (税込)
         withheld: 源泉徴収 %{amount}
+        unreceived: 未入金
+        overdue: "期限超過（%{date}）"
+        receive: 入金済みにする
+        receive_title: 今日入金されたものとして記録します（日付は編集で変更できます）
+        unreceived_total: "未入金 %{amount}"
         duplicate: 複製
         duplicate_title: 翌月分として複製
         confirm_delete: 「%{name}」の売上 %{amount} を削除しますか？
@@ -19,6 +24,11 @@ ja:
         client_name: 取引先名
         amount: 金額 (税込)
         withholding_tax_hint: 取引先が差し引いて納めた所得税があれば入力します。金額（税込）は差し引く前のままにします。確定申告で納付済みの税額として差し引かれます。
+        received: 入金済み
+        received_hint: "チェックを外すと、入金されるまで%{receivable}に残ります。"
+        received_on: 入金日
+        received_on_hint: 空欄なら売上の日付と同じ日になります。
+        deposit_account: 入金先
         no_files_in_demo: デモではファイルを添付できません。
         invoices: 請求書・証憑
         file_types: PDF, PNG, JPG (複数選択可)
@@ -29,3 +39,4 @@ ja:
       created: 売上を登録しました。
       updated: 売上を更新しました。
       deleted: 売上を削除しました。
+      received: "「%{name}」の売上を %{date} の入金として記録しました。"

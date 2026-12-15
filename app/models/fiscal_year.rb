@@ -43,8 +43,18 @@ class FiscalYear < ApplicationRecord
 
   before_validation { self.simplified_business_class = nil unless consumption_tax_simplified? }
   after_create :post_depreciation_of_earlier_assets
+  after_create :post_collections_received_this_year
+  after_create :take_opening_balances
+  before_destroy :hand_opening_balances_on, prepend: true # before its journal entries go
   after_save :sync_consumption_tax_entries
   after_destroy { JournalEntrySync.destroy(self) }
+
+  # True for a year that has just become the book's earliest and so took over
+  # the opening balances (開始仕訳) from the year that was.
+  attr_reader :took_opening_balances
+
+  # The book's first year, which is the one that has opening balances.
+  def earliest? = book.fiscal_years.where(year: ...year).none?
 
   # A 個人事業主's accounting period is the calendar year.
   def self.current_year = Date.current.year
@@ -197,6 +207,28 @@ class FiscalYear < ApplicationRecord
     return unless book.accounts.exists?
 
     [ previous_year, self ].compact.each { |fiscal_year| JournalEntrySync.sync(fiscal_year) }
+  end
+
+  # Sales of other years that were paid in this one: their collection has been
+  # waiting for this year to exist.
+  def post_collections_received_this_year
+    return unless book.accounts.exists?
+
+    book.revenues.where(received_on: Date.new(year).all_year).where.not(fiscal_year_id: id).find_each { |revenue| JournalEntrySync.sync(revenue) }
+  end
+
+  def take_opening_balances
+    @took_opening_balances = OpeningBalances.new(book).follow_earliest_year
+  end
+
+  # The opening entry belongs to the earliest year; when that year is deleted
+  # the next one takes it rather than losing what was typed in.
+  def hand_opening_balances_on
+    entry = book.opening_entry
+    return unless entry&.fiscal_year_id == id
+
+    heir = book.fiscal_years.where.not(id: id).order(:year).first
+    entry.update!(fiscal_year: heir, date: Date.new(heir.year, 1, 1)) if heir
   end
 
   # A year created after assets were bought picks up its share of their depreciation.

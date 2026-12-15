@@ -3,11 +3,13 @@
 # Balances at the end of the year. Asset, liability and equity accounts carry
 # over from earlier years (an asset bought last year is still on the books),
 # except 事業主貸 and 事業主借, which are closed into 元入金 at every year end.
-# 元入金 is what earlier years left the business with: their income, plus
-# 事業主借, less 事業主貸.
+# 元入金 is what the business started the year with: the opening balances'
+# 元入金 (the 開始仕訳 of the book's earliest year, OpeningBalances), plus what
+# earlier years left: their income, plus 事業主借, less 事業主貸.
 class Views::FiscalYears::BalanceSheet < Views::Base
   OWNER_DRAWINGS = "190"     # 事業主貸
   OWNER_INVESTMENT = "290"   # 事業主借
+  CAPITAL = "300"            # 元入金
 
   def initialize(fiscal_year:)
     @fiscal_year = fiscal_year
@@ -29,10 +31,11 @@ class Views::FiscalYears::BalanceSheet < Views::Base
     liability_totals = accounts.by_type(:liability).to_h do |account|
       [ account, balance(account.code == OWNER_INVESTMENT ? this_year : to_date, account, credit_normal: true) ]
     end
-    equity_totals = accounts.by_type(:equity).to_h { |account| [ account, balance(to_date, account, credit_normal: true) ] }
+    # 元入金's own account is part of the 元入金 line below, not a line of its own.
+    equity_totals = accounts.by_type(:equity).where.not(code: CAPITAL).to_h { |account| [ account, balance(to_date, account, credit_normal: true) ] }
 
-    opening_capital = income(earlier) + code_balance(earlier, OWNER_INVESTMENT, credit_normal: true) -
-                      code_balance(earlier, OWNER_DRAWINGS, credit_normal: false)
+    opening_capital = code_balance(to_date, CAPITAL, credit_normal: true) + income(earlier) +
+                      code_balance(earlier, OWNER_INVESTMENT, credit_normal: true) - code_balance(earlier, OWNER_DRAWINGS, credit_normal: false)
     net_income = income(this_year)
 
     total_assets = asset_totals.values.sum

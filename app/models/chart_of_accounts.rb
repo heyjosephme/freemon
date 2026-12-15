@@ -24,6 +24,9 @@ module ChartOfAccounts
     { code: "202", name: "未払金", account_type: :liability },
     { code: "290", name: "事業主借", account_type: :liability },
 
+    # 資本 (Equity): what the opening entry (開始仕訳) balances against
+    { code: "300", name: "元入金", account_type: :equity },
+
     # 収益 (Revenue)
     { code: "401", name: "売上高", account_type: :revenue },
 

@@ -561,3 +561,23 @@ checking_bank_account:
   en: Checking
   zh-CN: 支票账户
   everyday: true
+
+# --- お金の動き: where money was paid from and when it came in
+
+payment_source:
+  ja: 支払元
+  en: Paid from
+  zh-CN: 支付来源
+payment_received:
+  ja: 入金
+  en: Payment received
+  zh-CN: 到账
+  everyday: true
+opening_balance:
+  ja: 期首残高
+  en: Opening balance
+  zh-CN: 期初余额
+opening_entry:
+  ja: 開始仕訳
+  en: Opening entry
+  zh-CN: 期初分录

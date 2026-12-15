@@ -168,11 +168,17 @@ ja:
               taken: この月の分はもう登録されています
             recurring_expense:
               other_book: この帳簿の定期経費ではありません
+            payment_account:
+              other_book: この帳簿の口座を選択してください
         revenue:
           attributes:
             withholding_tax:
               not_whole_yen: 源泉徴収税額は0以上の整数で入力してください
               more_than_amount: 源泉徴収税額は金額以下にしてください
+            received_on:
+              before_sale: 入金日は売上の日付以降にしてください
+            deposit_account:
+              other_book: この帳簿の口座を選択してください
         recurring_expense:
           attributes:
             description:
@@ -187,6 +193,8 @@ ja:
               blank: 初回の支払日を入力してください
             ends_on:
               before_start: 終了日は初回の支払日より後にしてください
+            payment_account:
+              other_book: この帳簿の口座を選択してください
         business_profile:
           attributes:
             base:

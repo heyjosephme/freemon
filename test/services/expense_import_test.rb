@@ -20,8 +20,20 @@ class ExpenseImportTest < ActiveSupport::TestCase
     assert_not import.errors?
     assert_equal({ date: Date.new(2030, 7, 1), description: "MacBook Pro", amount: 298_000, category: "equipment",
                    business_ratio: 80, invoice_eligible: true, purchase_channel: "online",
+                   payment_account: book.cash_account, # a book without bank accounts pays in 現金
                    kind: "ordinary", accounting_method: nil, useful_life: nil },
                  import.rows.first.attributes)
+  end
+
+  test "支払元 is the book's default bank account, as on the form" do
+    bank = book.bank_accounts.create!(bank_name: "サンプル銀行", number: "1234567")
+    import = import_csv("日付,内容,金額\n2030-07-01,文房具,3300\n")
+
+    import.save!
+
+    expense = @fiscal_year.expenses.sole
+    assert_equal bank.account, expense.payment_account
+    assert_equal "普通預金（サンプル銀行）", expense.journal_entries.sole.credit_lines.sole.account.name
   end
 
   test "区分, 償却方法 and 耐用年数 make an asset; a blank 償却方法 is picked from the amount" do

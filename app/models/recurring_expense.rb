@@ -19,6 +19,8 @@ class RecurringExpense < ApplicationRecord
 
   belongs_to :book
   has_many :expenses
+  # 支払元 of the bills recorded from it (see Expense). None: the book's default at the time.
+  belongs_to :payment_account, class_name: "Account", optional: true
 
   enum :category, Expense.categories, default: :other
   # Bills come by bank transfer, card or e-mail, without a paper receipt to photograph.
@@ -33,6 +35,7 @@ class RecurringExpense < ApplicationRecord
   validates :interval_months, inclusion: { in: INTERVALS.keys }
   validates :starts_on, presence: true
   validate :ends_after_it_starts
+  validate :payment_account_in_the_same_book, if: :payment_account
 
   # Every template's bills due in the year up to the end of this month that are
   # neither recorded nor skipped, oldest first. Asked of one book's templates:
@@ -47,7 +50,7 @@ class RecurringExpense < ApplicationRecord
   def self.from_expense(expense, today: Date.current)
     months = 1
     months += 1 while (expense.date >> months) < today
-    new(expense.slice(:description, :category, :amount, :business_ratio, :invoice_eligible, :purchase_channel)
+    new(expense.slice(:description, :category, :amount, :business_ratio, :invoice_eligible, :purchase_channel, :payment_account)
                .merge(book: expense.book, starts_on: expense.date >> months))
   end
 
@@ -76,7 +79,8 @@ class RecurringExpense < ApplicationRecord
 
     book.fiscal_years.find_by!(year: date.year).expenses.build(
       description:, category:, business_ratio:, invoice_eligible:, purchase_channel:, amount:, date:,
-      recurring_expense: self, recurring_month: date.beginning_of_month
+      recurring_expense: self, recurring_month: date.beginning_of_month,
+      payment_account: payment_account || book.default_payment_account
     )
   end
 
@@ -121,6 +125,12 @@ class RecurringExpense < ApplicationRecord
     Date.iso8601(value.to_s).beginning_of_month.iso8601
   rescue Date::Error
     nil
+  end
+
+  def payment_account_in_the_same_book
+    return if payment_account.book_id == book_id && (payment_account.asset? || payment_account.liability?)
+
+    errors.add(:payment_account, :other_book)
   end
 
   def ends_after_it_starts

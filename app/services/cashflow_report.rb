@@ -6,7 +6,9 @@
 #
 # Uses the FULL transaction amount (actual cash moved), deliberately distinct
 # from the tax-deductible (家事按分後) figures used by the tax calculators. For
-# a sale that is what the client paid: the amount less any 源泉徴収税額.
+# a sale that is what the client paid: the amount less any 源泉徴収税額, in the
+# month it was received (received_on), whichever year the sale itself belongs
+# to. A sale that hasn't been received isn't cash yet and isn't counted.
 class CashflowReport
   Month = Data.define(:month, :revenue, :expense, :net, :cumulative)
   Slice = Data.define(:label, :amount, :pct)
@@ -19,8 +21,8 @@ class CashflowReport
 
   def months
     @months ||= begin
-      revenue_by_month = sum_by_month(fiscal_year.revenues, &:received_amount)
-      expense_by_month = sum_by_month(fiscal_year.expenses, &:amount)
+      revenue_by_month = receipts.each_with_object(Hash.new(0)) { |r, h| h[r.received_on.month] += r.received_amount }
+      expense_by_month = fiscal_year.expenses.each_with_object(Hash.new(0)) { |e, h| h[e.date.month] += e.amount }
       cumulative = 0
       (1..12).map do |m|
         revenue = revenue_by_month[m]
@@ -34,7 +36,7 @@ class CashflowReport
 
   def by_client
     @by_client ||= build_slices(
-      fiscal_year.revenues.each_with_object(Hash.new(0)) { |r, h| h[r.client_name] += r.received_amount }
+      receipts.each_with_object(Hash.new(0)) { |r, h| h[r.client_name] += r.received_amount }
     )
   end
 
@@ -54,8 +56,9 @@ class CashflowReport
 
   private
 
-  def sum_by_month(records)
-    records.each_with_object(Hash.new(0)) { |r, h| h[r.date.month] += yield(r) }
+  # The book's sales paid during this year, including earlier years' paid late.
+  def receipts
+    @receipts ||= fiscal_year.book.revenues.where(received_on: Date.new(fiscal_year.year).all_year).to_a
   end
 
   def build_slices(totals_by_label)

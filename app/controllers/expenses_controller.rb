@@ -13,14 +13,18 @@ class ExpensesController < ApplicationController
   end
 
   def new
-    @expense = @fiscal_year.expenses.build(date: @fiscal_year.default_entry_date, business_ratio: 100)
+    @expense = @fiscal_year.expenses.build(date: @fiscal_year.default_entry_date, business_ratio: 100,
+                                           payment_account: Current.book.default_payment_account)
     render Views::Expenses::New.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to)
   end
 
   def create
     @expense = @fiscal_year.expenses.build(expense_params)
     if @expense.save
-      flash[:entry_date] = @expense.date.iso8601 if return_to # the dashboard's next quick-add starts on this day
+      if return_to # the dashboard's next quick-add starts on this day, paid from the same place
+        flash[:entry_date] = @expense.date.iso8601
+        flash[:payment_account_id] = @expense.payment_account_id.to_s # "" is the plain 普通預金
+      end
       redirect_to back_path, notice: t("flash.expenses.created")
     else
       render Views::Expenses::New.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to),
@@ -60,7 +64,11 @@ class ExpensesController < ApplicationController
 
   def expense_params
     params.expect(expense: [ :description, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,
-                             :invoice_eligible, :purchase_channel, :date, receipts: [] ]).then do |permitted|
+                             :invoice_eligible, :purchase_channel, :date, :payment_account_id, receipts: [] ]).then do |permitted|
+      # 支払元 is one of this book's accounts, or none.
+      if permitted.key?(:payment_account_id)
+        permitted = permitted.except(:payment_account_id).merge(payment_account: Current.book.accounts.find_by(id: permitted[:payment_account_id]))
+      end
       next permitted.except(:receipts) if Freemon::Demo.enabled?
       next permitted unless permitted.key?(:receipts)
 

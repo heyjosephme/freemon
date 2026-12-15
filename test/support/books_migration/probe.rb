@@ -13,7 +13,14 @@
 # The "years" section (tax results, and the reports' text) is what today's rules
 # compute, so it was printed again when tax rules became year-aware (TaxRules):
 # 基礎控除 by year, 国保 by 年度, the 経過措置 in 本則課税, and the results' new keys.
-# Counts, links and the ledger are still those of 0234246.
+# Counts, links and the ledger were those of 0234246 until sales began to be
+# collected (AddMoneyAccountsAndCollections), which is meant to add to them
+# and change nothing that was there: one more account (元入金) and one per
+# bank account, and after the existing entries a 普通預金 / 売掛金 entry for
+# each sale, on its own date (so 売掛金 ends at zero and 普通預金 holds what
+# was received). Every row from before is the same row, and every total of the
+# 貸借対照表 (資産合計, 元入金, 当期純利益) the same figure.
+# MoneyAccountsMigrationTest has the figures before and after, written out.
 
 require "json"
 

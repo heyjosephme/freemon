@@ -9,7 +9,8 @@
 #
 # Blank cells mean その他, 100% and 店頭・対面. インボイス is y (あり) or n (なし),
 # with ○/× and yes/no also accepted; a blank cell, "null" or a missing column
-# leaves it unset (nil), like a new expense in the form.
+# leaves it unset (nil), like a new expense in the form. 支払元 is the book's
+# default (its default bank account, else 現金), as on the form.
 # See CsvImport for how files are read and saved.
 class ExpenseImport < CsvImport
   MODEL = Expense
@@ -94,6 +95,7 @@ class ExpenseImport < CsvImport
       business_ratio: ratio_value(values[:business_ratio], errors),
       invoice_eligible: invoice_value(values[:invoice_eligible], errors),
       purchase_channel: channel_value(values[:purchase_channel], errors),
+      payment_account: @book.default_payment_account,
       **asset_values(values, errors)
     }
   end
