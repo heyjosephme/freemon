@@ -8,6 +8,9 @@ class AccountsTest < ApplicationSystemTestCase
 
   driven_by :rack_test
 
+  # The tests with mail read the whole mailbox, which outlives a test.
+  setup { ActionMailer::Base.deliveries.clear }
+
   test "a new person signs up, lands on this year's dashboard, signs out and back in" do
     travel_to Time.zone.local(2031, 5, 10) do
       visit root_path
