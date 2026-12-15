@@ -6,7 +6,8 @@ class DeductionsController < ApplicationController
 
   def index
     @deductions = @fiscal_year.deductions.order(:deduction_type)
-    render Views::Deductions::Index.new(fiscal_year: @fiscal_year, deductions: @deductions)
+    render Views::Deductions::Index.new(fiscal_year: @fiscal_year, deductions: @deductions,
+                                        basic_deduction: IncomeTaxCalculator.new(@fiscal_year).calculate[:basic_deduction])
   end
 
   def new

@@ -183,7 +183,7 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   end
 
   test "a loss shows as a negative figure, and 白色 has no blue deduction to mention" do
-    @fiscal_year.update!(filing_type: :white)
+    @fiscal_year.update!(blue_return: false)
     @fiscal_year.expenses.create!(description: "機材", amount: 30_000, category: :other, date: Date.new(2099, 1, 5))
 
     get fiscal_year_url(@fiscal_year)

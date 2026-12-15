@@ -7,9 +7,9 @@ require "test_helper"
 # original marked as Japanese; in Japanese the same pages show the original alone.
 class FilingInEnglishTest < ActionDispatch::IntegrationTest
   setup do
-    @fiscal_year = book.fiscal_years.create!(year: 2099)
+    @fiscal_year = book.fiscal_years.create!(year: 2026)
     @fiscal_year.create_salary_income!(gross_salary: 3_000_000, tax_withheld: 75_000, social_insurance: 420_000)
-    @fiscal_year.revenues.create!(client_name: "クライアントA", amount: 5_500_000, date: Date.new(2099, 4, 1))
+    @fiscal_year.revenues.create!(client_name: "クライアントA", amount: 5_500_000, date: Date.new(2026, 4, 1))
     @deduction = @fiscal_year.deductions.create!(deduction_type: :kokumin_pension, amount: 199_320)
     sign_in
   end
@@ -18,7 +18,7 @@ class FilingInEnglishTest < ActionDispatch::IntegrationTest
     user.update!(locale: "en")
     get tax_summary_fiscal_year_url(@fiscal_year)
 
-    assert_select "h1", text: "2099 Tax calculation results"
+    assert_select "h1", text: "2026 Tax calculation results"
     assert_select "h2", text: "Income tax (所得税): final result"
     assert_select "h2 span[lang=ja]", text: "所得税"
     assert_select "p", text: /\ATo pay: ¥[\d,]+\z/
@@ -36,18 +36,36 @@ class FilingInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "h4", text: "Standard method (本則課税)"
     assert_select "h4", text: "20% special measure (2割特例)"
     assert_select "h4 span[lang=ja]", text: "2割特例"
-    assert_select "span", text: "Recommended", count: 1
+    assert_select "span", text: "Used for this year", count: 1
+    assert_select "h3", text: "For reference: each method"
+    assert_select "#consumption-tax-unset", text: /20% special measure \(2割特例\), the method this year allows that gives the lowest amount/ do
+      assert_select "a[href='#{edit_fiscal_year_path(@fiscal_year)}']", text: "Choose it in the year's settings"
+    end
+    assert_select "#estimated-rules", count: 0 # 2026's 所得税 and 消費税 are known
+  end
+
+  test "2027's surtax is two taxes, and its special measure is the 3割特例" do
+    user.update!(locale: "en")
+    later = book.fiscal_years.create!(year: 2027)
+    later.revenues.create!(client_name: "クライアントA", amount: 5_500_000, date: Date.new(2027, 4, 1))
+    get tax_summary_fiscal_year_url(later)
+
+    assert_select "span", text: "Special reconstruction income tax (復興特別所得税), 1.1%, and Special defense income tax (防衛特別所得税), 1%"
+    assert_select "h4", text: "30% special measure (3割特例)"
+    assert_select "h4", text: "20% special measure (2割特例)", count: 0
   end
 
   test "the tax reserve explains itself in English" do
     user.update!(locale: "en")
     get tax_reserve_fiscal_year_url(@fiscal_year)
 
-    assert_select "h1", text: "2099 Tax reserve"
+    assert_select "h1", text: "2026 Tax reserve"
     assert_select "h2", text: "Recommended tax reserve"
     assert_select "p", text: "Resident tax (住民税), estimate"
     assert_select "p", text: "When to pay: by March 15 of the following year"
-    assert_select "p", text: "* Consumption tax (消費税) is calculated by the 20% special measure (2割特例), the one that costs you least."
+    assert_select "p", text: "* Consumption tax (消費税) has no setting for this year yet, so the 20% special measure (2割特例), the lowest the year allows, is used."
+    # 住民税 and 国保 on 2026's income are levied in 2027, whose rates aren't known yet.
+    assert_select "#estimated-rules", text: /Resident tax \(住民税\): fiscal 2026; National Health Insurance \(国民健康保険\): fiscal 2026/
     assert_select "li", text: /an income-based levy \(所得割\) of 10% plus a per-capita levy \(均等割\) of ¥5,000/
     assert_select "li", text: /\AEstimated tax prepayments \(予定納税\)/
     assert_select "li span[lang=ja]", text: "予定納税"
@@ -86,7 +104,7 @@ class FilingInEnglishTest < ActionDispatch::IntegrationTest
 
   test "in Japanese the same pages show the terms alone" do
     get tax_summary_fiscal_year_url(@fiscal_year)
-    assert_select "h1", text: "2099年 税額計算結果"
+    assert_select "h1", text: "2026年 税額計算結果"
     assert_select "h2", text: "所得税 最終結果"
     assert_select "p", text: /\A納付: ¥[\d,]+\z/
     assert_select "span", text: "課税所得"
@@ -95,8 +113,9 @@ class FilingInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "main span[lang]", count: 0
 
     get tax_reserve_fiscal_year_url(@fiscal_year)
-    assert_select "h1", text: "2099年 納税準備"
-    assert_select "p", text: "※ 消費税は2割特例（最も有利な方式）で計算しています。"
+    assert_select "h1", text: "2026年 納税準備"
+    assert_select "p", text: "※ 消費税はこの年の設定がまだないため、使える方式のうち最も低い額になる2割特例で計算しています。"
+    assert_select "#estimated-rules", text: /住民税: 2026年度、国民健康保険: 2026年度/
     assert_select "li", text: "前年実績に基づく予定納税（所得税・消費税の中間納付）は含みません。"
     assert_select "main span[lang]", count: 0
 

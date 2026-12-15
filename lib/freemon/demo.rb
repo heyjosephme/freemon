@@ -49,8 +49,8 @@ module Freemon
     end
 
     def seed_sample_data(book, today: Date.current)
-      last_year = book.fiscal_years.create!(year: today.year - 1, filing_type: :blue_65)
-      this_year = book.fiscal_years.create!(year: today.year, filing_type: :blue_65, business_profit_target: 4_000_000)
+      last_year = book.fiscal_years.create!(year: today.year - 1)
+      this_year = book.fiscal_years.create!(year: today.year, business_profit_target: 4_000_000)
       finished = ->(date) { date < today.beginning_of_month }
 
       [ last_year, this_year ].each do |fiscal_year|

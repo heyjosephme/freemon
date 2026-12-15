@@ -62,7 +62,7 @@ en:
         tax_inclusive: Prices include tax
         tax_inclusive_hint: When off, you enter prices before tax and consumption tax (消費税) is added on top.
         withholding: Deduct withholding (源泉徴収)
-        withholding_hint: Takes off 10.21% of the amount before tax (20.42% of the part over ¥1,000,000).
+        withholding_hint: Takes off %{rate} of the amount before tax (%{upper_rate} of the part over %{threshold}).
         # The fields of one line; a line's mistakes are listed under these names.
         line:
           description: Item

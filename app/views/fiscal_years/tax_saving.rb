@@ -12,6 +12,7 @@ class Views::FiscalYears::TaxSaving < Views::Base
       render Button.new(href: tax_summary_fiscal_year_path(@fiscal_year), size: :sm) { t(".tax_summary") }
     end
     render Disclaimer.new
+    render EstimatedRulesNotice.new(national: @sim[:income_tax_detail], resident: @sim[:resident_detail])
 
     marginal_hero
 
@@ -37,7 +38,7 @@ class Views::FiscalYears::TaxSaving < Views::Base
         h2(class: "text-sm font-semibold text-muted mb-2") { t(".marginal_rate") }
         p(class: "font-display font-semibold tabular-nums text-4xl text-primary") { "#{pct}%" }
         p(class: "text-sm text-muted mt-2") do
-          t(".marginal_rate_note", rate: pct, income_rate: income_pct)
+          t(".marginal_rate_note", rate: pct, income_rate: income_pct, resident_rate: @sim[:resident_rate_percent])
         end
       end
     end

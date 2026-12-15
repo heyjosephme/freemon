@@ -4,9 +4,9 @@ require "test_helper"
 
 class TaxReserveEstimatorTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
-    @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2099, 6, 1))
-    @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2099, 6, 1))
+    @fiscal_year = book.fiscal_years.create!(year: 2024)
+    @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2024, 6, 1))
+    @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2024, 6, 1))
     @reserve = TaxReserveEstimator.new(@fiscal_year).calculate
   end
 
@@ -33,7 +33,7 @@ class TaxReserveEstimatorTest < ActiveSupport::TestCase
 
   test "negative tax positions are clamped to zero, not negative reserves" do
     # An empty year would have a refundable/zero income tax; reserve never goes negative.
-    empty = TaxReserveEstimator.new(book.fiscal_years.create!(year: 2097, filing_type: :white)).calculate
+    empty = TaxReserveEstimator.new(book.fiscal_years.create!(year: 2097, blue_return: false)).calculate
     assert empty[:components].all? { |c| c.amount >= 0 }
     assert_operator empty[:total], :>=, 0
   end
@@ -59,5 +59,26 @@ class TaxReserveEstimatorTest < ActiveSupport::TestCase
 
     assert_equal 0, reserve[:components].find { |c| c.key == :income_tax }.amount # 184,188 − 500,000 is a refund
     assert_equal @reserve[:total] - 184_188, reserve[:total]
+  end
+
+  test "the year's 消費税 method is what is reserved; unset, the cheapest" do
+    assert @reserve[:consumption_unset]
+    assert_equal :twenty_percent, @reserve[:consumption_method]
+
+    @fiscal_year.update!(consumption_tax_method: :exempt)
+    reserve = TaxReserveEstimator.new(@fiscal_year).calculate
+    assert_equal 0, reserve[:components].find { |c| c.key == :consumption_tax }.amount
+    assert_not reserve[:consumption_unset]
+  end
+
+  test "2026's reserve is estimated: 住民税 and 国保 for 令和9年度 aren't known yet" do
+    assert_not @reserve[:estimated] # 2024: every rule is in the table
+
+    year = book.fiscal_years.create!(year: 2026)
+    reserve = TaxReserveEstimator.new(year).calculate
+    assert reserve[:estimated]
+    assert_not reserve[:income_tax_detail][:estimated]
+    assert reserve[:resident_detail][:estimated]
+    assert reserve[:health_detail][:estimated]
   end
 end

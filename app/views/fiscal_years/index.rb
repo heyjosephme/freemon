@@ -35,7 +35,7 @@ class Views::FiscalYears::Index < Views::Base
             div do
               h3(class: "font-display text-xl font-semibold text-ink mb-1") { t("common.year", year: fy.year) }
               div(class: "flex gap-2") do
-                render Badge.new(text: fy.filing_type_label, color: fy.white? ? :gray : :indigo)
+                render Badge.new(text: fy.filing_label, color: fy.white? ? :gray : :indigo)
                 render Badge.new(text: t(".this_year"), color: :green) if fy.year == FiscalYear.current_year
               end
             end

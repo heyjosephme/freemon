@@ -3688,6 +3688,9 @@
       "business_profit": 11272600,
       "consumption_tax_expense": 0,
       "income_tax": {
+        "year": 2024,
+        "estimated": false,
+        "rules_year": 2024,
         "gross_salary": 4200000,
         "salary_deduction": 1280000,
         "salary_income": 2920000,
@@ -3706,7 +3709,11 @@
         "taxable_income": 12972000,
         "income_tax_base": 2744760,
         "income_tax_marginal_rate": 0.33,
-        "reconstruction_tax": 57639,
+        "surtaxes": {
+          "reconstruction": 210
+        },
+        "surtax_rate": 0.021,
+        "surtax": 57639,
         "total_tax": 2802399,
         "salary_tax_withheld": 98000,
         "revenue_tax_withheld": 0,
@@ -3714,19 +3721,23 @@
         "final_tax": 2704399
       },
       "consumption_tax": {
+        "estimated": false,
+        "rules_year": 2024,
         "total_revenue_tax_included": 11880000,
         "output_tax": 1080000,
         "input_tax": 66000,
-        "non_eligible_tax": 45818,
-        "standard_tax": 1014000,
-        "simplified_tax": 540000,
-        "special_tax": 216000,
-        "recommended": "special",
+        "no_invoice_tax": 45818,
+        "transitional_credit": 36654,
+        "unset_invoice_tax": 0,
+        "business_class": 5,
         "methods": {
-          "standard": 1014000,
+          "standard": 977346,
           "simplified": 540000,
-          "special": 216000
+          "twenty_percent": 216000
         },
+        "chosen": null,
+        "unset": true,
+        "method": "twenty_percent",
         "payable": 216000
       },
       "reserve": {
@@ -3752,16 +3763,21 @@
           {
             "key": "health_insurance",
             "label": "国民健康保険 概算",
-            "amount": 890000,
+            "amount": 920000,
             "timing": "翌年 6月〜翌々年 3月"
           }
         ],
-        "total": 5115099,
+        "total": 5145099,
         "revenue": 11880000,
-        "reserve_rate": 43.1,
-        "monthly": 426258,
-        "recommended_consumption_method": "special",
+        "reserve_rate": 43.3,
+        "monthly": 428758,
+        "consumption_method": "twenty_percent",
+        "consumption_unset": true,
+        "estimated": false,
         "income_tax_detail": {
+          "year": 2024,
+          "estimated": false,
+          "rules_year": 2024,
           "gross_salary": 4200000,
           "salary_deduction": 1280000,
           "salary_income": 2920000,
@@ -3780,7 +3796,11 @@
           "taxable_income": 12972000,
           "income_tax_base": 2744760,
           "income_tax_marginal_rate": 0.33,
-          "reconstruction_tax": 57639,
+          "surtaxes": {
+            "reconstruction": 210
+          },
+          "surtax_rate": 0.021,
+          "surtax": 57639,
           "total_tax": 2802399,
           "salary_tax_withheld": 98000,
           "revenue_tax_withheld": 0,
@@ -3788,17 +3808,23 @@
           "final_tax": 2704399
         },
         "resident_detail": {
+          "estimated": false,
+          "rules_year": 2025,
+          "rate_percent": 10,
           "taxable": 13022000,
           "income_levy": 1299700,
           "per_capita": 5000,
           "total": 1304700
         },
         "health_detail": {
+          "estimated": false,
+          "rules_year": 2025,
           "base": 13662600,
-          "medical": 650000,
-          "support": 240000,
+          "medical": 660000,
+          "support": 260000,
           "care": 0,
-          "total": 890000
+          "children": 0,
+          "total": 920000
         }
       },
       "fixed_asset_tax": {
@@ -3927,6 +3953,9 @@
       "business_profit": 6603747,
       "consumption_tax_expense": 352000,
       "income_tax": {
+        "year": 2025,
+        "estimated": false,
+        "rules_year": 2025,
         "gross_salary": 3000000,
         "salary_deduction": 980000,
         "salary_income": 2020000,
@@ -3938,34 +3967,42 @@
         "business_income": 5601747,
         "loss_offset": 0,
         "total_income": 7621747,
-        "basic_deduction": 480000,
+        "basic_deduction": 580000,
         "social_insurance_from_salary": 420000,
         "additional_deductions": 280200,
-        "total_deductions": 1180200,
-        "taxable_income": 6441000,
-        "income_tax_base": 860700,
+        "total_deductions": 1280200,
+        "taxable_income": 6341000,
+        "income_tax_base": 840700,
         "income_tax_marginal_rate": 0.2,
-        "reconstruction_tax": 18074,
-        "total_tax": 878774,
+        "surtaxes": {
+          "reconstruction": 210
+        },
+        "surtax_rate": 0.021,
+        "surtax": 17654,
+        "total_tax": 858354,
         "salary_tax_withheld": 75000,
         "revenue_tax_withheld": 0,
         "tax_withheld": 75000,
-        "final_tax": 803774
+        "final_tax": 783354
       },
       "consumption_tax": {
+        "estimated": false,
+        "rules_year": 2025,
         "total_revenue_tax_included": 7480000,
         "output_tax": 680000,
         "input_tax": 112139,
-        "non_eligible_tax": 218,
-        "standard_tax": 567861,
-        "simplified_tax": 340000,
-        "special_tax": 136000,
-        "recommended": "special",
+        "no_invoice_tax": 218,
+        "transitional_credit": 174,
+        "unset_invoice_tax": 0,
+        "business_class": 5,
         "methods": {
-          "standard": 567861,
+          "standard": 567687,
           "simplified": 340000,
-          "special": 136000
+          "twenty_percent": 136000
         },
+        "chosen": null,
+        "unset": true,
+        "method": "twenty_percent",
         "payable": 136000
       },
       "reserve": {
@@ -3973,7 +4010,7 @@
           {
             "key": "income_tax",
             "label": "所得税",
-            "amount": 803774,
+            "amount": 783354,
             "timing": "翌年 3/15 まで"
           },
           {
@@ -3991,16 +4028,21 @@
           {
             "key": "health_insurance",
             "label": "国民健康保険 概算",
-            "amount": 812040,
+            "amount": 827958,
             "timing": "翌年 6月〜翌々年 3月"
           }
         ],
-        "total": 2403414,
+        "total": 2398912,
         "revenue": 7480000,
         "reserve_rate": 32.1,
-        "monthly": 200284,
-        "recommended_consumption_method": "special",
+        "monthly": 199909,
+        "consumption_method": "twenty_percent",
+        "consumption_unset": true,
+        "estimated": false,
         "income_tax_detail": {
+          "year": 2025,
+          "estimated": false,
+          "rules_year": 2025,
           "gross_salary": 3000000,
           "salary_deduction": 980000,
           "salary_income": 2020000,
@@ -4012,32 +4054,42 @@
           "business_income": 5601747,
           "loss_offset": 0,
           "total_income": 7621747,
-          "basic_deduction": 480000,
+          "basic_deduction": 580000,
           "social_insurance_from_salary": 420000,
           "additional_deductions": 280200,
-          "total_deductions": 1180200,
-          "taxable_income": 6441000,
-          "income_tax_base": 860700,
+          "total_deductions": 1280200,
+          "taxable_income": 6341000,
+          "income_tax_base": 840700,
           "income_tax_marginal_rate": 0.2,
-          "reconstruction_tax": 18074,
-          "total_tax": 878774,
+          "surtaxes": {
+            "reconstruction": 210
+          },
+          "surtax_rate": 0.021,
+          "surtax": 17654,
+          "total_tax": 858354,
           "salary_tax_withheld": 75000,
           "revenue_tax_withheld": 0,
           "tax_withheld": 75000,
-          "final_tax": 803774
+          "final_tax": 783354
         },
         "resident_detail": {
+          "estimated": false,
+          "rules_year": 2026,
+          "rate_percent": 10,
           "taxable": 6491000,
           "income_levy": 646600,
           "per_capita": 5000,
           "total": 651600
         },
         "health_detail": {
+          "estimated": false,
+          "rules_year": 2026,
           "base": 7191747,
-          "medical": 601783,
-          "support": 210257,
+          "medical": 587700,
+          "support": 218968,
           "care": 0,
-          "total": 812040
+          "children": 21290,
+          "total": 827958
         }
       },
       "fixed_asset_tax": {
@@ -4190,6 +4242,9 @@
       "business_profit": 5494057,
       "consumption_tax_expense": 112000,
       "income_tax": {
+        "year": 2026,
+        "estimated": false,
+        "rules_year": 2026,
         "gross_salary": 3000000,
         "salary_deduction": 980000,
         "salary_income": 2020000,
@@ -4201,34 +4256,42 @@
         "business_income": 4732057,
         "loss_offset": 0,
         "total_income": 6752057,
-        "basic_deduction": 480000,
+        "basic_deduction": 620000,
         "social_insurance_from_salary": 420000,
         "additional_deductions": 280200,
-        "total_deductions": 1180200,
-        "taxable_income": 5571000,
-        "income_tax_base": 686700,
+        "total_deductions": 1320200,
+        "taxable_income": 5431000,
+        "income_tax_base": 658700,
         "income_tax_marginal_rate": 0.2,
-        "reconstruction_tax": 14420,
-        "total_tax": 701120,
+        "surtaxes": {
+          "reconstruction": 210
+        },
+        "surtax_rate": 0.021,
+        "surtax": 13832,
+        "total_tax": 672532,
         "salary_tax_withheld": 75000,
         "revenue_tax_withheld": 0,
         "tax_withheld": 75000,
-        "final_tax": 626120
+        "final_tax": 597532
       },
       "consumption_tax": {
+        "estimated": false,
+        "rules_year": 2026,
         "total_revenue_tax_included": 6160000,
         "output_tax": 560000,
         "input_tax": 32296,
-        "non_eligible_tax": 218,
-        "standard_tax": 527704,
-        "simplified_tax": 280000,
-        "special_tax": 112000,
-        "recommended": "special",
+        "no_invoice_tax": 218,
+        "transitional_credit": 174,
+        "unset_invoice_tax": 0,
+        "business_class": 5,
         "methods": {
-          "standard": 527704,
+          "standard": 527530,
           "simplified": 280000,
-          "special": 112000
+          "twenty_percent": 112000
         },
+        "chosen": null,
+        "unset": true,
+        "method": "twenty_percent",
         "payable": 112000
       },
       "reserve": {
@@ -4236,7 +4299,7 @@
           {
             "key": "income_tax",
             "label": "所得税",
-            "amount": 626120,
+            "amount": 597532,
             "timing": "翌年 3/15 まで"
           },
           {
@@ -4254,16 +4317,21 @@
           {
             "key": "health_insurance",
             "label": "国民健康保険 概算",
-            "amount": 721593,
+            "amount": 735945,
             "timing": "翌年 6月〜翌々年 3月"
           }
         ],
-        "total": 2024313,
+        "total": 2010077,
         "revenue": 6160000,
-        "reserve_rate": 32.9,
-        "monthly": 168692,
-        "recommended_consumption_method": "special",
+        "reserve_rate": 32.6,
+        "monthly": 167506,
+        "consumption_method": "twenty_percent",
+        "consumption_unset": true,
+        "estimated": true,
         "income_tax_detail": {
+          "year": 2026,
+          "estimated": false,
+          "rules_year": 2026,
           "gross_salary": 3000000,
           "salary_deduction": 980000,
           "salary_income": 2020000,
@@ -4275,32 +4343,42 @@
           "business_income": 4732057,
           "loss_offset": 0,
           "total_income": 6752057,
-          "basic_deduction": 480000,
+          "basic_deduction": 620000,
           "social_insurance_from_salary": 420000,
           "additional_deductions": 280200,
-          "total_deductions": 1180200,
-          "taxable_income": 5571000,
-          "income_tax_base": 686700,
+          "total_deductions": 1320200,
+          "taxable_income": 5431000,
+          "income_tax_base": 658700,
           "income_tax_marginal_rate": 0.2,
-          "reconstruction_tax": 14420,
-          "total_tax": 701120,
+          "surtaxes": {
+            "reconstruction": 210
+          },
+          "surtax_rate": 0.021,
+          "surtax": 13832,
+          "total_tax": 672532,
           "salary_tax_withheld": 75000,
           "revenue_tax_withheld": 0,
           "tax_withheld": 75000,
-          "final_tax": 626120
+          "final_tax": 597532
         },
         "resident_detail": {
+          "estimated": true,
+          "rules_year": 2026,
+          "rate_percent": 10,
           "taxable": 5621000,
           "income_levy": 559600,
           "per_capita": 5000,
           "total": 564600
         },
         "health_detail": {
+          "estimated": true,
+          "rules_year": 2026,
           "base": 6322057,
-          "medical": 534730,
-          "support": 186863,
+          "medical": 522386,
+          "support": 194617,
           "care": 0,
-          "total": 721593
+          "children": 18942,
+          "total": 735945
         }
       },
       "fixed_asset_tax": {

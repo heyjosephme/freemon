@@ -25,15 +25,17 @@ class FiscalYearsController < ApplicationController
     )
   end
 
+  # A new year starts with the latest year's settings (FiscalYear#settings_for), so the
+  # dashboard's one-button start needs to send nothing but the year.
   def new
-    latest = fiscal_years.latest
-    @fiscal_year = fiscal_years.new(year: fiscal_years.suggested_new_year, filing_type: latest&.filing_type || :blue_65,
-                                  consumption_tax_timing: latest&.consumption_tax_timing || :accrued)
+    year = fiscal_years.suggested_new_year
+    @fiscal_year = fiscal_years.new(copied_settings(year).merge(year:))
     render Views::FiscalYears::New.new(fiscal_year: @fiscal_year)
   end
 
   def create
-    @fiscal_year = fiscal_years.new(fiscal_year_params)
+    attributes = fiscal_year_params
+    @fiscal_year = fiscal_years.new(copied_settings(attributes[:year].to_i).merge(attributes.to_h.symbolize_keys))
     if @fiscal_year.save
       redirect_to @fiscal_year, notice: t("flash.fiscal_years.created")
     else
@@ -144,6 +146,8 @@ class FiscalYearsController < ApplicationController
     !fiscal_years.exists?(year: FiscalYear.current_year) && @fiscal_year == fiscal_years.home
   end
 
+  def copied_settings(year) = fiscal_years.latest&.settings_for(year) || {}
+
   # The current book's years: another book's id is a 404.
   def fiscal_years = Current.book.fiscal_years
 
@@ -152,6 +156,7 @@ class FiscalYearsController < ApplicationController
   end
 
   def fiscal_year_params
-    params.expect(fiscal_year: [ :year, :filing_type, :business_profit_target, :consumption_tax_timing ])
+    params.expect(fiscal_year: [ :year, :blue_return, :bookkeeping, :submission, :business_profit_target,
+                                 :consumption_tax_method, :simplified_business_class, :consumption_tax_timing ])
   end
 end

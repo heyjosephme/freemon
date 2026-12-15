@@ -10,12 +10,7 @@
 # the 課税標準額 (rounded down to ¥1,000); below the 免税点 nothing is due, otherwise
 # 1.4% of it (rounded down to ¥100). One municipality is assumed.
 class FixedAssetTaxEstimator
-  RATE_BP = 140 # 標準税率 1.4%
-
-  # 免税点: a 課税標準額 under this is not taxed. Raised from the 令和9年度 (2027) assessment.
-  EXEMPTION_POINT = 1_800_000
-  EXEMPTION_POINT_BEFORE_RAISE = 1_500_000
-  EXEMPTION_POINT_RAISED_IN = 2027
+  # The rate and the 免税点 (a 課税標準額 under it is not taxed) are TaxRules'.
 
   MINIMUM_VALUE_PERCENT = 5
 
@@ -46,9 +41,7 @@ class FixedAssetTaxEstimator
     [ value, floor ].max
   end
 
-  def self.exemption_point(tax_year)
-    tax_year >= EXEMPTION_POINT_RAISED_IN ? EXEMPTION_POINT : EXEMPTION_POINT_BEFORE_RAISE
-  end
+  def self.exemption_point(tax_year) = TaxRules.fixed_asset_exemption_point(tax_year)
 
   def initialize(fiscal_year)
     @fiscal_year = fiscal_year
@@ -76,7 +69,7 @@ class FixedAssetTaxEstimator
       tax_base: tax_base,
       exemption_point: exemption_point,
       exempt: exempt,
-      tax: exempt ? 0 : tax_base * RATE_BP / 10_000 / 100 * 100
+      tax: exempt ? 0 : tax_base * TaxRules::FIXED_ASSET_TAX_RATE_BP / 10_000 / 100 * 100
     }
   end
 

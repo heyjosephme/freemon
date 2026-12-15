@@ -38,6 +38,16 @@ zh-CN:
       sign_out: 退出登录
       choose_year: 年度
       all_years: 所有年度
+    estimated_rules_notice:
+      # Lists what is worked out by another year's rules (TaxRules): "所得税・消費税: 2027年分".
+      text: "本年度尚未确定的税制，按已知的最近年份计算（%{parts}）。"
+      national: "%{income_tax}、%{consumption_tax}：%{year}年"
+      resident: "%{resident_tax}：%{year}年度"
+      health: "%{health_insurance}：%{year}年度"
+      separator: "；"
+    consumption_tax_unset_notice:
+      text: "本年度的%{consumption_tax}申报方式尚未设置。目前按本年度可用方式中金额最低的%{method}计算。"
+      link: "在年度设置中选择"
     alert:
       close: 关闭
     attached_files:

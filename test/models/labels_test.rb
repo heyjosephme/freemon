@@ -40,7 +40,7 @@ class LabelsTest < ActiveSupport::TestCase
 
   test "every value of every enum has a label in every language" do
     enums = { Expense => %i[category purchase_channel kind accounting_method], Deduction => %i[deduction_type],
-              FiscalYear => %i[filing_type consumption_tax_timing], Client => %i[payment_terms], Document => %i[kind status],
+              FiscalYear => %i[submission consumption_tax_timing], Client => %i[payment_terms], Document => %i[kind status],
               DocumentLine => %i[tax_rate] }
 
     I18n.available_locales.each do |locale|
@@ -112,12 +112,12 @@ class LabelsTest < ActiveSupport::TestCase
 
   test "the tax services name what they estimate in the language being read" do
     assert_equal "住民税 概算", TaxReserveEstimator.new(@fiscal_year).calculate[:components][2].label
-    assert_equal "小規模企業共済", TaxSavingSimulator::INSTRUMENTS.first.name
+    assert_equal "小規模企業共済", TaxSavingSimulator.new(@fiscal_year).instruments.first.name
 
     I18n.with_locale(:en) do
       assert_equal "Resident tax (住民税), estimate", TaxReserveEstimator.new(@fiscal_year).calculate[:components][2].label
-      assert_equal "Small Enterprise Mutual Aid (小規模企業共済)", TaxSavingSimulator::INSTRUMENTS.first.name
-      assert_match(/\AContributions/, TaxSavingSimulator::INSTRUMENTS.first.note)
+      assert_equal "Small Enterprise Mutual Aid (小規模企業共済)", TaxSavingSimulator.new(@fiscal_year).instruments.first.name
+      assert_match(/\AContributions/, TaxSavingSimulator.new(@fiscal_year).instruments.first.note)
     end
   end
 

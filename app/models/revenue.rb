@@ -22,7 +22,7 @@ class Revenue < ApplicationRecord
 
   # Extract consumption tax from tax-included amount
   def consumption_tax_component
-    amount * 10 / 110
+    amount * TaxRules::STANDARD_RATE / (100 + TaxRules::STANDARD_RATE)
   end
 
   # What the client actually pays (実額).

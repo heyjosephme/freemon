@@ -7,12 +7,8 @@
 # (tax is added on top) or tax-inclusive (tax is taken out of the total).
 #
 # 源泉徴収 is on the tax-exclusive amount: 10.21% up to ¥1,000,000 and 20.42%
-# on the part above it, rounded down. It reduces the amount billed, not the sale.
+# on the part above it, rounded down (TaxRules). It reduces the amount billed, not the sale.
 class DocumentTotals
-  WITHHOLDING_THRESHOLD = 1_000_000
-  WITHHOLDING_BASIS_POINTS = 1_021        # 10.21%
-  WITHHOLDING_UPPER_BASIS_POINTS = 2_042  # 20.42%
-
   # One tax rate's share. `percent` is nil for 対象外.
   Group = Data.define(:tax_rate, :percent, :net, :tax, :gross)
 
@@ -38,11 +34,11 @@ class DocumentTotals
   def withholding_tax
     return 0 unless @withholding && subtotal.positive?
 
-    if subtotal <= WITHHOLDING_THRESHOLD
-      subtotal * WITHHOLDING_BASIS_POINTS / 10_000
+    if subtotal <= TaxRules::WITHHOLDING_THRESHOLD
+      subtotal * TaxRules::WITHHOLDING_BASIS_POINTS / 10_000
     else
-      WITHHOLDING_THRESHOLD * WITHHOLDING_BASIS_POINTS / 10_000 +
-        (subtotal - WITHHOLDING_THRESHOLD) * WITHHOLDING_UPPER_BASIS_POINTS / 10_000
+      TaxRules::WITHHOLDING_THRESHOLD * TaxRules::WITHHOLDING_BASIS_POINTS / 10_000 +
+        (subtotal - TaxRules::WITHHOLDING_THRESHOLD) * TaxRules::WITHHOLDING_UPPER_BASIS_POINTS / 10_000
     end
   end
 

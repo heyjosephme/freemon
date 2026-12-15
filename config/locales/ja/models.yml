@@ -56,10 +56,9 @@ ja:
         furusato: ふるさと納税
         other_deduction: その他
     fiscal_year:
-      filing_type:
-        blue_65: 青色申告 65万円控除
-        blue_10: 青色申告 10万円控除
-        white: 白色申告
+      submission:
+        e_tax: e-Tax
+        paper: 書面
       consumption_tax_timing:
         accrued: 未払計上（この年の経費）
         when_paid: 納付時（翌年の経費）
@@ -108,6 +107,18 @@ ja:
       period:
         open: "%{from}〜"
         closed: "%{from}〜%{to}"
+    fiscal_year:
+      # A badge: "青色申告（控除 ¥650,000）".
+      filing_label: "%{blue_return}（控除 %{amount}）"
+      # "第五種事業（サービス業など）・みなし仕入率 50%".
+      business_class_label: "%{category}（%{description}）・%{deemed_purchase_rate} %{rate}%"
+      business_classes:
+        class_1: 卸売業
+        class_2: 小売業など
+        class_3: 製造業・建設業など
+        class_4: その他（飲食店業など）
+        class_5: サービス業など
+        class_6: 不動産業
   services:
     tax_reserve_estimator:
       income_tax:
@@ -128,13 +139,19 @@ ja:
         note: 掛金は全額が所得控除。受取時に退職所得等として課税される「課税の繰延べ」制度です。
       ideco:
         name: iDeCo（個人型確定拠出年金）
-        note: 第1号被保険者の上限は月6.8万円。掛金は全額所得控除ですが、原則60歳まで引き出せません。
+        note: 第1号被保険者の上限は、この年は%{limit}です。掛金は全額所得控除ですが、原則60歳まで引き出せません。
       sefuti:
         name: 経営セーフティ共済（倒産防止共済）
         note: 掛金は必要経費に算入（事業所得・国保も圧縮）。解約時は益金算入。40ヶ月以上の納付で全額返戻されます。
   activerecord:
     errors:
       models:
+        fiscal_year:
+          attributes:
+            consumption_tax_method:
+              not_this_year: この年には選べない方式です
+            simplified_business_class:
+              inclusion: 簡易課税の事業区分を選んでください
         expense:
           attributes:
             accounting_method:

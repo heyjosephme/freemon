@@ -12,6 +12,8 @@ class Views::FiscalYears::TaxReserve < Views::Base
       render Button.new(href: tax_summary_fiscal_year_path(@fiscal_year), size: :sm) { t(".tax_summary") }
     end
     render Disclaimer.new
+    render EstimatedRulesNotice.new(national: @reserve[:income_tax_detail], resident: @reserve[:resident_detail], health: @reserve[:health_detail])
+    render ConsumptionTaxUnsetNotice.new(fiscal_year: @fiscal_year, method: @reserve[:consumption_method])
 
     hero
     div(class: "mt-6") { breakdown }
@@ -55,15 +57,23 @@ class Views::FiscalYears::TaxReserve < Views::Base
       end
 
       p(class: "text-xs text-muted mt-3") do
-        plain t(".consumption_method.#{@reserve[:recommended_consumption_method]}")
+        plain t(".consumption_method.#{@reserve[:consumption_unset] ? "unset" : "set"}",
+                method: FiscalYear.consumption_tax_method_label(@reserve[:consumption_method]))
       end
     end
+  end
+
+  # The rules the 住民税 estimate used (TaxRules.resident), in the note that states them.
+  def resident_tax_note
+    rules = TaxRules.resident(@fiscal_year.year)
+    t(".resident_tax_note", rate: "#{rules.fetch(:rate_percent)}%", per_capita: yen(rules.fetch(:per_capita)),
+      basic_deduction: yen(rules.fetch(:basic_deduction)))
   end
 
   def notes
     render Card.new(title: t(".assumptions")) do
       ul(class: "list-disc list-inside text-sm text-muted space-y-1") do
-        li { t(".resident_tax_note") }
+        li { resident_tax_note }
         li { t(".health_insurance_note") }
         li { t(".prepayment_note") }
         li { t(".income_tax_note") }

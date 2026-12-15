@@ -6,22 +6,22 @@ class DepreciationTest < ActionDispatch::IntegrationTest
   setup { sign_in }
 
   setup do
-    @bought = book.fiscal_years.create!(year: 2030)
-    @bought.revenues.create!(client_name: "テスト社", amount: 1_100_000, date: Date.new(2030, 6, 1))
+    @bought = book.fiscal_years.create!(year: 2025)
+    @bought.revenues.create!(client_name: "テスト社", amount: 1_100_000, date: Date.new(2025, 6, 1))
     @bought.expenses.create!(description: "MacBook Pro", amount: 500_000, category: :equipment, kind: :asset,
-                             accounting_method: :normal_depreciation, useful_life: 4, business_ratio: 80, date: Date.new(2030, 7, 15))
-    @following = book.fiscal_years.create!(year: 2031)
+                             accounting_method: :normal_depreciation, useful_life: 4, business_ratio: 80, date: Date.new(2025, 7, 15))
+    @following = book.fiscal_years.create!(year: 2026)
     @following.expenses.create!(description: "モニター", amount: 150_000, category: :equipment, kind: :asset,
-                                accounting_method: :small_asset_special, date: Date.new(2031, 3, 1))
+                                accounting_method: :small_asset_special, date: Date.new(2026, 3, 1))
   end
 
   test "the 減価償却費の計算 lists last year's asset and this year's 少額特例 purchase" do
     get depreciation_fiscal_year_url(@following)
 
     rows = css_select("tbody tr").map { |row| row.css("td").map { |cell| cell.text.strip } }
-    assert_equal [ "MacBook Pro", "2030年7月", "¥500,000", "定額法", "4年", "0.250", "12/12", "¥125,000", "80%", "¥100,000", "¥312,500" ],
+    assert_equal [ "MacBook Pro", "2025年7月", "¥500,000", "定額法", "4年", "0.250", "12/12", "¥125,000", "80%", "¥100,000", "¥312,500" ],
                  rows.first
-    assert_equal [ "モニター", "2031年3月", "¥150,000", "少額特例", "—", "—", "—", "¥150,000", "100%", "¥150,000", "¥0" ], rows.second
+    assert_equal [ "モニター", "2026年3月", "¥150,000", "少額特例", "—", "—", "—", "¥150,000", "100%", "¥150,000", "¥0" ], rows.second
     assert_equal [ "合計", "¥275,000", "", "¥250,000", "¥312,500" ], css_select("tfoot td").map { |cell| cell.text.strip }
   end
 
@@ -37,12 +37,12 @@ class DepreciationTest < ActionDispatch::IntegrationTest
 
     assert_match "150 工具器具備品", response.body
     assert_match "¥312,500", response.body   # 500,000 − 62,500 − 125,000
-    assert_match "¥1,017,500", response.body # 元入金: 2030's income 1,050,000 − 消費税 20,000, less 事業主貸 12,500
+    assert_match "¥1,017,500", response.body # 元入金: 2025's income 1,050,000 − 消費税 20,000, less 事業主貸 12,500
     assert_match "資産 = 負債 + 資本 ✓", response.body
   end
 
   test "a year without assets says so" do
-    get depreciation_fiscal_year_url(book.fiscal_years.create!(year: 2029))
+    get depreciation_fiscal_year_url(book.fiscal_years.create!(year: 2024))
     assert_match "この年に償却する資産はありません", response.body
   end
 end

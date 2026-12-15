@@ -2,7 +2,8 @@
 
 # Estimates how much cash a freelancer should set aside for the taxes and
 # public charges that come due AFTER the fiscal year ends: income tax,
-# consumption tax (cheapest method), and the 住民税 / 国保 estimates.
+# consumption tax (the year's method, or the cheapest one while it is unset), and
+# the 住民税 / 国保 estimates.
 #
 # This bridges cashflow and tax: the headline figure (and "% of each invoice")
 # tells the user what to reserve so a spring tax bill isn't a surprise.
@@ -42,7 +43,9 @@ class TaxReserveEstimator
       revenue: revenue,
       reserve_rate: revenue.positive? ? (total * 100.0 / revenue).round(1) : 0.0,
       monthly: total / 12,
-      recommended_consumption_method: consumption_tax[:recommended],
+      consumption_method: consumption_tax[:method],
+      consumption_unset: consumption_tax[:unset],
+      estimated: [ income_tax, resident, health ].any? { |detail| detail[:estimated] },
       income_tax_detail: income_tax,
       resident_detail: resident,
       health_detail: health

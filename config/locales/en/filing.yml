@@ -45,19 +45,31 @@ en:
         other_deductions: Other deductions
         total_deductions: Total income deductions (所得控除)
         income_tax_amount: Income tax (所得税)
-        reconstruction_tax: Special reconstruction income tax (復興特別所得税), 2.1%
+        # The tax on top of 所得税: 復興特別所得税, and 防衛特別所得税 from 2027.
+        surtax:
+          reconstruction: "%{reconstruction_tax}, %{rate}"
+          reconstruction_and_defense: "%{reconstruction_tax}, %{reconstruction_rate}, and %{defense_tax}, %{defense_rate}"
         total_tax: Total tax
         withheld_from_salary: Tax withheld (源泉徴収税額), from salary
         withheld_by_clients: Tax withheld (源泉徴収税額), by clients
         amount_to_pay: Amount to pay
         refund_amount: Refund
-        consumption_tax_heading: Consumption tax (消費税) comparison
         output_tax: Consumption tax (消費税) included in sales
-        # The amount is shown between the two parts.
-        non_eligible:
-          before: "* The consumption tax (消費税) on expenses with no qualified invoice (インボイス), or not marked either way, comes to "
-          after: " and can't be credited under the standard method (本則課税)."
-        recommended: Recommended
+        consumption_method_set: "This year's setting: %{method}"
+        consumption_method_unset: Not set, so the %{method}, the method this year allows that gives the lowest amount, is used.
+        consumption_payable: Consumption tax (消費税) to pay
+        exempt_note: As a tax-exempt business (免税事業者), there is no consumption tax (消費税) to pay.
+        comparison_heading: "For reference: each method"
+        comparison_note: What each method this year allows would give. The conditions for each are in the year's settings.
+        in_use: Used for this year
+        # The amounts are shown between the parts.
+        transitional:
+          before: "* Consumption tax (消費税) on purchases without a qualified invoice (インボイス): "
+          middle: ", of which the standard method (本則課税) credits, under the transitional measure (経過措置), "
+          after: "."
+        unset_invoice:
+          before: "* Consumption tax (消費税) on purchases whose qualified invoice (インボイス) status isn't set: "
+          after: ", which the standard method (本則課税) doesn't credit."
         method_refund: Refund of %{amount}
       tax_reserve:
         title: Tax reserve
@@ -70,13 +82,12 @@ en:
         monthly_before: " of sales / to set aside each month: about "
         breakdown: Breakdown
         timing: "When to pay: %{timing}"
-        # By ConsumptionTaxCalculator's recommended method.
+        # The method ConsumptionTaxCalculator used: the year's, or while unset the cheapest.
         consumption_method:
-          standard: "* Consumption tax (消費税) is calculated by the standard method (本則課税), the one that costs you least."
-          simplified: "* Consumption tax (消費税) is calculated by the simplified method (簡易課税), the one that costs you least."
-          special: "* Consumption tax (消費税) is calculated by the 20% special measure (2割特例), the one that costs you least."
+          set: "* Consumption tax (消費税) follows this year's setting: %{method}."
+          unset: "* Consumption tax (消費税) has no setting for this year yet, so the %{method}, the lowest the year allows, is used."
         assumptions: Assumptions
-        resident_tax_note: Resident tax (住民税) is estimated as an income-based levy (所得割) of 10% plus a per-capita levy (均等割) of ¥5,000, with a basic deduction (基礎控除) of ¥430,000. It varies by municipality.
+        resident_tax_note: Resident tax (住民税) is estimated as an income-based levy (所得割) of %{rate} plus a per-capita levy (均等割) of %{per_capita}, with a basic deduction (基礎控除) of %{basic_deduction}. It varies by municipality.
         health_insurance_note: National Health Insurance (国民健康保険) is estimated at the standard rates of Tokyo's 23 wards. The long-term care portion (ages 40 to 64) is not included.
         prepayment_note: Estimated tax prepayments (予定納税) based on the previous year, that is, interim payments of income tax (所得税) and consumption tax (消費税), are not included.
         income_tax_note: Income tax (所得税) is the amount you can expect to pay after subtracting tax withheld (源泉徴収税額).
@@ -86,7 +97,7 @@ en:
         tax_summary: Tax calculation
         no_taxable_income: Your taxable income (課税所得) is currently ¥0. Once you have income, the tax each scheme would save is shown here.
         marginal_rate: Your marginal tax rate
-        marginal_rate_note: "Each ¥1 you take off your taxable income (課税所得) saves about %{rate}% of it in income tax (所得税) and resident tax (住民税) combined (income tax %{income_rate}% + reconstruction tax + resident tax 10%)."
+        marginal_rate_note: "Each ¥1 you take off your taxable income (課税所得) saves about %{rate}% of it in income tax (所得税) and resident tax (住民税) combined (income tax %{income_rate}% and the taxes on it + resident tax %{resident_rate}%)."
         monthly: "%{amount} a month"
         annual: "%{amount} a year"
         maximum: Maximum

@@ -38,7 +38,7 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
   end
 
   test "a reached target, a salary and deductions" do
-    fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :white, business_profit_target: 50_000)
+    fiscal_year = book.fiscal_years.create!(year: 2099, blue_return: false, business_profit_target: 50_000)
     fiscal_year.revenues.create!(client_name: "取引先", amount: 80_000, date: Date.new(2099, 1, 31))
     fiscal_year.create_salary_income!(gross_salary: 3_000_000, tax_withheld: 0, social_insurance: 0)
     fiscal_year.deductions.create!(deduction_type: :kokumin_pension, amount: 200_000)
@@ -111,14 +111,14 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
 
       get fiscal_year_url(previous)
       assert_select "a[href='#{tax_summary_fiscal_year_path(previous)}']", text: /Final tax return \(確定申告\) for 2030/ do
-        assert_select "p", text: "Due: Income tax (所得税) by Mar 15, Consumption tax (消費税) by Mar 31"
+        assert_select "p", text: "Due: Income tax (所得税) by Mar 17, Consumption tax (消費税) by Mar 31" # the 15th is a Saturday
         assert_select "span", text: "Tax calculation →"
       end
       assert_select "p", text: "There are no records for 2031 yet"
-      assert_select "p", text: "It will be created with the same type of tax return: Blue return (青色申告), ¥650,000 deduction."
+      assert_select "p", text: "It will be created with last year's settings for the return (Blue return (青色申告), ¥650,000 deduction) and for consumption tax (消費税)."
       assert_select "button", text: "Start the 2031 books"
 
-      post fiscal_years_url, params: { fiscal_year: { year: 2031, filing_type: "blue_65" } }
+      post fiscal_years_url, params: { fiscal_year: { year: 2031 } }
       follow_redirect!
       assert_select "p", text: "The year has been created."
       assert_select "p", text: /No sales yet\. You can duplicate a monthly sale from the 2030 list\./ do
@@ -135,8 +135,15 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
 
     get new_fiscal_year_url
     assert_select "h1", text: "Start a year"
-    assert_select "label", text: "Type of tax return"
-    assert_select "label", text: /Blue return \(青色申告\), ¥650,000 deduction\s*e-Tax and double-entry bookkeeping/
+    assert_select "legend", text: "Tax return"
+    assert_select "label", text: /Blue return \(青色申告\)\s*If you are approved to file a blue return/
+    assert_select "label", text: /Double-entry bookkeeping \(複式簿記\)\s*The books this app keeps/
+    assert_select "label", text: /On paper\s*Filed on paper/
+    assert_select "#blue-deduction", text: /the Blue-return special deduction \(青色申告特別控除\) is up to ¥650,000/
+    assert_select "legend", text: "Consumption tax (消費税): how it is settled"
+    assert_select "label", text: /Standard method \(本則課税\)\s*The tax on purchases is taken off the tax on sales/
+    assert_select "label", text: "Business category (事業区分)"
+    assert_select "option", text: "Category 5 business (第五種事業): services and the like, Deemed purchase rate (みなし仕入率) 50%"
     assert_select "label", text: "When consumption tax (消費税) is deducted as an expense"
     assert_select "p", text: /Under tax-inclusive accounting \(税込経理方式\).*taxes and dues \(租税公課\)/
     assert_select "label", text: "Business profit target"

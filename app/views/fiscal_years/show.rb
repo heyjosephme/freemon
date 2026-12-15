@@ -24,12 +24,13 @@ class Views::FiscalYears::Show < Views::Base
   def view_template
     div(class: "mb-6 flex flex-wrap items-center gap-3") do
       h1(class: "font-display text-3xl font-semibold tracking-wide text-ink") { t("common.year", year: @fiscal_year.year) }
-      render Badge.new(text: @fiscal_year.filing_type_label, color: @fiscal_year.white? ? :gray : :indigo)
+      render Badge.new(text: @fiscal_year.filing_label, color: @fiscal_year.white? ? :gray : :indigo)
       render Badge.new(text: t(".this_year"), color: :green) if current_year?
     end
 
     filing_banner
     start_year_banner
+    render ConsumptionTaxUnsetNotice.new(fiscal_year: @fiscal_year, method: @reserve[:consumption_method])
     year_summary
     catch_up
 
@@ -74,10 +75,11 @@ class Views::FiscalYears::Show < Views::Base
     div(class: "mb-6 rounded-lg border border-positive-line bg-positive-soft px-5 py-4 flex items-center justify-between gap-4") do
       div do
         p(class: "text-sm font-semibold text-positive") { t(".start_year.title", year: year) }
-        p(class: "text-xs text-positive mt-0.5") { t(".start_year.note", filing_type: @fiscal_year.filing_type_label) }
+        p(class: "text-xs text-positive mt-0.5") { t(".start_year.note", filing_type: @fiscal_year.filing_label) }
       end
+      # The new year copies the latest year's settings (FiscalYearsController#create).
       button_to t(".start_year.button", year: year), fiscal_years_path,
-        params: { fiscal_year: { year: year, filing_type: @fiscal_year.filing_type } },
+        params: { fiscal_year: { year: year } },
         class: Button.classes(size: :sm)
     end
   end
@@ -122,6 +124,8 @@ class Views::FiscalYears::Show < Views::Base
     stat(t(".reserve"), yen(@reserve[:total]), href: tax_reserve_fiscal_year_path(@fiscal_year)) do
       plain "#{t(".reserve_rate", rate: @reserve[:reserve_rate])} · " if @reserve[:revenue].positive?
       plain t(".breakdown_link")
+      # The reserve page says which rules are another year's (EstimatedRulesNotice).
+      span(id: "reserve-estimated", class: "block") { t(".reserve_estimated") } if @reserve[:estimated]
     end
   end
 

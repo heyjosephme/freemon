@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -201,12 +201,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
 
   create_table "fiscal_years", force: :cascade do |t|
     t.integer "year", null: false
-    t.integer "filing_type", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "business_profit_target"
     t.integer "consumption_tax_timing", default: 0, null: false
     t.integer "book_id", null: false
+    t.boolean "blue_return", default: true, null: false
+    t.integer "bookkeeping", default: 0, null: false
+    t.integer "submission", default: 0, null: false
+    t.integer "consumption_tax_method"
+    t.integer "simplified_business_class"
     t.index ["book_id", "year"], name: "index_fiscal_years_on_book_id_and_year", unique: true
   end
 

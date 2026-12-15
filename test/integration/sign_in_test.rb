@@ -83,7 +83,7 @@ class SignInTest < ActionDispatch::IntegrationTest
   end
 
   test "a form sent after the session ended goes to sign-in, and is not replayed afterwards" do
-    post fiscal_years_url, params: { fiscal_year: { year: 2099, filing_type: "blue_65" } }
+    post fiscal_years_url, params: { fiscal_year: { year: 2099 } }
     assert_redirected_to new_session_url
     assert_not FiscalYear.exists?(year: 2099)
 

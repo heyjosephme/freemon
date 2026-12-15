@@ -39,7 +39,7 @@ class Views::FiscalYears::Depreciation < Views::Base
   # How much of the 少額減価償却資産の特例's yearly allowance this year's purchases have used.
   def special_measure_summary
     used = @fiscal_year.small_asset_special_total
-    cap = Expense::SMALL_ASSET_ANNUAL_CAP
+    cap = TaxRules::SMALL_ASSET_ANNUAL_CAP
 
     div(class: "mb-6") do
       render Card.new(title: term(:small_asset_special_measure)) do

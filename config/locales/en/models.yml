@@ -55,10 +55,9 @@ en:
         furusato: Hometown tax donation (ふるさと納税)
         other_deduction: Other
     fiscal_year:
-      filing_type:
-        blue_65: Blue return (青色申告), ¥650,000 deduction
-        blue_10: Blue return (青色申告), ¥100,000 deduction
-        white: White return (白色申告)
+      submission:
+        e_tax: e-Tax
+        paper: On paper
       consumption_tax_timing:
         accrued: "Accrued at year-end (未払計上): an expense of this year"
         when_paid: "Deducted when paid (納付時): an expense of the following year"
@@ -107,6 +106,18 @@ en:
       period:
         open: "From %{from}"
         closed: "%{from} – %{to}"
+    fiscal_year:
+      # A badge: "青色申告（控除 ¥650,000）".
+      filing_label: "%{blue_return}, %{amount} deduction"
+      # "第五種事業（サービス業など）・みなし仕入率 50%".
+      business_class_label: "%{category}: %{description}, %{deemed_purchase_rate} %{rate}%"
+      business_classes:
+        class_1: wholesale
+        class_2: retail and the like
+        class_3: manufacturing, construction and the like
+        class_4: other, such as restaurants
+        class_5: services and the like
+        class_6: real estate
   services:
     tax_reserve_estimator:
       income_tax:
@@ -127,13 +138,19 @@ en:
         note: Contributions are deducted from income in full (income deductions (所得控除)). The payout is taxed when you receive it, as retirement income (退職所得) or similar, so this defers tax rather than removing it.
       ideco:
         name: iDeCo, the individual defined-contribution pension (個人型確定拠出年金)
-        note: For a Category 1 insured person the limit is ¥68,000 a month. Contributions are deducted from income in full (income deductions (所得控除)), but as a rule can't be withdrawn before age 60.
+        note: For a Category 1 insured person the limit for this year is %{limit}. Contributions are deducted from income in full (income deductions (所得控除)), but as a rule can't be withdrawn before age 60.
       sefuti:
         name: Business Safety Net Mutual Aid (経営セーフティ共済), also called Bankruptcy Prevention Mutual Aid (倒産防止共済)
         note: Contributions count as deductible expenses (必要経費), so they lower business income (事業所得) and National Health Insurance (国民健康保険) too. The refund on cancellation is taxable income. After 40 months of contributions the full amount is returned.
   activerecord:
     errors:
       models:
+        fiscal_year:
+          attributes:
+            consumption_tax_method:
+              not_this_year: This method isn't available for this year.
+            simplified_business_class:
+              inclusion: Choose the business category (事業区分) for the simplified method (簡易課税).
         expense:
           attributes:
             accounting_method:

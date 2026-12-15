@@ -4,7 +4,7 @@ require "test_helper"
 
 class JournalEntrySyncTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = book.fiscal_years.create!(year: 2030)
+    @fiscal_year = book.fiscal_years.create!(year: 2025)
   end
 
   test "an expense posts its business share to its category's account and the rest to 事業主貸" do
@@ -28,36 +28,36 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "a 少額特例 asset is written off as 減価償却費 when bought" do
-    asset = create_expense(amount: 300_000, kind: :asset, accounting_method: :small_asset_special)
+    asset = create_expense(amount: 290_000, kind: :asset, accounting_method: :small_asset_special)
 
-    assert_equal [ [ "debit", "減価償却費", 300_000 ], [ "credit", "普通預金", 300_000 ] ], lines(asset.journal_entries.sole)
+    assert_equal [ [ "debit", "減価償却費", 290_000 ], [ "credit", "普通預金", 290_000 ] ], lines(asset.journal_entries.sole)
   end
 
   test "a depreciated asset is bought into 工具器具備品, then depreciated in each year, including years created later" do
     pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4,
-                        business_ratio: 80, date: Date.new(2030, 7, 15))
+                        business_ratio: 80, date: Date.new(2025, 7, 15))
 
     bought, depreciated = pc.journal_entries.order(:date)
     assert_equal [ [ "debit", "工具器具備品", 500_000 ], [ "credit", "普通預金", 500_000 ] ], lines(bought)
-    assert_equal Date.new(2030, 12, 31), depreciated.date
+    assert_equal Date.new(2025, 12, 31), depreciated.date
     assert_equal [ [ "debit", "減価償却費", 50_000 ], [ "debit", "事業主貸", 12_500 ], [ "credit", "工具器具備品", 62_500 ] ],
                  lines(depreciated)
     assert_equal 2, pc.journal_entries.count, "no entries yet for years that don't exist"
 
-    following = book.fiscal_years.create!(year: 2031)
+    following = book.fiscal_years.create!(year: 2026)
     assert_equal [ [ "debit", "減価償却費", 100_000 ], [ "debit", "事業主貸", 25_000 ], [ "credit", "工具器具備品", 125_000 ] ],
                  lines(following.journal_entries.find_by!(source: pc))
   end
 
   test "a revenue posts 売掛金 against 売上高" do
-    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
+    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
 
     assert_equal [ [ "debit", "売掛金", 1_100_000 ], [ "credit", "売上高", 1_100_000 ] ], lines(revenue.journal_entry)
   end
 
   test "a revenue with 源泉徴収 keeps the full sale and posts the withheld part to 事業主貸" do
     # ¥1,000,000 before tax: 10.21% withheld
-    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, withholding_tax: 102_100, date: Date.new(2030, 6, 1))
+    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, withholding_tax: 102_100, date: Date.new(2025, 6, 1))
 
     entry = revenue.journal_entry
     assert_equal [ [ "debit", "売掛金", 997_900 ], [ "debit", "事業主貸", 102_100 ], [ "credit", "売上高", 1_100_000 ] ], lines(entry)
@@ -68,10 +68,10 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "accrued 消費税 posts 租税公課 against 未払金 at year-end and follows the year's sales" do
-    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
+    revenue = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
 
     accrual = JournalEntry.where(source: @fiscal_year).sole
-    assert_equal Date.new(2030, 12, 31), accrual.date
+    assert_equal Date.new(2025, 12, 31), accrual.date
     assert_equal [ [ "debit", "租税公課", 20_000 ], [ "credit", "未払金", 20_000 ] ], lines(accrual) # 100,000 × 20%
 
     revenue.update!(amount: 2_200_000)
@@ -82,18 +82,18 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "the accrued 消費税 is settled from the bank on 3/31 once the following year exists" do
-    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    following = book.fiscal_years.create!(year: 2031)
+    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
+    following = book.fiscal_years.create!(year: 2026)
 
     payment = following.journal_entries.find_by!(source: @fiscal_year)
-    assert_equal Date.new(2031, 3, 31), payment.date
+    assert_equal Date.new(2026, 3, 31), payment.date
     assert_equal [ [ "debit", "未払金", 20_000 ], [ "credit", "普通預金", 20_000 ] ], lines(payment)
     assert_equal 2, JournalEntry.where(source: @fiscal_year).count
   end
 
   test "switching to 納付時 moves the 租税公課 into the following year" do
-    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    following = book.fiscal_years.create!(year: 2031)
+    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
+    following = book.fiscal_years.create!(year: 2026)
 
     @fiscal_year.update!(consumption_tax_timing: :when_paid)
 
@@ -106,8 +106,8 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "deleting a year removes its 消費税 payment from the following year" do
-    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2030, 6, 1))
-    book.fiscal_years.create!(year: 2031)
+    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
+    book.fiscal_years.create!(year: 2026)
 
     @fiscal_year.destroy!
     assert_empty JournalEntry.where(source_type: "FiscalYear")
@@ -122,7 +122,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   end
 
   test "deleting an asset removes its entries in every year" do
-    book.fiscal_years.create!(year: 2031)
+    book.fiscal_years.create!(year: 2026)
     pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4)
 
     assert_difference -> { JournalEntry.count }, -3 do
@@ -133,7 +133,7 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
   private
 
   def create_expense(**attributes)
-    @fiscal_year.expenses.create!({ description: "設備", amount: 10_000, category: :other, date: Date.new(2030, 7, 1) }.merge(attributes))
+    @fiscal_year.expenses.create!({ description: "設備", amount: 10_000, category: :other, date: Date.new(2025, 7, 1) }.merge(attributes))
   end
 
   # Debits first, larger amounts first.

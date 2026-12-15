@@ -62,7 +62,7 @@ ja:
         tax_inclusive: 単価は税込
         tax_inclusive_hint: オフなら税抜で入力し、消費税を上乗せします。
         withholding: 源泉徴収する
-        withholding_hint: 税抜金額の10.21%（100万円を超える部分は20.42%）を差し引きます。
+        withholding_hint: 税抜金額の%{rate}（%{threshold}を超える部分は%{upper_rate}）を差し引きます。
         # The fields of one line; a line's mistakes are listed under these names.
         line:
           description: 品目

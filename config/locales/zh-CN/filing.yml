@@ -45,19 +45,31 @@ zh-CN:
         other_deductions: "其他扣除"
         total_deductions: "所得扣除（所得控除）合计"
         income_tax_amount: "所得税额"
-        reconstruction_tax: "复兴特别所得税（復興特別所得税）2.1%"
+        # The tax on top of 所得税: 復興特別所得税, and 防衛特別所得税 from 2027.
+        surtax:
+          reconstruction: "%{reconstruction_tax} %{rate}"
+          reconstruction_and_defense: "%{reconstruction_tax} %{reconstruction_rate} ＋ %{defense_tax} %{defense_rate}"
         total_tax: "税额合计"
         withheld_from_salary: "源泉征收税额（源泉徴収税額），工资"
         withheld_by_clients: "源泉征收税额（源泉徴収税額），销售"
         amount_to_pay: "应缴税额"
         refund_amount: "退税额"
-        consumption_tax_heading: "消费税（消費税）的比较"
         output_tax: "销售中包含的消费税（消費税）"
-        # The amount is shown between the two parts.
-        non_eligible:
-          before: "※ 没有合格发票（インボイス）或未设置的经费，其消费税（消費税） "
-          after: " 在一般课税（本則課税）下不能抵扣。"
-        recommended: "推荐"
+        consumption_method_set: "本年度的设置：%{method}"
+        consumption_method_unset: "尚未设置，按本年度可用方式中金额最低的%{method}计算。"
+        consumption_payable: "应缴消费税（消費税）"
+        exempt_note: "作为免税事业者（免税事業者），无需缴纳消费税（消費税）。"
+        comparison_heading: "参考：各方式的比较"
+        comparison_note: "按本年度可用的各方式计算的金额。各方式的适用条件见年度设置。"
+        in_use: "本年度采用"
+        # The amounts are shown between the parts.
+        transitional:
+          before: "※ 没有合格发票（インボイス）的进货所含消费税（消費税） "
+          middle: " 中，一般课税（本則課税）按过渡措施（経過措置）抵扣 "
+          after: "。"
+        unset_invoice:
+          before: "※ 未设置是否有合格发票（インボイス）的进货所含消费税（消費税） "
+          after: " ，一般课税（本則課税）不予抵扣。"
         method_refund: "退税 %{amount}"
       tax_reserve:
         title: "纳税准备"
@@ -70,13 +82,12 @@ zh-CN:
         monthly_before: " ／ 每月预留参考额 约 "
         breakdown: "明细"
         timing: "缴纳时间：%{timing}"
-        # By ConsumptionTaxCalculator's recommended method.
+        # The method ConsumptionTaxCalculator used: the year's, or while unset the cheapest.
         consumption_method:
-          standard: "※ 消费税（消費税）按一般课税（本則課税）计算，这是对您最有利的方式。"
-          simplified: "※ 消费税（消費税）按简易课税（簡易課税）计算，这是对您最有利的方式。"
-          special: "※ 消费税（消費税）按2成特例（2割特例）计算，这是对您最有利的方式。"
+          set: "※ 消费税（消費税）按本年度的设置（%{method}）计算。"
+          unset: "※ 本年度尚未设置消费税（消費税）的申报方式，按可用方式中金额最低的%{method}计算。"
         assumptions: "前提与注意事项"
-        resident_tax_note: "住民税按“按所得计算的部分（所得割）10% ＋ 按人头均摊的部分（均等割）¥5,000”、基础扣除（基礎控除）¥430,000估算（各自治体有所不同）。"
+        resident_tax_note: "住民税按“按所得计算的部分（所得割）%{rate} ＋ 按人头均摊的部分（均等割）%{per_capita}”、基础扣除（基礎控除）%{basic_deduction}估算（各自治体有所不同）。"
         health_insurance_note: "国民健康保险（国民健康保険）按东京23区的标准费率估算，不包含护理保险部分（40〜64岁）。"
         prepayment_note: "不包含根据上一年实际情况缴纳的预定纳税（予定納税），即所得税、消费税（消費税）的期中缴纳。"
         income_tax_note: "所得税是扣除源泉征收税额（源泉徴収税額）之后预计要缴纳的金额。"
@@ -86,7 +97,7 @@ zh-CN:
         tax_summary: "税额计算"
         no_taxable_income: "目前的应税所得（課税所得）为¥0。有了所得之后，这里会显示各项制度的节税效果。"
         marginal_rate: "您的边际税率"
-        marginal_rate_note: "应税所得（課税所得）每减少1日元，所得税和住民税合计约减轻%{rate}%（所得税%{income_rate}% ＋ 复兴税 ＋ 住民税10%）。"
+        marginal_rate_note: "应税所得（課税所得）每减少1日元，所得税和住民税合计约减轻%{rate}%（所得税%{income_rate}%及其附加税 ＋ 住民税%{resident_rate}%）。"
         monthly: "每月 %{amount}"
         annual: "每年 %{amount}"
         maximum: "上限"

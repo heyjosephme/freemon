@@ -8,8 +8,9 @@ import { Controller } from "@hotwired/stimulus"
 // The preview is the real PDF from documents#preview, which saves nothing. It
 // is asked for 500 ms after the last change, never per keystroke, and a
 // request still in flight is cancelled when a newer one starts.
-const RATES = { standard: 10, reduced: 8, exempt: null }
-const WITHHOLDING_THRESHOLD = 1000000
+//
+// The tax rates and the 源泉徴収 rule come from the server (DocumentLine::RATES and
+// TaxRules), so they are written in one place.
 const PREVIEW_DELAY = 500
 const PREVIEW_RETRY = 5000 // after the server says "too many requests"
 // Chrome, Edge and Firefox hide the viewer's toolbar for this; Safari ignores it.
@@ -17,7 +18,8 @@ const VIEWER_OPTIONS = "#toolbar=0&navpanes=0&view=FitH"
 
 export default class extends Controller {
   // previewFailed: what the pane says when the preview can't be fetched, in the page's language.
-  static values = { previewUrl: String, previewFailed: String }
+  // taxRates: percent by line rate (null for 対象外); withholding: threshold and basis points.
+  static values = { previewUrl: String, previewFailed: String, taxRates: Object, withholding: Object }
   static targets = ["form", "preview", "frame", "hint", "client", "issuedOn", "dueOn", "lines", "template", "taxInclusive", "withholding", "subtotal", "tax", "total", "withholdingTax", "due"]
 
   connect() {
@@ -155,7 +157,7 @@ export default class extends Controller {
   }
 
   update() {
-    const sums = { standard: 0, reduced: 0, exempt: 0 }
+    const sums = Object.fromEntries(Object.keys(this.taxRatesValue).map((rate) => [rate, 0]))
     this.linesTarget.querySelectorAll(".line-fields").forEach(row => {
       if (row.querySelector("[data-field='destroy']")?.checked) return
 
@@ -167,7 +169,7 @@ export default class extends Controller {
 
     const inclusive = this.taxInclusiveTarget.checked
     let subtotal = 0, tax = 0, total = 0
-    for (const [rate, percent] of Object.entries(RATES)) {
+    for (const [rate, percent] of Object.entries(this.taxRatesValue)) {
       const sum = sums[rate]
       const rateTax = percent === null ? 0 : Math.floor(inclusive ? sum * percent / (100 + percent) : sum * percent / 100)
       subtotal += inclusive ? sum - rateTax : sum
@@ -177,9 +179,10 @@ export default class extends Controller {
 
     let withholding = 0
     if (this.withholdingTarget.checked && subtotal > 0) {
-      withholding = subtotal <= WITHHOLDING_THRESHOLD
-        ? Math.floor(subtotal * 1021 / 10000)
-        : Math.floor(WITHHOLDING_THRESHOLD * 1021 / 10000) + Math.floor((subtotal - WITHHOLDING_THRESHOLD) * 2042 / 10000)
+      const { threshold, basisPoints, upperBasisPoints } = this.withholdingValue
+      withholding = subtotal <= threshold
+        ? Math.floor(subtotal * basisPoints / 10000)
+        : Math.floor(threshold * basisPoints / 10000) + Math.floor((subtotal - threshold) * upperBasisPoints / 10000)
     }
 
     this.subtotalTarget.textContent = this.yen(subtotal)

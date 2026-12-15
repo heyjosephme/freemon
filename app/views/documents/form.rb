@@ -25,7 +25,10 @@ class Views::Documents::Form < Views::Base
     # so without JavaScript, and below xl, it's the form alone.
     div(class: "items-start gap-8 xl:data-[preview=on]:grid xl:data-[preview=on]:grid-cols-2",
         data: { controller: "document-form", document_form_preview_url_value: preview_documents_path,
-                document_form_preview_failed_value: t(".preview_failed") }) do
+                document_form_preview_failed_value: t(".preview_failed"),
+                document_form_tax_rates_value: DocumentLine::RATES.to_json,
+                document_form_withholding_value: { threshold: TaxRules::WITHHOLDING_THRESHOLD, basisPoints: TaxRules::WITHHOLDING_BASIS_POINTS,
+                                                   upperBasisPoints: TaxRules::WITHHOLDING_UPPER_BASIS_POINTS }.to_json }) do
       document_form
       preview_pane
     end
@@ -143,7 +146,8 @@ class Views::Documents::Form < Views::Base
     div(class: "mt-6 grid gap-6 border-t border-line pt-4 sm:grid-cols-2") do
       div(class: "space-y-3") do
         toggle(f, :tax_inclusive, t(".tax_inclusive"), "taxInclusive", t(".tax_inclusive_hint"))
-        toggle(f, :withholding, t(".withholding"), "withholding", t(".withholding_hint"))
+        toggle(f, :withholding, t(".withholding"), "withholding", t(".withholding_hint", rate: basis_points(TaxRules::WITHHOLDING_BASIS_POINTS),
+      upper_rate: basis_points(TaxRules::WITHHOLDING_UPPER_BASIS_POINTS), threshold: yen(TaxRules::WITHHOLDING_THRESHOLD)))
       end
       totals
     end

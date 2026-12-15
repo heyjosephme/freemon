@@ -22,6 +22,9 @@ class Components::Base < Phlex::HTML
   # ¥1,234,567: the one way an amount is written, in every language.
   def yen(amount) = Freemon::Yen.format(amount)
 
+  # A rate held in basis points, as a percentage: 1_021 → "10.21%", 210 → "2.1%".
+  def basis_points(bps) = "#{"%g" % (bps / 100.0)}%"
+
   if Rails.env.development?
     def before_template
       comment { "Before #{self.class.name}" }

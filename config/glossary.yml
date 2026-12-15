@@ -41,6 +41,14 @@ blue_return_special_deduction:
   ja: 青色申告特別控除
   en: Blue-return special deduction
   zh-CN: 蓝色申报特别扣除
+double_entry_bookkeeping:
+  ja: 複式簿記
+  en: Double-entry bookkeeping
+  zh-CN: 复式簿记
+simplified_bookkeeping:
+  ja: 簡易簿記
+  en: Simplified bookkeeping
+  zh-CN: 简易簿记
 blue_return_financial_statement:
   ja: 青色申告決算書
   en: Blue return financial statement
@@ -163,6 +171,10 @@ reconstruction_tax:
   ja: 復興特別所得税
   en: Special reconstruction income tax
   zh-CN: 复兴特别所得税
+defense_tax:
+  ja: 防衛特別所得税
+  en: Special defense income tax
+  zh-CN: 防卫特别所得税
 resident_tax:
   ja: 住民税
   en: Resident tax
@@ -219,6 +231,63 @@ twenty_percent_special:
   ja: 2割特例
   en: 20% special measure
   zh-CN: 2成特例
+thirty_percent_special:
+  ja: 3割特例
+  en: 30% special measure
+  zh-CN: 3成特例
+base_period:
+  ja: 基準期間
+  en: Base period
+  zh-CN: 基准期间
+specified_period:
+  ja: 特定期間
+  en: Specified period
+  zh-CN: 特定期间
+taxable_sales:
+  ja: 課税売上高
+  en: Taxable sales
+  zh-CN: 应税销售额
+tax_exempt_business:
+  ja: 免税事業者
+  en: Tax-exempt business
+  zh-CN: 免税事业者
+transitional_measure:
+  ja: 経過措置
+  en: Transitional measure
+  zh-CN: 过渡措施
+business_category:
+  ja: 事業区分
+  en: Business category
+  zh-CN: 事业区分
+deemed_purchase_rate:
+  ja: みなし仕入率
+  en: Deemed purchase rate
+  zh-CN: 视同进货率
+# 簡易課税's 事業区分, each with its own みなし仕入率.
+first_class_business:
+  ja: 第一種事業
+  en: Category 1 business
+  zh-CN: 第一种事业
+second_class_business:
+  ja: 第二種事業
+  en: Category 2 business
+  zh-CN: 第二种事业
+third_class_business:
+  ja: 第三種事業
+  en: Category 3 business
+  zh-CN: 第三种事业
+fourth_class_business:
+  ja: 第四種事業
+  en: Category 4 business
+  zh-CN: 第四种事业
+fifth_class_business:
+  ja: 第五種事業
+  en: Category 5 business
+  zh-CN: 第五种事业
+sixth_class_business:
+  ja: 第六種事業
+  en: Category 6 business
+  zh-CN: 第六种事业
 input_tax_credit:
   ja: 仕入税額控除
   en: Input tax credit

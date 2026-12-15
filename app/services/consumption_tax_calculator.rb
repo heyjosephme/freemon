@@ -1,8 +1,21 @@
 # frozen_string_literal: true
 
+# A year's 消費税 (税込経理: every amount includes it, at 10%).
+#
+# The year's settings say how it is settled (FiscalYear#consumption_tax_method); :payable is
+# that method's amount, and nothing for a 免税事業者. While the setting is unset, the cheapest
+# method the year allows is used, as before there was a setting. :methods compares every
+# method the year allows, for reference.
+#
+#   本則課税   output tax − input tax on purchases with an invoice − the 経過措置 share of the
+#              tax on purchases without one (by purchase date). Purchases whose invoice status
+#              is unset aren't credited. Can be negative (a refund).
+#   簡易課税   output tax × (1 − みなし仕入率 of the year's 事業区分; 第五種 while none is set)
+#   2割・3割特例 output tax × 20% or 30%, in the years TaxRules allows them
 class ConsumptionTaxCalculator
-  SIMPLIFIED_DEEMED_RATE = 0.50 # Type 5 (IT/services): みなし仕入率 50%
-  SPECIAL_RATE = 0.20           # 2割特例
+  # The tax in a tax-included purchase, after 家事按分, per row as the expense list rounds it.
+  TAX_IN_PURCHASE = "amount * 10 / 110 * business_ratio / 100"
+  ASSUMED_BUSINESS_CLASS = 5 # 第五種事業 (サービス業等), what most freelance work is
 
   attr_reader :fiscal_year
 
@@ -11,40 +24,45 @@ class ConsumptionTaxCalculator
   end
 
   def calculate
-    result = {}
+    rules = TaxRules.national(fiscal_year.year)
+    result = { estimated: rules.estimated?, rules_year: rules.based_on }
 
-    # Output tax: consumption tax collected from revenue
     total_revenue = fiscal_year.revenues.sum(:amount)
     result[:total_revenue_tax_included] = total_revenue
-    result[:output_tax] = total_revenue * 10 / 110
+    result[:output_tax] = total_revenue * TaxRules::STANDARD_RATE / (100 + TaxRules::STANDARD_RATE)
 
-    # Input tax: from invoice-eligible expenses only (after 家事按分). Unset (nil)
-    # status counts as no invoice.
-    invoice_expenses = fiscal_year.expenses.where(invoice_eligible: true)
-    result[:input_tax] = invoice_expenses.sum("amount * 10 / 110 * business_ratio / 100")
-    result[:non_eligible_tax] = fiscal_year.expenses.where(invoice_eligible: [ false, nil ])
-                                  .sum("amount * 10 / 110 * business_ratio / 100")
+    expenses = fiscal_year.expenses
+    result[:input_tax] = expenses.where(invoice_eligible: true).sum(TAX_IN_PURCHASE)
+    no_invoice = expenses.where(invoice_eligible: false)
+    result[:no_invoice_tax] = no_invoice.sum(TAX_IN_PURCHASE)
+    result[:transitional_credit] = TaxRules::TRANSITIONAL_CREDIT.sum do |period, percent|
+      no_invoice.where(date: period).sum(TAX_IN_PURCHASE) * percent / 100
+    end
+    result[:unset_invoice_tax] = expenses.where(invoice_eligible: nil).sum(TAX_IN_PURCHASE)
 
-    # Method 1: 本則課税 (Standard) — can be negative (= refund)
-    result[:standard_tax] = result[:output_tax] - result[:input_tax]
+    result[:business_class] = fiscal_year.simplified_business_class || ASSUMED_BUSINESS_CLASS
+    result[:methods] = methods(result)
 
-    # Method 2: 簡易課税 (Simplified)
-    result[:simplified_tax] = (result[:output_tax] * SIMPLIFIED_DEEMED_RATE).to_i
-
-    # Method 3: 2割特例 (20% Special Rule)
-    result[:special_tax] = (result[:output_tax] * SPECIAL_RATE).to_i
-
-    # Recommendation: lowest amount (most advantageous)
-    methods = {
-      standard: result[:standard_tax],
-      simplified: result[:simplified_tax],
-      special: result[:special_tax]
-    }
-    result[:recommended] = methods.min_by { |_, v| v }.first
-    result[:methods] = methods
-    # What the year owes under the cheapest method; a 本則課税 refund counts as nothing to pay.
-    result[:payable] = [ methods[result[:recommended]], 0 ].max
+    chosen = fiscal_year.consumption_tax_method&.to_sym
+    result[:chosen] = chosen
+    result[:unset] = chosen.nil?
+    result[:method] = chosen || result[:methods].min_by { |_, amount| amount }.first
+    # What the year owes; a 本則課税 refund counts as nothing to pay.
+    result[:payable] = result[:method] == :exempt ? 0 : [ result[:methods].fetch(result[:method]), 0 ].max
 
     result
+  end
+
+  private
+
+  def methods(result)
+    output = result[:output_tax]
+    deemed = TaxRules::DEEMED_PURCHASE_RATES.fetch(result[:business_class])
+    allowed = fiscal_year.consumption_tax_methods
+
+    {
+      standard: output - result[:input_tax] - result[:transitional_credit],
+      simplified: output * (100 - deemed) / 100
+    }.merge(TaxRules::SPECIAL_PERCENT.filter_map { |method, percent| [ method, output * percent / 100 ] if method.in?(allowed) }.to_h)
   end
 end

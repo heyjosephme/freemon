@@ -10,7 +10,7 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
     travel_to Date.new(2030, 6, 3)
     user.update!(locale: "en")
     sign_in
-    @fiscal_year = book.fiscal_years.create!(year: 2030, filing_type: :white)
+    @fiscal_year = book.fiscal_years.create!(year: 2030, blue_return: false)
   end
 
   teardown { travel_back }

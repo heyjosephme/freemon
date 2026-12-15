@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 class Views::Deductions::Index < Views::Base
-  def initialize(fiscal_year:, deductions:)
+  # basic_deduction: this year's 基礎控除, which depends on the year and the income (IncomeTaxCalculator).
+  def initialize(fiscal_year:, deductions:, basic_deduction:)
     @fiscal_year = fiscal_year
     @deductions = deductions
+    @basic_deduction = basic_deduction
   end
 
   def view_template
@@ -13,7 +15,7 @@ class Views::Deductions::Index < Views::Base
 
     render Card.new(title: t(".automatic")) do
       render SummaryRow.new(label: term(:basic_deduction)) do
-        render MoneyDisplay.new(amount: 480_000)
+        render MoneyDisplay.new(amount: @basic_deduction)
       end
       si = @fiscal_year.salary_income
       if si

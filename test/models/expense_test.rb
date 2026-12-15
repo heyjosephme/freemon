@@ -29,7 +29,7 @@ class ExpenseTest < ActiveSupport::TestCase
       assert_equal method, suggested_method(@blue, amount), amount
     end
 
-    white = book.fiscal_years.create!(year: 2031, filing_type: :white)
+    white = book.fiscal_years.create!(year: 2031, blue_return: false)
     assert_equal "lump_sum_3_year", suggested_method(white, 150_000)
     assert_equal "normal_depreciation", suggested_method(white, 250_000)
   end
@@ -45,7 +45,7 @@ class ExpenseTest < ActiveSupport::TestCase
   end
 
   test "the special measure is for 青色申告 and ¥3,000,000 of assets a year" do
-    white = book.fiscal_years.create!(year: 2031, filing_type: :white)
+    white = book.fiscal_years.create!(year: 2031, blue_return: false)
     plain = asset(300_000, :small_asset_special, fiscal_year: white)
     assert_not plain.valid?
     assert_match "青色申告", plain.errors[:accounting_method].first

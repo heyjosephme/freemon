@@ -9,7 +9,7 @@ class DocumentsTest < ApplicationSystemTestCase
   driven_by :rack_test
 
   setup do
-    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
+    @fiscal_year = book.fiscal_years.create!(year: 2099)
   end
 
   test "set up, create an invoice, issue it, open its PDF and register it as revenue once" do

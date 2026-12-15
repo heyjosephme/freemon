@@ -15,7 +15,7 @@ zh-CN:
           link: "税额计算 →"
         start_year:
           title: "还没有%{year}年的记录"
-          note: "将沿用申报类型（%{filing_type}）创建。"
+          note: "将沿用上一年的申报（%{filing_type}）和消费税（消費税）设置创建。"
           button: "开始%{year}年的账簿"
         revenue: "销售"
         expenses: "经费"
@@ -25,6 +25,7 @@ zh-CN:
         reserve_empty: "输入收入后自动计算"
         reserve_rate: "约为销售的%{rate}%"
         breakdown_link: "明细 →"
+        reserve_estimated: "包含尚未确定的税制，仅供参考"
         cash_in: "收入"
         cash_out: "支出（实际支付额）"
         cashflow_link: "现金流 →"
@@ -97,11 +98,31 @@ zh-CN:
       form:
         year: "年度"
         year_example: "例：2025"
-        filing_type: "申报类型"
-        filing_type_notes:
-          blue_65: "e-Tax ＋ 复式记账"
-          blue_10: "简易记账"
-          white: "没有特别扣除"
+        tax_return: "申报"
+        blue_return_note: "已获准进行蓝色申报（青色申告）时选择。特别扣除的金额取决于记账方式和提交方式。"
+        white_return_note: "没有特别扣除。"
+        bookkeeping: "记账方式"
+        bookkeeping_notes:
+          double_entry: "本应用所记的账簿。"
+          simplified: "只记简单的账簿。"
+        submission: "提交方式"
+        submission_notes:
+          e_tax: "在申报期限前通过e-Tax提交。"
+          paper: "以纸质形式提交。"
+        blue_deduction: "按本年度的设置，%{deduction}最多为%{amount}。"
+        no_blue_deduction: "白色申报（白色申告）没有%{deduction}。"
+        blue_deduction_tier_not_offered: "本年起新设的、以保存优良电子账簿等为条件的更高扣除，这里无法选择。"
+        consumption_tax_method: "%{consumption_tax}的申报方式"
+        consumption_tax_unset: "本年度尚未选择。选择之前，按本年度可用方式中金额最低的一种计算。"
+        # What each method needs, in a line. The app doesn't check it.
+        consumption_tax_method_notes:
+          exempt: "基准期间（基準期間），即2年前，的应税销售额（課税売上高）在1,000万日元以下，且未进行合格发票（インボイス）登记。无需缴税。"
+          standard: "从销售的税额中扣除进货的税额。没有合格发票（インボイス）的进货，只按过渡措施（経過措置）的比例扣除。"
+          simplified: "基准期间（基準期間）的应税销售额（課税売上高）在5,000万日元以下，并在该年开始前已提交申请。按事业区分（事業区分）的视同进货率（みなし仕入率）计算。"
+          twenty_percent: "免税事业者（免税事業者）通过合格发票（インボイス）登记成为纳税人，且基准期间（基準期間）的应税销售额（課税売上高）在1,000万日元以下。缴纳销售税额的2成。适用至2026年。"
+          thirty_percent: "已进行合格发票（インボイス）登记的个人，基准期间（基準期間）和特定期间（特定期間）的应税销售额（課税売上高）均在1,000万日元以下。缴纳销售税额的3成。适用于2027年和2028年。"
+        simplified_business_class: "%{business_category}"
+        simplified_business_class_hint: "选择%{simplified_taxation}时使用。有多项业务时，请选择主要的一项。"
         consumption_tax_timing: "把消费税（消費税）计入经费的时间"
         consumption_tax_timing_hint: "采用含税记账时，缴纳的消费税（消費税）会作为税金及规费（租税公課）计入经费。年末计提（未払計上）从当年的所得中扣除，缴纳时计入（納付時）则从次年的所得中扣除（首页的事业利润不包含这一项）。"
         business_profit_target: "事业利润目标"

@@ -62,7 +62,7 @@ zh-CN:
         tax_inclusive: "单价含税"
         tax_inclusive_hint: "关闭时按不含税价格输入，再另外加上消费税（消費税）。"
         withholding: "扣除源泉征收（源泉徴収）"
-        withholding_hint: "扣除不含税金额的10.21%（超过100万日元的部分为20.42%）。"
+        withholding_hint: "扣除不含税金额的%{rate}（超过%{threshold}的部分为%{upper_rate}）。"
         # The fields of one line; a line's mistakes are listed under these names.
         line:
           description: "项目"

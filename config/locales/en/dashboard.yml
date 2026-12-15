@@ -16,7 +16,7 @@ en:
           link: Tax calculation →
         start_year:
           title: There are no records for %{year} yet
-          note: "It will be created with the same type of tax return: %{filing_type}."
+          note: "It will be created with last year's settings for the return (%{filing_type}) and for consumption tax (消費税)."
           button: Start the %{year} books
         revenue: Sales
         expenses: Expenses
@@ -26,6 +26,7 @@ en:
         reserve_empty: Calculated once you enter income
         reserve_rate: About %{rate}% of sales
         breakdown_link: Breakdown →
+        reserve_estimated: Includes rules not yet settled for this year
         cash_in: Cash in
         cash_out: Cash out (full amounts paid)
         cashflow_link: Cash flow →
@@ -99,11 +100,31 @@ en:
       form:
         year: Year
         year_example: "e.g. 2025"
-        filing_type: Type of tax return
-        filing_type_notes:
-          blue_65: e-Tax and double-entry bookkeeping
-          blue_10: Simplified bookkeeping
-          white: No special deduction
+        tax_return: Tax return
+        blue_return_note: If you are approved to file a blue return (青色申告). The special deduction depends on how the books are kept and how the return is filed.
+        white_return_note: There is no special deduction.
+        bookkeeping: Bookkeeping
+        bookkeeping_notes:
+          double_entry: The books this app keeps.
+          simplified: Only simple books are kept.
+        submission: How the return is filed
+        submission_notes:
+          e_tax: Sent by e-Tax by the deadline.
+          paper: Filed on paper.
+        blue_deduction: With this year's settings, the %{deduction} is up to %{amount}.
+        no_blue_deduction: A white return (白色申告) has no %{deduction}.
+        blue_deduction_tier_not_offered: The larger deduction introduced from this year, which needs certified electronic books among other things, can't be chosen here.
+        consumption_tax_method: "%{consumption_tax}: how it is settled"
+        consumption_tax_unset: Not chosen for this year yet. Until it is, the method this year allows that gives the lowest amount is used.
+        # What each method needs, in a line. The app doesn't check it.
+        consumption_tax_method_notes:
+          exempt: Taxable sales (課税売上高) of ¥10,000,000 or less in the base period (基準期間), two years before, and no registration for qualified invoices (インボイス). Nothing is paid.
+          standard: The tax on purchases is taken off the tax on sales. Purchases without a qualified invoice (インボイス) count only at the share the transitional measure (経過措置) allows.
+          simplified: Taxable sales (課税売上高) of ¥50,000,000 or less in the base period (基準期間), and the notification filed before the year began. Worked out with the deemed purchase rate (みなし仕入率) of the business category (事業区分).
+          twenty_percent: A tax-exempt business (免税事業者) that became taxable by registering for qualified invoices (インボイス), with taxable sales (課税売上高) of ¥10,000,000 or less in the base period (基準期間). Pays 20% of the tax on sales. Until 2026.
+          thirty_percent: An individual registered for qualified invoices (インボイス), with taxable sales (課税売上高) of ¥10,000,000 or less in both the base period (基準期間) and the specified period (特定期間). Pays 30% of the tax on sales. 2027 and 2028.
+        simplified_business_class: "%{business_category}"
+        simplified_business_class_hint: Used with the %{simplified_taxation}. If there are several businesses, choose the main one.
         consumption_tax_timing: When consumption tax (消費税) is deducted as an expense
         consumption_tax_timing_hint: Under tax-inclusive accounting (税込経理方式), the consumption tax (消費税) you pay counts as an expense under taxes and dues (租税公課). Accrued at year-end (未払計上) takes it off this year's income; deducted when paid (納付時) takes it off the following year's. It isn't part of the business profit on the dashboard.
         business_profit_target: Business profit target

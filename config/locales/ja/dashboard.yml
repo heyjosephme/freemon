@@ -15,7 +15,7 @@ ja:
           link: 税額計算 →
         start_year:
           title: "%{year}年の記録がまだありません"
-          note: 申告種別（%{filing_type}）を引き継いで作成します。
+          note: 前年の申告（%{filing_type}）と消費税の設定を引き継いで作成します。
           button: "%{year}年の帳簿を始める"
         revenue: 売上
         expenses: 経費
@@ -25,6 +25,7 @@ ja:
         reserve_empty: 収入を入力すると計算されます
         reserve_rate: 売上の約%{rate}%
         breakdown_link: 内訳 →
+        reserve_estimated: まだ決まっていない税制を含む見込みです
         cash_in: 収入
         cash_out: 支出（実額）
         cashflow_link: キャッシュフロー →
@@ -97,11 +98,31 @@ ja:
       form:
         year: 年度
         year_example: "例: 2025"
-        filing_type: 申告種別
-        filing_type_notes:
-          blue_65: e-Tax + 複式簿記
-          blue_10: 簡易簿記
-          white: 特別控除なし
+        tax_return: 申告
+        blue_return_note: 青色申告の承認を受けている場合。特別控除の額は、記帳方式と提出方法で決まります。
+        white_return_note: 特別控除はありません。
+        bookkeeping: 記帳方式
+        bookkeeping_notes:
+          double_entry: このアプリがつけている帳簿です。
+          simplified: 簡単な帳簿だけをつける場合。
+        submission: 提出方法
+        submission_notes:
+          e_tax: 申告期限までにe-Taxで送信する場合。
+          paper: 書面で提出する場合。
+        blue_deduction: この年の設定では、%{deduction}は最大%{amount}です。
+        no_blue_deduction: 白色申告には%{deduction}はありません。
+        blue_deduction_tier_not_offered: この年から設けられた、優良な電子帳簿の保存などを条件とするさらに大きな控除は、ここでは選べません。
+        consumption_tax_method: "%{consumption_tax}の申告方法"
+        consumption_tax_unset: この年はまだ選ばれていません。選ばれるまでは、この年に使える方式のうち最も低い額になるもので計算しています。
+        # What each method needs, in a line. The app doesn't check it.
+        consumption_tax_method_notes:
+          exempt: 基準期間（2年前）の課税売上高が1,000万円以下で、インボイスの登録をしていない場合。納める税はありません。
+          standard: 売上の税額から仕入れの税額を差し引きます。インボイスのない仕入れは、経過措置の割合だけ差し引きます。
+          simplified: 基準期間の課税売上高が5,000万円以下で、この年が始まる前に届出をしている場合。事業区分のみなし仕入率で計算します。
+          twenty_percent: 免税事業者がインボイスの登録で課税事業者になった場合（基準期間の課税売上高が1,000万円以下）。売上の税額の2割を納めます。2026年分まで。
+          thirty_percent: インボイスの登録をしている個人で、基準期間と特定期間の課税売上高が1,000万円以下の場合。売上の税額の3割を納めます。2027年分と2028年分。
+        simplified_business_class: "%{business_category}"
+        simplified_business_class_hint: "%{simplified_taxation}のときに使います。事業が複数あるときは、主なものを一つ選んでください。"
         consumption_tax_timing: 消費税を経費にする時期
         consumption_tax_timing_hint: 税込経理では、納める消費税が租税公課（経費）になります。未払計上はこの年の、納付時は翌年の所得から引きます（ダッシュボードの事業利益には含めません）。
         business_profit_target: 事業利益の目標

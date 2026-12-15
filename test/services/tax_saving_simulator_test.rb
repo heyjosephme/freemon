@@ -4,9 +4,9 @@ require "test_helper"
 
 class TaxSavingSimulatorTest < ActiveSupport::TestCase
   setup do
-    @fiscal_year = book.fiscal_years.create!(year: 2099, filing_type: :blue_65)
-    @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2099, 6, 1))
-    @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2099, 6, 1))
+    @fiscal_year = book.fiscal_years.create!(year: 2024)
+    @fiscal_year.revenues.create!(client_name: "C", amount: 5_000_000, date: Date.new(2024, 6, 1))
+    @fiscal_year.expenses.create!(description: "E", amount: 1_000_000, category: :other, business_ratio: 100, date: Date.new(2024, 6, 1))
     @result = TaxSavingSimulator.new(@fiscal_year).calculate
   end
 
@@ -42,8 +42,17 @@ class TaxSavingSimulatorTest < ActiveSupport::TestCase
     assert_equal 68_000, result_for(:ideco).scenarios.last.monthly
   end
 
+  test "the iDeCo limit follows the year: 75,000 a month from 2026-12-01, so 823,000 for 2026 and 900,000 from 2027" do
+    limit = ->(year) { TaxSavingSimulator.new(book.fiscal_years.create!(year:)).instruments.find { |i| i.key == :ideco }.max_annual }
+
+    assert_equal 816_000, limit.(2025)
+    assert_equal 823_000, limit.(2026) # 68,000 × 11 + 75,000
+    assert_equal 900_000, limit.(2027)
+    assert_match "¥900,000", TaxSavingSimulator.new(book.fiscal_years.find_by!(year: 2027)).instruments.find { |i| i.key == :ideco }.note
+  end
+
   test "no savings when there is no taxable income" do
-    empty = TaxSavingSimulator.new(book.fiscal_years.create!(year: 2097, filing_type: :white)).calculate
+    empty = TaxSavingSimulator.new(book.fiscal_years.create!(year: 2097, blue_return: false)).calculate
     assert_equal 0, empty[:taxable_income]
     assert(empty[:results].all? { |r| r.max_savings == 0 })
   end

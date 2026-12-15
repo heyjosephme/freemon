@@ -28,7 +28,7 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
   test "without this year's record it opens the latest earlier year, which offers to start one" do
     travel_to Date.new(2031, 6, 1) do
       book.fiscal_years.create!(year: 2029)
-      latest = book.fiscal_years.create!(year: 2030, filing_type: :white)
+      latest = book.fiscal_years.create!(year: 2030, blue_return: false)
 
       get root_url
       assert_redirected_to fiscal_year_url(latest)
@@ -36,7 +36,7 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "form[action='#{fiscal_years_path}']" do
         assert_select "input[type=hidden][name='fiscal_year[year]'][value='2031']"
-        assert_select "input[type=hidden][name='fiscal_year[filing_type]'][value='white']"
+        assert_select "input[type=hidden][name^='fiscal_year']", count: 1 # the year alone: the rest is copied from the latest year
         assert_select "button", text: "2031年の帳簿を始める"
       end
     end
@@ -55,7 +55,7 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
       [ current, previous ].each do |fiscal_year|
         get fiscal_year_url(fiscal_year)
         assert_select "a[href='#{tax_summary_fiscal_year_path(previous)}']", text: /2030年分の確定申告/
-        assert_match "所得税 3/15まで・消費税 3/31まで", response.body
+        assert_match "所得税 3/17まで・消費税 3/31まで", response.body # 2031-03-15 is a Saturday
       end
     end
   end
@@ -70,13 +70,13 @@ class CurrentYearTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the create form suggests this year and the latest filing type" do
+  test "the create form suggests this year and the latest year's settings" do
     travel_to Date.new(2031, 6, 1) do
-      book.fiscal_years.create!(year: 2030, filing_type: :blue_10)
+      book.fiscal_years.create!(year: 2030, bookkeeping: :simplified)
 
       get new_fiscal_year_url
       assert_select "input[name='fiscal_year[year]'][value='2031']"
-      assert_select "input[type=radio][value='blue_10'][checked]"
+      assert_select "input[type=radio][name='fiscal_year[bookkeeping]'][value='simplified'][checked]"
     end
   end
 

@@ -8,21 +8,40 @@ class FiscalYear < ApplicationRecord
   has_many :deductions, dependent: :destroy
   has_many :journal_entries, dependent: :destroy
 
-  enum :filing_type, { blue_65: 0, blue_10: 1, white: 2 }, default: :blue_65
+  # How the year's return is filed, which with the year decides its 青色申告特別控除
+  # (TaxRules: blue_deductions). 記帳方式 and 提出方法 only matter for 青色申告.
+  enum :bookkeeping, { double_entry: 0, simplified: 1 }, prefix: :bookkeeping, default: :double_entry
+  enum :submission, { e_tax: 0, paper: 1 }, prefix: :submitted_by, default: :e_tax
+
+  # How the year's 消費税 is settled. nil until the owner says: the app then works it out by the
+  # cheapest method the year allows, and asks. 簡易課税 needs the 事業区分 (第一種〜第六種事業).
+  enum :consumption_tax_method, { exempt: 0, standard: 1, simplified: 2, twenty_percent: 3, thirty_percent: 4 },
+       prefix: :consumption_tax
+  BUSINESS_CLASSES = TaxRules::DEEMED_PURCHASE_RATES.keys.freeze
+
+  # Each method and 事業区分 as the glossary names it.
+  CONSUMPTION_TAX_METHOD_TERMS = {
+    exempt: :tax_exempt_business, standard: :standard_taxation, simplified: :simplified_taxation,
+    twenty_percent: :twenty_percent_special, thirty_percent: :thirty_percent_special
+  }.freeze
+  BUSINESS_CLASS_TERMS = {
+    1 => :first_class_business, 2 => :second_class_business, 3 => :third_class_business,
+    4 => :fourth_class_business, 5 => :fifth_class_business, 6 => :sixth_class_business
+  }.freeze
 
   # When this year's 消費税 becomes 租税公課 (税込経理方式): accrued at year-end as 未払金,
   # or in the following year, when it's paid.
   enum :consumption_tax_timing, { accrued: 0, when_paid: 1 }, prefix: :consumption_tax, default: :accrued
 
-  # 確定申告 deadlines (month, day) in the spring after the year ends, by the
-  # tax's term in the glossary.
-  FILING_DEADLINES = { income_tax: [ 3, 15 ], consumption_tax: [ 3, 31 ] }.freeze
-
   validates :year, presence: true, uniqueness: { scope: :book_id }, numericality: { in: 2020..2099, only_integer: true }
-  validates :filing_type, presence: true
+  validates :blue_return, inclusion: { in: [ true, false ] }
+  validates :consumption_tax_method, inclusion: { in: ->(fiscal_year) { fiscal_year.consumption_tax_methods.map(&:to_s) }, message: :not_this_year },
+            allow_nil: true, if: :year
+  validates :simplified_business_class, inclusion: { in: BUSINESS_CLASSES }, if: :consumption_tax_simplified?
   # Optional: the year's goal for #business_profit.
   validates :business_profit_target, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
 
+  before_validation { self.simplified_business_class = nil unless consumption_tax_simplified? }
   after_create :post_depreciation_of_earlier_assets
   after_save :sync_consumption_tax_entries
   after_destroy { JournalEntrySync.destroy(self) }
@@ -50,17 +69,57 @@ class FiscalYear < ApplicationRecord
   # New entries start on today's date in the current year, else on January 1st.
   def default_entry_date = year == self.class.current_year ? Date.current : Date.new(year, 1, 1)
 
+  # The settings a year after this one starts with: this year's, except a 消費税 method
+  # that year doesn't allow (the 2割特例 into 2027), which starts unset so the owner is asked.
+  def settings_for(new_year)
+    settings = slice(:blue_return, :bookkeeping, :submission, :consumption_tax_timing,
+                     :consumption_tax_method, :simplified_business_class).symbolize_keys
+    unless consumption_tax_method.nil? || consumption_tax_method.to_sym.in?(TaxRules.consumption_tax_methods(new_year))
+      settings.merge!(consumption_tax_method: nil, simplified_business_class: nil)
+    end
+    settings
+  end
+
   # Deadlines for this year's return that are still ahead, during the
   # January–March after the year ends. Empty at any other time.
   def open_filing_deadlines(today = Date.current)
     return {} unless today.year == year + 1
 
-    FILING_DEADLINES
-      .transform_values { |month, day| Date.new(year + 1, month, day) }
-      .select { |_tax, deadline| today <= deadline }
+    TaxRules.filing_deadlines(year).select { |_tax, deadline| today <= deadline }
   end
 
-  def filing_type_label = self.class.enum_label(:filing_type, filing_type)
+  # "青色申告（控除 ¥650,000）" or "白色申告", for a badge.
+  def filing_label
+    return Freemon::Glossary.term(:white_return) unless blue?
+
+    I18n.t("models.fiscal_year.filing_label", blue_return: Freemon::Glossary.term(:blue_return),
+           amount: Freemon::Yen.format(blue_deduction_limit))
+  end
+
+  # The 青色申告特別控除 this year's settings allow, before it is limited to the income.
+  def blue_deduction_limit
+    return 0 unless blue?
+
+    key = bookkeeping_simplified? ? :simplified : :"double_entry_#{submission}"
+    TaxRules.national(year).fetch(:blue_deductions).fetch(key)
+  end
+
+  def self.consumption_tax_method_label(method) = Freemon::Glossary.term(CONSUMPTION_TAX_METHOD_TERMS.fetch(method.to_sym))
+
+  # "第五種事業（サービス業等）・みなし仕入率 50%".
+  def self.business_class_label(business_class)
+    I18n.t("models.fiscal_year.business_class_label",
+           category: Freemon::Glossary.term(BUSINESS_CLASS_TERMS.fetch(business_class)),
+           description: I18n.t("models.fiscal_year.business_classes.class_#{business_class}"),
+           deemed_purchase_rate: Freemon::Glossary.term(:deemed_purchase_rate),
+           rate: TaxRules::DEEMED_PURCHASE_RATES.fetch(business_class))
+  end
+
+  # The 消費税 methods this year allows (TaxRules), in the order the settings list them.
+  def consumption_tax_methods = year ? TaxRules.consumption_tax_methods(year) : []
+
+  # The year's 消費税 method hasn't been chosen yet.
+  def consumption_tax_unset? = consumption_tax_method.nil?
 
   def total_revenue
     revenues.sum(:amount)
@@ -69,7 +128,8 @@ class FiscalYear < ApplicationRecord
   # 源泉徴収税額 clients withheld from this year's sales: income tax already paid.
   def revenue_withholding_tax = revenues.sum(:withholding_tax)
 
-  def blue? = !white?
+  def blue? = blue_return
+  def white? = !blue_return
 
   # Business expenses deductible this year (家事按分後): what was paid this year, except that
   # lump-sum and depreciated assets count only this year's share, wherever they were bought.

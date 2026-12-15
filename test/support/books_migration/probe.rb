@@ -10,6 +10,10 @@
 #
 # BooksMigrationTest runs it and compares the output with expected_*.json,
 # which this same script printed on the last commit without books (0234246).
+# The "years" section (tax results, and the reports' text) is what today's rules
+# compute, so it was printed again when tax rules became year-aware (TaxRules):
+# 基礎控除 by year, 国保 by 年度, the 経過措置 in 本則課税, and the results' new keys.
+# Counts, links and the ledger are still those of 0234246.
 
 require "json"
 

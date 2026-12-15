@@ -55,10 +55,9 @@ zh-CN:
         furusato: 故乡纳税（ふるさと納税）
         other_deduction: 其他
     fiscal_year:
-      filing_type:
-        blue_65: 蓝色申报（青色申告），扣除65万日元
-        blue_10: 蓝色申报（青色申告），扣除10万日元
-        white: 白色申报（白色申告）
+      submission:
+        e_tax: e-Tax
+        paper: 纸质
       consumption_tax_timing:
         accrued: 年末计提（未払計上）：计入当年的经费
         when_paid: 缴纳时计入（納付時）：计入次年的经费
@@ -107,6 +106,18 @@ zh-CN:
       period:
         open: "%{from}起"
         closed: "%{from}～%{to}"
+    fiscal_year:
+      # A badge: "青色申告（控除 ¥650,000）".
+      filing_label: "%{blue_return}（扣除 %{amount}）"
+      # "第五種事業（サービス業など）・みなし仕入率 50%".
+      business_class_label: "%{category}（%{description}）・%{deemed_purchase_rate} %{rate}%"
+      business_classes:
+        class_1: 批发业
+        class_2: 零售业等
+        class_3: 制造业、建筑业等
+        class_4: 其他（餐饮业等）
+        class_5: 服务业等
+        class_6: 房地产业
   services:
     tax_reserve_estimator:
       income_tax:
@@ -127,13 +138,19 @@ zh-CN:
         note: 缴费可全额作为所得扣除（所得控除）。领取时按退职所得（退職所得）等征税，因此这是“延期纳税”的制度，而不是免税。
       ideco:
         name: iDeCo，个人型确定缴费年金（個人型確定拠出年金）
-        note: 第1号被保险人的上限为每月6.8万日元。缴费可全额作为所得扣除（所得控除），但原则上60岁之前不能取出。
+        note: 第1号被保险人本年度的上限为%{limit}。缴费可全额作为所得扣除（所得控除），但原则上60岁之前不能取出。
       sefuti:
         name: 经营安全共济（経営セーフティ共済），又称防止破产共济（倒産防止共済）
         note: 缴费计入必要经费（必要経費），因此事业所得（事業所得）和国民健康保险（国民健康保険）也会随之减少。解约时返还的金额要计入收入。缴满40个月以上可全额返还。
   activerecord:
     errors:
       models:
+        fiscal_year:
+          attributes:
+            consumption_tax_method:
+              not_this_year: 该年度不能选择此方式。
+            simplified_business_class:
+              inclusion: 请选择简易课税（簡易課税）的事业区分（事業区分）。
         expense:
           attributes:
             accounting_method:

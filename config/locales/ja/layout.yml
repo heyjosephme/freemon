@@ -38,6 +38,16 @@ ja:
       sign_out: ログアウト
       choose_year: 年度
       all_years: すべての年度
+    estimated_rules_notice:
+      # Lists what is worked out by another year's rules (TaxRules): "所得税・消費税: 2027年分".
+      text: この年の分がまだ決まっていない税制は、わかっている最も近い年のもので計算した見込みです（%{parts}）。
+      national: "%{income_tax}・%{consumption_tax}: %{year}年分"
+      resident: "%{resident_tax}: %{year}年度"
+      health: "%{health_insurance}: %{year}年度"
+      separator: 、
+    consumption_tax_unset_notice:
+      text: この年の%{consumption_tax}の申告方法はまだ設定されていません。いまは、この年に使える方式のうち最も低い額になる%{method}で計算しています。
+      link: 年度の設定で選ぶ
     alert:
       close: 閉じる
     attached_files:

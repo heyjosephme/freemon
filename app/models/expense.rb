@@ -40,13 +40,7 @@ class Expense < ApplicationRecord
   #   normal_depreciation  straight line over its useful life (定額法), the first year by month
   enum :accounting_method, { immediate_expense: 0, lump_sum_3_year: 1, small_asset_special: 2, normal_depreciation: 3 }
 
-  IMMEDIATE_LIMIT = 100_000
-  LUMP_SUM_LIMIT = 200_000
-  SMALL_ASSET_LIMIT = 400_000
-  # The 令和8年度 reform raised the special measure's limit for assets acquired from this date.
-  SMALL_ASSET_LIMIT_RAISED_ON = Date.new(2026, 4, 1)
-  SMALL_ASSET_LIMIT_BEFORE_RAISE = 300_000
-  SMALL_ASSET_ANNUAL_CAP = 3_000_000
+  # The thresholds are TaxRules'.
 
   # The categories in the order forms list them, which isn't the enum's.
   # Their labels, and those of the other choices, are in config/locales
@@ -80,13 +74,13 @@ class Expense < ApplicationRecord
   def consumption_tax_deductible
     return 0 unless invoice_eligible?
 
-    amount * 10 / 110 * business_ratio / 100
+    amount * TaxRules::STANDARD_RATE / (100 + TaxRules::STANDARD_RATE) * business_ratio / 100
   end
 
   # ¥100,000 or more: worth recording as 設備・資産 if it's equipment. Bills
   # recorded from a 定期経費 (rent, say) never are.
   def high_value?
-    amount >= IMMEDIATE_LIMIT && recurring_expense_id.nil?
+    amount >= TaxRules::IMMEDIATE_LIMIT && recurring_expense_id.nil?
   end
 
   # A category as the interface names it. Outside Japanese it is followed by
@@ -116,9 +110,7 @@ class Expense < ApplicationRecord
   def depreciable? = lump_sum_3_year? || normal_depreciation?
 
   # The special measure's limit for this asset, by the day it was bought.
-  def small_asset_limit
-    date && date < SMALL_ASSET_LIMIT_RAISED_ON ? SMALL_ASSET_LIMIT_BEFORE_RAISE : SMALL_ASSET_LIMIT
-  end
+  def small_asset_limit = TaxRules.small_asset_limit(date)
 
   # A short note for lists, e.g. "資産・定額法4年".
   def asset_summary
@@ -167,16 +159,16 @@ class Expense < ApplicationRecord
   end
 
   def suggested_accounting_method
-    if amount < IMMEDIATE_LIMIT then :immediate_expense
+    if amount < TaxRules::IMMEDIATE_LIMIT then :immediate_expense
     elsif amount < small_asset_limit && fiscal_year&.blue? && amount <= small_asset_room then :small_asset_special
-    elsif amount < LUMP_SUM_LIMIT then :lump_sum_3_year
+    elsif amount < TaxRules::LUMP_SUM_LIMIT then :lump_sum_3_year
     else :normal_depreciation
     end
   end
 
   # What's left this year under the special measure's ¥3,000,000 cap, not counting this expense.
   def small_asset_room
-    SMALL_ASSET_ANNUAL_CAP - fiscal_year.small_asset_special_total(except: self)
+    TaxRules::SMALL_ASSET_ANNUAL_CAP - fiscal_year.small_asset_special_total(except: self)
   end
 
   def accounting_method_fits
@@ -188,12 +180,12 @@ class Expense < ApplicationRecord
 
     case accounting_method
     when "immediate_expense"
-      errors.add(:accounting_method, :immediate_expense_limit) unless amount < IMMEDIATE_LIMIT
+      errors.add(:accounting_method, :immediate_expense_limit) unless amount < TaxRules::IMMEDIATE_LIMIT
     when "lump_sum_3_year"
-      errors.add(:accounting_method, :lump_sum_range) unless amount.in?(IMMEDIATE_LIMIT...LUMP_SUM_LIMIT)
+      errors.add(:accounting_method, :lump_sum_range) unless amount.in?(TaxRules::IMMEDIATE_LIMIT...TaxRules::LUMP_SUM_LIMIT)
     when "small_asset_special"
-      if !amount.in?(IMMEDIATE_LIMIT...small_asset_limit)
-        errors.add(:accounting_method, small_asset_limit < SMALL_ASSET_LIMIT ? :small_asset_range_before_raise : :small_asset_range)
+      if !amount.in?(TaxRules::IMMEDIATE_LIMIT...small_asset_limit)
+        errors.add(:accounting_method, small_asset_limit < TaxRules::SMALL_ASSET_LIMIT ? :small_asset_range_before_raise : :small_asset_range)
       elsif !fiscal_year&.blue?
         errors.add(:accounting_method, :blue_return_only)
       elsif amount > small_asset_room
