@@ -14,6 +14,18 @@ Rails.application.routes.draw do
   get "email_verification/:token", to: "email_verifications#confirm", as: :verify_email
   post "email_verification/:token", to: "email_verifications#verify"
 
+  # アカウント設定: the signed-in user's name, language, password and address
+  # (AccountSettingsController; `account` itself is 勘定科目's). Where mail is
+  # on, a new address waits for the link sent to it: GET shows a button, POST
+  # confirms.
+  resource :account_settings, path: "account", controller: "account_settings", only: [ :show, :update ] do
+    patch :password
+    patch :email
+    delete :email, action: :cancel_email
+  end
+  get "account/email/:token", to: "email_changes#show", as: :email_change
+  post "account/email/:token", to: "email_changes#update"
+
   # The language switcher. It works before signing in and in the demo too.
   resource :locale, only: :update
 

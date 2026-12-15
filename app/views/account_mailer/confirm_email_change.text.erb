@@ -1,0 +1,7 @@
+<%= t(".intro", email_address: @user.unconfirmed_email_address) %>
+
+<%= t(".link_follows") %>
+<%= email_change_url(@user.generate_token_for(:email_change)) %>
+
+<%= t(".expiry", hours: User::EMAIL_VERIFICATION_EXPIRES_IN.in_hours.to_i) %>
+<%= t(".ignore") %>

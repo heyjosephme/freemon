@@ -1,4 +1,4 @@
-# Signing in, signing up, confirming an address and password reset, with the mail they send.
+# Signing in, signing up, confirming an address, password reset and the account page, with the mail they send.
 ja:
   views:
     sessions:
@@ -43,6 +43,33 @@ ja:
         title: メールアドレスの確認
         intro: "%{email_address} を、あなたのメールアドレスとして確認します。"
         submit: このメールアドレスを確認する
+    account_settings:
+      show:
+        title: アカウント設定
+        profile: プロフィール
+        display_name: 表示名
+        display_name_hint: 任意です。メニューに表示されます。書類には印字しません。
+        language: 言語
+        password: パスワード
+        current_password: 現在のパスワード
+        new_password: 新しいパスワード
+        password_hint: "%{count}文字以上"
+        password_confirmation: もう一度入力
+        other_sessions_end: 変更すると、ほかのブラウザや端末ではログアウトされます。このブラウザはログインしたままです。
+        change_password: パスワードを変更
+        email_address: メールアドレス
+        current_email_address: "現在のメールアドレス:"
+        new_email_address: 新しいメールアドレス
+        email_hint_with_mail: 新しいアドレスに確認用のリンクを送ります。リンクを開いて確認するまでは、これまでのアドレスでログインします。
+        email_hint_without_mail: 変更後は、新しいアドレスでログインします。
+        change_email_address: メールアドレスを変更
+        pending: "%{email_address} への変更は確認待ちです。届いたメールのリンクを開くと変更されます。"
+        cancel_pending: 変更を取り消す
+    email_changes:
+      show:
+        title: メールアドレスの変更
+        intro: "アカウントのメールアドレスを %{email_address} に変更します。"
+        submit: このアドレスに変更する
   flash:
     sessions:
       invalid: メールアドレスまたはパスワードが正しくありません。
@@ -60,6 +87,16 @@ ja:
       verified: メールアドレスを確認しました。帳簿の準備ができています。申告の種類は「設定」で変更できます。
       invalid_link: 確認用のリンクが無効か、期限が切れています。ログインすると、新しいリンクが届きます。
       already_verified: このメールアドレスは確認済みです。ログインしてください。
+    account_settings:
+      updated: アカウント設定を保存しました。
+      password_changed: パスワードを変更しました。ほかのブラウザや端末はログアウトされました。
+      email_pending: "%{email_address} 宛にメールを送りました。メールに書かれたリンクを開くと、変更が完了します。"
+      email_changed: メールアドレスを変更しました。
+      email_refused: メールアドレスを変更できませんでした。入力内容を確かめて、もう一度お試しください。
+      email_change_cancelled: メールアドレスの変更を取り消しました。
+    email_changes:
+      confirmed: メールアドレスを変更しました。今後は新しいアドレスでログインしてください。
+      invalid_link: 確認用のリンクが無効か、期限が切れています。アカウント設定からもう一度お試しください。
   passwords_mailer:
     reset:
       subject: Freemon パスワードの再設定
@@ -84,6 +121,21 @@ ja:
       reset: パスワードを忘れた場合は再設定する
       reset_follows: "パスワードを忘れた場合はこちらで再設定できます:"
       ignore: 心当たりがない場合は、このメールを破棄してください。アカウントは何も変更されていません。
+  account_mailer:
+    confirm_email_change:
+      subject: Freemon メールアドレスの変更の確認
+      intro: "Freemon アカウントのメールアドレスを %{email_address} に変更するには、確認が必要です。"
+      link: メールアドレスの変更を確認する
+      link_follows: "次のページを開いて確認してください:"
+      expiry: "このリンクは%{hours}時間有効です。"
+      ignore: 心当たりがない場合は、このメールを破棄してください。何も変更されません。
+    email_change_requested:
+      subject: Freemon メールアドレスの変更が申し込まれました
+      intro: "Freemon アカウントのメールアドレスを %{email_address} に変更する申し込みがありました。"
+      until_confirmed: 新しいアドレスで確認されるまでは、これまでどおりこのアドレスでログインします。
+      not_you: 心当たりがない場合は、ほかの人にパスワードを知られているおそれがあります。ログインして変更を取り消し、パスワードを変更してください。
+      account: アカウント設定を開く
+      account_follows: "アカウント設定はこちら:"
   activerecord:
     errors:
       models:
@@ -97,5 +149,12 @@ ja:
               blank: パスワードを入力してください
               too_short: パスワードは%{count}文字以上で入力してください
               too_many_bytes: パスワードが長すぎます（%{count}バイトまで）
+            display_name:
+              too_long: 表示名は%{count}文字以内で入力してください
+            password_challenge:
+              invalid: 現在のパスワードが正しくありません
+            unconfirmed_email_address:
+              invalid: メールアドレスの形式が正しくありません
+              unchanged: 現在のメールアドレスと同じです
             password_confirmation:
               confirmation: 確認用のパスワードが一致しません

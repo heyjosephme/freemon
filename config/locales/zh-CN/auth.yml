@@ -1,4 +1,4 @@
-# Signing in, signing up, confirming an address and password reset, with the mail they send.
+# Signing in, signing up, confirming an address, password reset and the account page, with the mail they send.
 zh-CN:
   views:
     sessions:
@@ -43,6 +43,33 @@ zh-CN:
         title: 确认邮箱地址
         intro: "确认 %{email_address} 是您的邮箱地址。"
         submit: 确认此邮箱地址
+    account_settings:
+      show:
+        title: 账号设置
+        profile: 个人资料
+        display_name: 显示名称
+        display_name_hint: 选填。显示在菜单中，不会印在票据上。
+        language: 语言
+        password: 密码
+        current_password: 当前密码
+        new_password: 新密码
+        password_hint: "至少%{count}个字符"
+        password_confirmation: 再次输入
+        other_sessions_end: 修改后，其他浏览器和设备将退出登录，此浏览器保持登录。
+        change_password: 修改密码
+        email_address: 邮箱地址
+        current_email_address: "当前邮箱地址："
+        new_email_address: 新邮箱地址
+        email_hint_with_mail: 我们会向新地址发送确认链接。在您打开链接确认之前，仍使用现在的地址登录。
+        email_hint_without_mail: 修改后，请使用新地址登录。
+        change_email_address: 修改邮箱地址
+        pending: "改为 %{email_address} 的申请正在等待确认。打开发送到该地址的邮件中的链接即可完成修改。"
+        cancel_pending: 取消修改
+    email_changes:
+      show:
+        title: 修改邮箱地址
+        intro: "将账号的邮箱地址改为 %{email_address}。"
+        submit: 改为此地址
   flash:
     sessions:
       invalid: 邮箱地址或密码不正确。
@@ -60,6 +87,16 @@ zh-CN:
       verified: 邮箱地址已确认，账簿已准备好。申报类型可以在“设置”中修改。
       invalid_link: 确认链接无效或已过期。登录后，我们会向您发送新的链接。
       already_verified: 此邮箱地址已确认，请登录。
+    account_settings:
+      updated: 账号设置已保存。
+      password_changed: 密码已修改，其他浏览器和设备已退出登录。
+      email_pending: "我们已向 %{email_address} 发送了一封邮件。打开邮件中的链接即可完成修改。"
+      email_changed: 邮箱地址已修改。
+      email_refused: 无法修改邮箱地址。请检查输入内容后再试一次。
+      email_change_cancelled: 已取消修改邮箱地址。
+    email_changes:
+      confirmed: 邮箱地址已修改，今后请使用新地址登录。
+      invalid_link: 确认链接无效或已过期，请在账号设置中重新操作。
   passwords_mailer:
     reset:
       subject: 重设 Freemon 密码
@@ -84,6 +121,21 @@ zh-CN:
       reset: 忘记密码？重设密码
       reset_follows: "如果忘记了密码，可以在此重设："
       ignore: 如果这不是您本人的操作，请忽略本邮件。您的账号没有任何变更。
+  account_mailer:
+    confirm_email_change:
+      subject: 确认 Freemon 的新邮箱地址
+      intro: "要将 Freemon 账号的邮箱地址改为 %{email_address}，需要您确认。"
+      link: 确认修改邮箱地址
+      link_follows: "打开以下页面即可确认："
+      expiry: "此链接在%{hours}小时内有效。"
+      ignore: 如果这不是您本人的操作，请忽略本邮件，不会有任何变更。
+    email_change_requested:
+      subject: 有人申请修改您 Freemon 账号的邮箱地址
+      intro: "有人申请将您 Freemon 账号的邮箱地址改为 %{email_address}。"
+      until_confirmed: 在新地址得到确认之前，仍使用此地址登录。
+      not_you: 如果这不是您本人的操作，您的密码可能已被他人知道。请登录后取消此次修改，并修改密码。
+      account: 打开账号设置
+      account_follows: "账号设置在这里："
   activerecord:
     errors:
       models:
@@ -97,5 +149,12 @@ zh-CN:
               blank: 请输入密码
               too_short: 密码至少需要%{count}个字符
               too_many_bytes: 密码过长（最多%{count}字节）
+            display_name:
+              too_long: 显示名称最多%{count}个字符
+            password_challenge:
+              invalid: 当前密码不正确
+            unconfirmed_email_address:
+              invalid: 邮箱地址格式不正确
+              unchanged: 与当前邮箱地址相同
             password_confirmation:
               confirmation: 两次输入的密码不一致

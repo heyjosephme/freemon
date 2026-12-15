@@ -32,6 +32,8 @@ zh-CN:
       manage_books: 管理账簿
       language: 语言
       more: 更多
+      account: 账号
+      account_settings: 账号设置
       source_code: 源代码
       sign_out: 退出登录
       choose_year: 年度

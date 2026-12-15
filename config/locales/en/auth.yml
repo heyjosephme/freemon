@@ -1,4 +1,4 @@
-# Signing in, signing up, confirming an address and password reset, with the mail they send.
+# Signing in, signing up, confirming an address, password reset and the account page, with the mail they send.
 en:
   views:
     sessions:
@@ -43,6 +43,33 @@ en:
         title: Confirm your email address
         intro: "Confirm that %{email_address} is your email address."
         submit: Confirm this address
+    account_settings:
+      show:
+        title: Account settings
+        profile: Profile
+        display_name: Display name
+        display_name_hint: Optional. Shown in the menu, and never printed on a document.
+        language: Language
+        password: Password
+        current_password: Current password
+        new_password: New password
+        password_hint: "At least %{count} characters"
+        password_confirmation: New password again
+        other_sessions_end: Changing it signs you out of every other browser and device. This browser stays signed in.
+        change_password: Change password
+        email_address: Email address
+        current_email_address: "Your email address:"
+        new_email_address: New email address
+        email_hint_with_mail: We'll send a confirmation link to the new address. Until you open it and confirm, you sign in with the address you have now.
+        email_hint_without_mail: After the change you sign in with the new address.
+        change_email_address: Change email address
+        pending: "The change to %{email_address} is waiting to be confirmed. Open the link in the email we sent there to finish it."
+        cancel_pending: Cancel the change
+    email_changes:
+      show:
+        title: Change your email address
+        intro: "Change the email address of your account to %{email_address}."
+        submit: Change to this address
   flash:
     sessions:
       invalid: The email address or password is incorrect.
@@ -60,6 +87,16 @@ en:
       verified: Your email address is confirmed and your books are ready. You can change the type of tax return under Settings.
       invalid_link: The confirmation link is invalid or has expired. Sign in and we'll send you a new one.
       already_verified: This email address is already confirmed. Please sign in.
+    account_settings:
+      updated: Your account settings have been saved.
+      password_changed: Your password has been changed. Other browsers and devices have been signed out.
+      email_pending: "We've sent an email to %{email_address}. Open the link in it to finish the change."
+      email_changed: Your email address has been changed.
+      email_refused: We couldn't change the email address. Please check what you entered and try again.
+      email_change_cancelled: The change of email address has been cancelled.
+    email_changes:
+      confirmed: Your email address has been changed. Sign in with the new address from now on.
+      invalid_link: The confirmation link is invalid or has expired. Please try again from your account settings.
   passwords_mailer:
     reset:
       subject: Reset your Freemon password
@@ -84,6 +121,21 @@ en:
       reset: Forgot your password? Reset it
       reset_follows: "If you have forgotten your password, you can reset it here:"
       ignore: If this wasn't you, you can ignore this email. Nothing about your account has changed.
+  account_mailer:
+    confirm_email_change:
+      subject: Confirm your new email address for Freemon
+      intro: "To change the email address of your Freemon account to %{email_address}, please confirm it."
+      link: Confirm the change of address
+      link_follows: "Open this page to confirm it:"
+      expiry: "This link is valid for %{hours} hours."
+      ignore: If you didn't ask for this, you can ignore this email. Nothing will change.
+    email_change_requested:
+      subject: A change of email address was requested for your Freemon account
+      intro: "Someone asked to change the email address of your Freemon account to %{email_address}."
+      until_confirmed: Until the new address is confirmed, you still sign in with this one.
+      not_you: If this wasn't you, someone else may know your password. Sign in, cancel the change and change your password.
+      account: Open account settings
+      account_follows: "Your account settings are here:"
   activerecord:
     errors:
       models:
@@ -97,5 +149,12 @@ en:
               blank: Please enter a password
               too_short: The password must be at least %{count} characters
               too_many_bytes: The password is too long (at most %{count} bytes)
+            display_name:
+              too_long: The display name can be at most %{count} characters
+            password_challenge:
+              invalid: The current password is incorrect
+            unconfirmed_email_address:
+              invalid: This doesn't look like an email address
+              unchanged: This is already your email address
             password_confirmation:
               confirmation: The two passwords don't match

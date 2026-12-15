@@ -19,9 +19,12 @@ class Components::Sidebar < Components::Base
 
   # `fiscal_years` are the current book's, newest first. `books` are the
   # signed-in user's, for the switcher that appears once there are two; none
-  # in the demo. `user` is whoever signed in; nil where there is no login screen.
-  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, book: nil, books: [], user: nil)
+  # in the demo. `user` is whose account the menu at the foot is (nil in the
+  # demo, where nobody has one), and `sign_out` whether they signed in with a
+  # password, which the owner of a personal instance didn't.
+  def initialize(fiscal_years: [], active_fiscal_year: nil, current_path: nil, book: nil, books: [], user: nil, sign_out: false)
     @user = user
+    @sign_out = sign_out
     @book = book
     @books = books
     @fiscal_years = fiscal_years
@@ -112,20 +115,23 @@ class Components::Sidebar < Components::Base
   end
 
   # Everything that isn't the books: the language, the source, the way out.
-  # Under its owner's address, or その他 where nobody signs in. At the foot of
+  # Under its owner's 表示名, or アカウント when they haven't given one (never
+  # their address, which only the account page shows), or その他 in the demo,
+  # where there is no account. At the foot of
   # the column it opens upward; in the top bar it is an icon beside the
   # switchers and opens downward.
   def account_menu
     details(class: "relative pr-4 pt-4 lg:border-t lg:border-line lg:p-2", id: "account-menu", data: { controller: "dropdown" }) do
       summary(class: "flex cursor-pointer list-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted hover:bg-sunken hover:text-ink lg:px-3 [&::-webkit-details-marker]:hidden") do
         render Components::Icon.new(@user ? "circle-user" : "ellipsis", class: "h-5 w-5 shrink-0 lg:h-4 lg:w-4")
-        span(class: "sr-only lg:not-sr-only lg:min-w-0 lg:flex-1 lg:truncate") { @user ? @user.email_address : t(".more") }
+        span(class: "sr-only lg:not-sr-only lg:min-w-0 lg:flex-1 lg:truncate") { @user ? @user.display_name || t(".account") : t(".more") }
         render Components::Icon.new("chevrons-up-down", class: "hidden h-3.5 w-3.5 shrink-0 text-subtle lg:block")
       end
       div(class: "absolute right-4 top-full z-20 mt-2 w-56 rounded-md bg-surface py-1 shadow-lg ring-1 ring-line lg:bottom-full lg:left-2 lg:right-auto lg:top-auto lg:mt-0 lg:w-52") do
+        a(href: account_settings_path, class: MENU_ITEM) { icon_and_label("settings", t(".account_settings")) } if @user
         language_menu
         a(href: Rails.configuration.x.source_url, class: MENU_ITEM) { icon_and_label("code", t(".source_code")) }
-        if @user
+        if @sign_out
           div(class: "my-1 border-t border-line")
           button_to(session_path, method: :delete, class: "#{MENU_ITEM} cursor-pointer") { icon_and_label("log-out", t(".sign_out")) }
         end

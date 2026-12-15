@@ -1,0 +1,7 @@
+<p><%= t(".intro", email_address: @user.unconfirmed_email_address) %></p>
+
+<p><%= t(".until_confirmed") %></p>
+
+<p><%= t(".not_you") %></p>
+
+<p><%= link_to t(".account"), account_settings_url %></p>

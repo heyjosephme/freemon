@@ -54,11 +54,12 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
     assert_select "nav details[open]", count: 0
   end
 
-  test "the account menu at the foot holds the language, the source and the way out, under the user's address" do
+  test "the account menu at the foot holds the account page, the language, the source and the way out" do
     get fiscal_year_url(@fiscal_year)
 
     assert_select "nav > #account-menu:last-child" do
-      assert_select "> summary", text: user.email_address
+      assert_select "> summary", text: "アカウント"
+      assert_select "a[href=?]", account_settings_path, text: "アカウント設定"
       assert_select "details > summary", text: /言語\s*日本語/
       assert_select "details #language-switcher button[name=locale]", count: 2
       assert_select "a", text: "ソースコード"
@@ -67,11 +68,12 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "where nobody signs in, the menu is その他 and has no ログアウト" do
+  test "the personal instance's menu has the account page and no ログアウト" do
     Rails.configuration.x.personal = true
     get fiscal_year_url(@fiscal_year)
 
-    assert_select "#account-menu > summary", text: "その他"
+    assert_select "#account-menu > summary", text: "アカウント"
+    assert_select "#account-menu a[href=?]", account_settings_path
     assert_select "#account-menu #language-switcher"
     assert_select "#account-menu a", text: "ソースコード"
     assert_select "#account-menu form[action=?]", session_path, count: 0

@@ -9,7 +9,7 @@ require "support/book_world"
 # translation its language doesn't have fails here.
 class LocalePagesTest < ActionDispatch::IntegrationTest
   SIGNED_OUT = %w[sessions#new passwords#new passwords#edit registrations#new
-                  email_verifications#show email_verifications#confirm].freeze
+                  email_verifications#show email_verifications#confirm email_changes#show].freeze
   # Files, not pages.
   FILES = %w[expense_receipts#show revenue_invoices#show documents#pdf].freeze
 
@@ -44,10 +44,15 @@ class LocalePagesTest < ActionDispatch::IntegrationTest
       patch locale_url, params: { locale: locale.to_s }
       waiting = create_user(verified: false)
       post session_url, params: { email_address: waiting.email_address, password: PASSWORD } # email_verifications#show is theirs
+      moving = create_user.tap { |user| user.update!(unconfirmed_email_address: "new-address@example.com") }
 
       problems = PAGES.select { |page| SIGNED_OUT.include?(page[:name]) }.filter_map do |page|
-        # The only part is a :token: passwords#edit's, or the verification link's.
-        token = page[:controller] == "passwords" ? @world.user.password_reset_token : waiting.generate_token_for(:email_verification)
+        # The only part is a :token: passwords#edit's, the verification link's, or that of a change of address.
+        token = case page[:controller]
+        when "passwords" then @world.user.password_reset_token
+        when "email_changes" then moving.generate_token_for(:email_change)
+        else waiting.generate_token_for(:email_verification)
+        end
         params = page[:parts].to_h { |part| [ part, token ] }
         get Rails.application.routes.url_for(controller: page[:controller], action: page[:action], only_path: true, **params)
         problem_with(page[:name], locale)

@@ -17,7 +17,7 @@ class SignInTest < ActionDispatch::IntegrationTest
     assert_redirected_to fiscal_years_url
     follow_redirect!
     assert_response :success
-    assert_select "nav", text: /#{Regexp.escape(user.email_address)}/
+    assert_select "nav #account-menu > summary", text: "アカウント"
   end
 
   test "signing in from the sign-in page lands on the home page" do

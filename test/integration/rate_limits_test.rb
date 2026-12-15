@@ -140,6 +140,55 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the account page allows ten tries at the current password in three minutes, for the password and the address together" do
+    sign_in
+    counting do
+      5.times do
+        patch password_account_settings_url, params: { current_password: "wrong", password: PASSWORD.reverse, password_confirmation: PASSWORD.reverse }
+        assert_response :unprocessable_entity
+        patch email_account_settings_url, params: { email_address: "new@example.com", current_password: "wrong" }
+        assert_response :unprocessable_entity
+      end
+
+      # Even the right password has to wait.
+      patch password_account_settings_url, params: { current_password: PASSWORD, password: PASSWORD.reverse, password_confirmation: PASSWORD.reverse }
+      assert_redirected_to account_settings_url
+      follow_redirect!
+      assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
+      patch email_account_settings_url, params: { email_address: "new@example.com", current_password: PASSWORD }
+      assert_redirected_to account_settings_url
+      assert_equal I18n.t("flash.sign_in_pages.try_later"), flash[:alert]
+
+      user.reload
+      assert user.authenticate(PASSWORD)
+      assert_not_equal "new@example.com", user.email_address
+
+      patch account_settings_url, params: { user: { display_name: "太郎", locale: "ja" } } # the name isn't a guess at anything
+      assert_equal "太郎", user.reload.display_name
+
+      travel 3.minutes + 1.second do
+        patch email_account_settings_url, params: { email_address: "new@example.com", current_password: PASSWORD }
+        assert_equal "new@example.com", user.reload.email_address
+      end
+    end
+  end
+
+  test "the link of a change of address allows ten tries in three minutes, opening and confirming together" do
+    turn_mail_on
+    user.update!(unconfirmed_email_address: "new@example.com")
+    counting do
+      10.times do
+        get email_change_url("not-a-token")
+        assert_redirected_to new_session_url
+      end
+
+      post email_change_url(user.generate_token_for(:email_change))
+      assert_redirected_to new_session_url
+      assert_equal I18n.t("flash.sign_in_pages.try_later"), flash[:alert]
+      assert_not_equal "new@example.com", user.reload.email_address
+    end
+  end
+
   private
 
   def counting(&) = Freemon::RateLimit.counting_in(ActiveSupport::Cache::MemoryStore.new, &)

@@ -32,6 +32,8 @@ en:
       manage_books: Manage books
       language: Language
       more: More
+      account: Account
+      account_settings: Account settings
       source_code: Source code
       sign_out: Sign out
       choose_year: Year

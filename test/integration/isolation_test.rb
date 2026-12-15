@@ -22,12 +22,15 @@ class IsolationTest < ActionDispatch::IntegrationTest
   PUBLIC = %w[sessions#new sessions#create passwords#new passwords#create passwords#edit passwords#update
               registrations#new registrations#create
               email_verifications#show email_verifications#create
-              email_verifications#confirm email_verifications#verify].freeze
+              email_verifications#confirm email_verifications#verify
+              email_changes#show email_changes#update].freeze
   # For anyone, signed in or not: the language switcher changes a cookie and,
   # for a signed-in user, their own setting. It touches no book.
   ANYONE = %w[locales#update].freeze
-  # Needs a sign-in, but touches no book.
-  ACCOUNT = %w[sessions#destroy].freeze
+  # Needs a sign-in, but touches no book: the way out, and the user's own
+  # name, language, password and address (AccountSettingsTest).
+  ACCOUNT = %w[sessions#destroy account_settings#show account_settings#update account_settings#password
+               account_settings#email account_settings#cancel_email].freeze
   # Not the app's own: Rails' health check and Turbo's static pages. There is
   # nothing else; in particular no Active Storage route (see FilesTest).
   FRAMEWORK = [ %r{\Arails/health\z}, %r{\Aturbo/native/navigation\z} ].freeze

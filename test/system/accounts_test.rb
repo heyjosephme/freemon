@@ -21,9 +21,10 @@ class AccountsTest < ApplicationSystemTestCase
 
       assert_text "ようこそ。2031年の帳簿を用意しました。"
       assert_selector "#year-summary"
-      assert_selector "nav", text: "hanako@example.com"
+      assert_selector "#account-menu", text: "アカウント" # signed in; the address is only on the account page
+      assert_equal "hanako@example.com", Session.order(:id).last.user.email_address
 
-      find("#account-menu > summary").click # the menu under their address
+      find("#account-menu > summary").click
       click_on "ログアウト"
       assert_selector "h1", text: "ログイン"
       visit fiscal_years_path
@@ -64,7 +65,8 @@ class AccountsTest < ApplicationSystemTestCase
     click_on "このメールアドレスを確認する"
     assert_text "メールアドレスを確認しました。"
     assert_selector "#year-summary"
-    assert_selector "nav", text: "hanako@example.com"
+    assert_selector "#account-menu", text: "アカウント" # signed in; the address is only on the account page
+    assert_equal "hanako@example.com", Session.order(:id).last.user.email_address
   end
 
   test "without mail, the forgotten-password page says who to ask and offers nothing to send" do

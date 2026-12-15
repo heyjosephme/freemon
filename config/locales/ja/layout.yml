@@ -32,6 +32,8 @@ ja:
       manage_books: 帳簿の管理
       language: 言語
       more: その他
+      account: アカウント
+      account_settings: アカウント設定
       source_code: ソースコード
       sign_out: ログアウト
       choose_year: 年度

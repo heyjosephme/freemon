@@ -30,7 +30,8 @@
     <%# The pages before signing in have no navigation. %>
     <% unless @bare_layout %>
       <%= render Components::Sidebar.new(fiscal_years: navbar_fiscal_years, active_fiscal_year: @fiscal_year, current_path: request.path,
-                                         book: Current.book, books: navbar_books, user: (Current.user if Freemon::Mode.hosted?)) %>
+                                         book: Current.book, books: navbar_books,
+                                         user: (Current.user unless Freemon::Mode.demo?), sign_out: Freemon::Mode.hosted?) %>
     <% end %>
 
     <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
