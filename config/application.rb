@@ -54,6 +54,11 @@ module Freemon
     # (OPEN_SIGNUP=1). Closed unless said otherwise in production, where users
     # are then added with `bin/rails users:create`; open in development and test.
     config.x.open_signup = ActiveModel::Type::Boolean.new.cast(ENV.fetch("OPEN_SIGNUP") { Rails.env.local? }) == true
+    # Whether this instance sends mail (lib/freemon/mail.rb): a hosted instance
+    # with SMTP_ADDRESS set. With it sign-up confirms addresses and passwords
+    # are reset by mail; without it neither pretends to. The server's settings
+    # are read in config/environments/production.rb.
+    config.x.mail = ENV["SMTP_ADDRESS"].present? && !config.x.personal && !config.x.demo
     # Uploaded files are served by the app's own controllers, to the owner of
     # the book they belong to (ServesStoredFiles). Active Storage's routes hand
     # a file to anyone holding its signed URL and take uploads from anyone, so
@@ -64,5 +69,12 @@ module Freemon
     # sidebar links to it; set SOURCE_URL when you run a fork.
     config.x.source_url = ENV.fetch("SOURCE_URL", "https://github.com/heyjosephme/freemon")
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # The one thing said at boot: open sign-up on an instance that can't check
+    # addresses. Not in development and test, where that is the default.
+    config.after_initialize do
+      warning = Freemon::Mail.open_signup_warning
+      Rails.logger.warn(warning) if warning && !Rails.env.local?
+    end
   end
 end

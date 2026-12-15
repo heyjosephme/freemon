@@ -7,6 +7,12 @@ Rails.application.routes.draw do
   # Only while sign-up is open (OPEN_SIGNUP); otherwise both answer 404.
   get "sign_up", to: "registrations#new"
   post "sign_up", to: "registrations#create"
+  # Only where mail is on (Freemon::Mail): the "check your inbox" page with its
+  # resend button, and the link the mail carries. Opening the link (GET) shows
+  # a button and changes nothing; the button (POST) verifies.
+  resource :email_verification, only: [ :show, :create ]
+  get "email_verification/:token", to: "email_verifications#confirm", as: :verify_email
+  post "email_verification/:token", to: "email_verifications#verify"
 
   # The language switcher. It works before signing in and in the demo too.
   resource :locale, only: :update

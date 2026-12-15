@@ -1,0 +1,10 @@
+<p><%= t(".intro") %></p>
+
+<p>
+  <%= link_to t(".link"), verify_email_url(@user.generate_token_for(:email_verification)) %>
+</p>
+
+<p>
+  <%= t(".expiry", hours: User::EMAIL_VERIFICATION_EXPIRES_IN.in_hours.to_i) %>
+  <%= t(".ignore") %>
+</p>

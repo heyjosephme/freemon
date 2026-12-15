@@ -39,6 +39,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
   end
 
   test "password reset allows ten requests in three minutes, counting new passwords too" do
+    turn_mail_on
     counting do
       9.times { post passwords_url, params: { email_address: "nobody@example.com" } }
       put password_url("not-a-token"), params: { password: "x" }
@@ -76,7 +77,61 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sending the verification mail again allows five an hour from one address" do
+    turn_mail_on
+    unverified = create_user(verified: false)
+
+    counting do
+      post session_url, params: { email_address: unverified.email_address, password: PASSWORD } # the "check your inbox" page
+      assert_enqueued_emails(5) { 5.times { post email_verification_url } }
+
+      assert_no_enqueued_emails do
+        post email_verification_url
+        assert_redirected_to email_verification_url
+        follow_redirect!
+        assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
+      end
+
+      travel 1.hour + 1.second do
+        assert_enqueued_emails(1) { post email_verification_url }
+      end
+    end
+  end
+
+  test "verification links allow ten tries in three minutes from one address" do
+    turn_mail_on
+    unverified = create_user(verified: false)
+
+    counting do
+      5.times { get verify_email_url("not-a-token") }
+      5.times { post verify_email_url("not-a-token") } # opening and confirming count together
+
+      post verify_email_url(unverified.generate_token_for(:email_verification))
+      assert_redirected_to new_session_url
+      follow_redirect!
+      assert_select "p", text: I18n.t("flash.sign_in_pages.try_later")
+      assert_not unverified.reload.verified?
+    end
+  end
+
+  test "with mail, sign-up still allows five attempts an hour, and the sixth sends nothing" do
+    turn_mail_on
+    counting do
+      assert_enqueued_emails(5) do
+        5.times { |n| post sign_up_url, params: { email_address: "new-#{n}@example.com", password: PASSWORD, password_confirmation: PASSWORD } }
+      end
+
+      assert_no_enqueued_emails do
+        assert_no_difference -> { User.count } do
+          post sign_up_url, params: { email_address: "new@example.com", password: PASSWORD, password_confirmation: PASSWORD }
+        end
+      end
+      assert_redirected_to sign_up_url
+    end
+  end
+
   test "the limits are separate: failed sign-ins don't use up password resets" do
+    turn_mail_on
     counting do
       11.times { post session_url, params: { email_address: user.email_address, password: "wrong" } }
 

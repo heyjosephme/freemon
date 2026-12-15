@@ -8,7 +8,8 @@ require "support/book_world"
 # new page is covered the day its route is drawn. A page that asks for a
 # translation its language doesn't have fails here.
 class LocalePagesTest < ActionDispatch::IntegrationTest
-  SIGNED_OUT = %w[sessions#new passwords#new passwords#edit registrations#new].freeze
+  SIGNED_OUT = %w[sessions#new passwords#new passwords#edit registrations#new
+                  email_verifications#show email_verifications#confirm].freeze
   # Files, not pages.
   FILES = %w[expense_receipts#show revenue_invoices#show documents#pdf].freeze
 
@@ -39,15 +40,25 @@ class LocalePagesTest < ActionDispatch::IntegrationTest
     end
 
     test "the pages before signing in render in #{locale}" do
+      turn_mail_on # passwords#edit and the email_verifications pages only exist with mail
       patch locale_url, params: { locale: locale.to_s }
+      waiting = create_user(verified: false)
+      post session_url, params: { email_address: waiting.email_address, password: PASSWORD } # email_verifications#show is theirs
 
       problems = PAGES.select { |page| SIGNED_OUT.include?(page[:name]) }.filter_map do |page|
-        params = page[:parts].to_h { |part| [ part, @world.user.password_reset_token ] } # passwords#edit's :token
+        # The only part is a :token: passwords#edit's, or the verification link's.
+        token = page[:controller] == "passwords" ? @world.user.password_reset_token : waiting.generate_token_for(:email_verification)
+        params = page[:parts].to_h { |part| [ part, token ] }
         get Rails.application.routes.url_for(controller: page[:controller], action: page[:action], only_path: true, **params)
         problem_with(page[:name], locale)
       end
 
       assert_empty problems
+
+      Rails.configuration.x.mail = false # パスワードの再設定 without mail: ask the administrator
+      get new_password_url
+      assert_nil problem_with("passwords#new without mail", locale)
+      assert_select "p", text: I18n.t("views.passwords.new.ask_administrator", locale: locale)
     end
   end
 

@@ -1,4 +1,4 @@
-# Signing in, signing up and password reset, with the mail it sends.
+# Signing in, signing up, confirming an address and password reset, with the mail they send.
 en:
   views:
     sessions:
@@ -25,12 +25,24 @@ en:
         email_address: Email
         submit: Send reset link
         back_to_sign_in: Back to sign in
+        ask_administrator: This server doesn't send email, so a password can't be reset from here. Please ask the administrator of this server to reset yours.
       edit:
         title: New password
         password: New password
         password_hint: "At least %{count} characters"
         password_confirmation: Password again
         submit: Change password
+    email_verifications:
+      show:
+        title: Check your inbox
+        sent: "We've sent an email to %{email_address}. Open the link in it to continue."
+        not_arrived: If it hasn't arrived, look in your spam folder or send it again.
+        resend: Send the email again
+        back_to_sign_in: Back to sign in
+      confirm:
+        title: Confirm your email address
+        intro: "Confirm that %{email_address} is your email address."
+        submit: Confirm this address
   flash:
     sessions:
       invalid: The email address or password is incorrect.
@@ -43,6 +55,11 @@ en:
       sent: If that email address is registered, we've sent it instructions for resetting the password.
       changed: Your password has been changed. Please sign in with the new one.
       invalid_link: The reset link is invalid or has expired. Please try again.
+    email_verifications:
+      resent: We've sent the email again.
+      verified: Your email address is confirmed and your books are ready. You can change the type of tax return under Settings.
+      invalid_link: The confirmation link is invalid or has expired. Sign in and we'll send you a new one.
+      already_verified: This email address is already confirmed. Please sign in.
   passwords_mailer:
     reset:
       subject: Reset your Freemon password
@@ -51,6 +68,22 @@ en:
       link_follows: "You can reset your password on this page:"
       expiry: This link is valid for %{minutes} minutes.
       ignore: If you didn't ask for this, you can ignore this email. Your password won't change.
+  registrations_mailer:
+    verify:
+      subject: Confirm your email address for Freemon
+      intro: To finish creating your Freemon account, please confirm your email address.
+      link: Confirm my email address
+      link_follows: "Open this page to confirm it:"
+      expiry: "This link is valid for %{hours} hours."
+      ignore: If you didn't ask for this, you can ignore this email.
+    already_registered:
+      subject: You already have a Freemon account
+      intro: Someone asked to create a Freemon account with this email address, but it already has one.
+      sign_in: Sign in
+      sign_in_follows: "You can sign in here:"
+      reset: Forgot your password? Reset it
+      reset_follows: "If you have forgotten your password, you can reset it here:"
+      ignore: If this wasn't you, you can ignore this email. Nothing about your account has changed.
   activerecord:
     errors:
       models:

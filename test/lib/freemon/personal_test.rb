@@ -9,6 +9,7 @@ class Freemon::PersonalTest < ActiveSupport::TestCase
     end
     owner = User.sole
     assert_equal "owner@freemon.localhost", owner.email_address
+    assert owner.verified? # nothing is ever sent to the placeholder address
     assert_equal ChartOfAccounts::DEFAULTS.size, owner.books.sole.accounts.count
 
     assert_no_changes -> { [ User.count, Book.count ] } do

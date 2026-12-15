@@ -29,6 +29,7 @@ class BooksMigrationTest < ActiveSupport::TestCase
       books = migrated(version).fetch("books")
 
       assert_equal [ [ 1, "owner@freemon.localhost" ] ], books["users"]
+      assert_equal 0, books["unverified_users"] # so the owner is never asked to confirm the placeholder address
       user_id, name, entity_type = books["books"].sole.values_at(1, 2, 3)
       assert_equal [ 1, 0 ], [ user_id, entity_type ] # the owner's, 個人事業主
       assert_equal (version == "20261213070000" ? "フリーモン制作室" : "帳簿"), name # the 屋号, once there is one

@@ -20,7 +20,9 @@ class IsolationTest < ActionDispatch::IntegrationTest
 
   # Pages for someone who isn't signed in.
   PUBLIC = %w[sessions#new sessions#create passwords#new passwords#create passwords#edit passwords#update
-              registrations#new registrations#create].freeze
+              registrations#new registrations#create
+              email_verifications#show email_verifications#create
+              email_verifications#confirm email_verifications#verify].freeze
   # For anyone, signed in or not: the language switcher changes a cookie and,
   # for a signed-in user, their own setting. It touches no book.
   ANYONE = %w[locales#update].freeze

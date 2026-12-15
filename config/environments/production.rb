@@ -68,22 +68,38 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  # config.action_mailer.raise_delivery_errors = false
+  # Mail is sent only when SMTP_ADDRESS is set (config.x.mail, which is what
+  # Freemon::Mail.enabled? reads); without it nothing is delivered and the app
+  # asks for nothing that needs mail. Plain SMTP, whoever provides it:
+  #
+  #   SMTP_ADDRESS, SMTP_PORT (465), SMTP_USERNAME, SMTP_PASSWORD
+  #   APP_HOST     the public hostname, for the links in the mail
+  #   MAILER_FROM  the From address (ApplicationMailer)
+  #
+  # Port 465 is TLS from the first byte. Any other port must upgrade with
+  # STARTTLS before anything is sent: enable_starttls, never the _auto variant,
+  # which carries on in clear when the server doesn't offer it. Delivery errors
+  # are raised, so a mail that couldn't be sent fails its job instead of
+  # vanishing.
+  config.action_mailer.perform_deliveries = config.x.mail
+  if config.x.mail
+    missing = %w[APP_HOST MAILER_FROM].reject { |name| ENV[name].present? }
+    raise "SMTP_ADDRESS is set, so mail is on, but #{missing.join(" and ")} must be set too: the links in a mail and its From address come from them." if missing.any?
 
-  # Set host to be used by links generated in mailer templates.
-  # APP_HOST is the public hostname of a hosted instance (password reset links).
+    smtp_port = ENV.fetch("SMTP_PORT", 465).to_i
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.raise_delivery_errors = true
+    config.action_mailer.smtp_settings = {
+      address: ENV["SMTP_ADDRESS"],
+      port: smtp_port,
+      user_name: ENV["SMTP_USERNAME"].presence,
+      password: ENV["SMTP_PASSWORD"].presence,
+      authentication: (:plain if ENV["SMTP_USERNAME"].present?)
+    }.compact.merge(smtp_port == 465 ? { tls: true } : { enable_starttls: true })
+  end
+
+  # The host of the links in mail: APP_HOST, the public hostname of a hosted instance.
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
-
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

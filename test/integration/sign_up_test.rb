@@ -2,7 +2,9 @@
 
 require "test_helper"
 
-# アカウント作成 on a hosted instance with sign-up open (as in test and development).
+# アカウント作成 on a hosted instance with sign-up open and no mail (as in test
+# and development): nothing to verify, so signing up signs in. With mail it is
+# EmailVerificationTest.
 class SignUpTest < ActionDispatch::IntegrationTest
   NEW = { email_address: "hanako@example.com", password: PASSWORD, password_confirmation: PASSWORD }.freeze
 
@@ -28,6 +30,7 @@ class SignUpTest < ActionDispatch::IntegrationTest
       assert_equal ChartOfAccounts::DEFAULTS.size, new_book.accounts.count
       assert_equal [ 2031 ], new_book.fiscal_years.pluck(:year)
       assert_equal new_user, Session.sole.user
+      assert_not new_user.verified? # nobody checked the address
 
       assert_redirected_to root_url
       follow_redirect!
@@ -127,7 +130,8 @@ class SignUpTest < ActionDispatch::IntegrationTest
   test "sign-up is open in development and test, and closed in production unless OPEN_SIGNUP says so" do
     setting = ->(environment, value) do
       script = "print Rails.configuration.x.open_signup"
-      env = { "RAILS_ENV" => environment, "OPEN_SIGNUP" => value, "SECRET_KEY_BASE" => "x" * 64 }
+      env = { "RAILS_ENV" => environment, "OPEN_SIGNUP" => value, "SECRET_KEY_BASE" => "x" * 64,
+              "RAILS_LOG_LEVEL" => "error" } # production logs to standard output, and warns about open sign-up without mail
       IO.popen(env, [ "bin/rails", "runner", script ], chdir: Rails.root.to_s, err: File::NULL, &:read)
     end
 

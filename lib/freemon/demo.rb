@@ -44,7 +44,7 @@ module Freemon
 
     # The demo's user and book, filled with sample data.
     def seed
-      user = User.create!(email_address: USER_EMAIL, password: SecureRandom.base58(32))
+      user = User.create!(email_address: USER_EMAIL, password: SecureRandom.base58(32), verified_at: Time.current)
       user.books.create!(name: BOOK_NAME).tap { |book| seed_sample_data(book) }
     end
 

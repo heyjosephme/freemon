@@ -100,6 +100,8 @@ if connection.table_exists?("books")
     users: rows.("SELECT id, email_address FROM users ORDER BY id"),
     books: rows.("SELECT id, user_id, name, entity_type FROM books ORDER BY id"),
     book_ids: owned.to_h { |table| [ table, rows.("SELECT DISTINCT book_id FROM #{table}").flatten ] },
+    # Whoever was here before addresses were verified counts as verified.
+    unverified_users: rows.("SELECT COUNT(*) FROM users WHERE verified_at IS NULL").flatten.sole,
     foreign_key_violations: rows.("PRAGMA foreign_key_check").size
   }
 end

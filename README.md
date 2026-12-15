@@ -36,7 +36,7 @@ bin/setup   # installs gems, creates the database, starts the app
 bin/dev     # afterwards: starts Rails and the Tailwind watcher
 ```
 
-Then open http://localhost:3000 and sign in as `dev@example.com` with the password `password-for-development`. The development database (`storage/development.sqlite3`, ignored by git) is seeded with that user and a book of sample data: last year complete and this year up to last month. It's for working on the code and safe to reset (`bin/rails db:reset`); keep your real books in the personal instance below. No email is sent in development; http://localhost:3000/rails/mailers/passwords_mailer/reset shows the password reset email, with a link that works, for the first user.
+Then open http://localhost:3000 and sign in as `dev@example.com` with the password `password-for-development`. The development database (`storage/development.sqlite3`, ignored by git) is seeded with that user and a book of sample data: last year complete and this year up to last month. It's for working on the code and safe to reset (`bin/rails db:reset`); keep your real books in the personal instance below. No email is sent in development, so sign-up signs in directly and the forgotten-password page says to ask the administrator (see [Email](#email)); http://localhost:3000/rails/mailers shows the mails, with links that work, for the first user.
 
 ## Using it for your own books
 
@@ -61,14 +61,37 @@ Started in production without `bin/freemon` (and without `DEMO_MODE`), Freemon i
 | Variable | What it does |
 |---|---|
 | `OPEN_SIGNUP=1` | Lets anyone create an account at `/sign_up`. Without it sign-up is closed and the page doesn't exist. |
-| `APP_HOST` | The public hostname, used in the links of password reset emails. |
-| `MAILER_FROM` | The From address of those emails. |
+| `SMTP_ADDRESS` and the rest | Outgoing mail: see [Email](#email) below. Optional. |
 
-- **Adding users with sign-up closed:** `bin/rails users:create EMAIL=taro@example.com` asks for a password and makes the user with their first book.
+- **Adding users with sign-up closed:** `bin/rails users:create EMAIL=taro@example.com` asks for a password and makes the user with their first book. Users made this way never have to confirm their address.
 - **TLS:** the app expects a proxy in front that terminates TLS (Kamal's does), and only sends its session cookie over HTTPS.
-- **Email isn't set up yet.** Password reset is built and sends its mail through Action Mailer, but no delivery method is configured for production: until SMTP settings are added to `config/environments/production.rb`, nobody can reset a forgotten password.
-- **Limits:** sign-in and password reset allow 10 attempts in 3 minutes per IP address, sign-up 5 an hour.
+- **Limits:** sign-in and password reset allow 10 attempts in 3 minutes per IP address, sign-up 5 an hour, and sending the confirmation mail again 5 an hour.
 - **Files** people upload are served only to the signed-in owner of the book they belong to. There are no shareable file links.
+
+### Email
+
+Email is optional. A hosted instance sends mail when `SMTP_ADDRESS` is set, through any SMTP server (your provider's, or a service such as Resend, Postmark or Amazon SES over SMTP). Nothing else switches it on or off.
+
+| Variable | What it is |
+|---|---|
+| `SMTP_ADDRESS` | The SMTP server. Setting it turns mail on. |
+| `SMTP_PORT` | Default `465`, which is TLS from the start. Any other port (usually `587`) must upgrade with STARTTLS; if the server can't, sending fails rather than going out unencrypted. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | The server's sign-in, if it needs one. |
+| `MAILER_FROM` | The From address, for example `Freemon <books@example.com>`. Required with mail on. |
+| `APP_HOST` | The public hostname, used in the links of the mail. Required with mail on. |
+
+With `SMTP_ADDRESS` set and `APP_HOST` or `MAILER_FROM` missing the app refuses to start, rather than send links to nowhere.
+
+| | With mail | Without mail |
+|---|---|---|
+| Sign-up | Shows "check your inbox" and sends a link (valid 24 hours). The link opens a page with one button; pressing it confirms the address, makes the person's first book, signs in and lands on the dashboard. (Opening the link alone changes nothing, so mail scanners that follow links can't confirm anyone.) The answer is the same for an address that is already registered, which gets a note in its inbox instead. | Signs in directly. No address is ever checked. |
+| Signing in before confirming | The right password gets the "check your inbox" page and a new link, not the app. | Not applicable: everyone signs in. |
+| Forgotten password | A reset link by mail (valid 15 minutes). | The page says to ask the administrator, who runs `bin/rails users:reset_password EMAIL=taro@example.com`. It prints a new random password once and signs that user out everywhere. |
+
+- **Open sign-up without mail lets anyone register with someone else's address.** Nothing checks that a person owns the address they type, and whoever takes an address first holds it. The app logs a warning at boot in that case. It is fine for an instance where you know everyone (or keep sign-up closed and use `users:create`); for strangers, set up mail.
+- **Turning mail on later:** people who signed up while it was off are asked to confirm their address the next time they sign in. Everyone who was there before this feature, and everyone made with `users:create`, already counts as confirmed.
+- The personal instance (`bin/freemon`) and the demo never send mail, whatever is set.
+- In development nothing is sent; http://localhost:3000/rails/mailers shows each mail.
 
 ## Receipt extraction (experimental)
 
@@ -144,13 +167,13 @@ GitHub Actions runs the same checks on every branch push. Architecture notes for
 - 定期経費 are dated on their payment day, so a bill paid in January for December's usage counts in the new year. That's a common simplification if you stick to it every year; strictly accrual-based books would put it in December as 未払金.
 - Only 個人事業主 books exist. A book records which kind of taxpayer it is for, so that 法人 can be added, but nothing corporate is implemented.
 - A book can't be shared with an accountant or anyone else, and there's no deleting a book or an account from the app.
-- Sign-up doesn't confirm email addresses. It never says an address is already registered, but since signing up signs you straight in, a refusal with nothing else wrong still gives that away; the hourly limit is what bounds it. Signed-in browsers stay signed in until they sign out or the password is reset.
+- Without [email](#email), sign-up doesn't confirm addresses. It never says an address is already registered, but since signing up signs you straight in, a refusal with nothing else wrong still gives that away; the hourly limit is what bounds it. With email the answer is the same either way. Signed-in browsers stay signed in until they sign out or the password is reset.
 - The book you're looking at is remembered per browser, not per tab. A form left open in one tab while another tab switches books is refused rather than saved into the wrong book (this check needs JavaScript).
 - The balance sheet carries balances from year to year, but there are no opening balances or 売掛金 collections yet. 普通預金 can therefore go negative and 売掛金 only grows; record those with manual journal entries.
 
 ## Deployment
 
-The app is set up for Kamal 2 on a single server with SQLite; the databases and uploads live in the `freemon_storage` volume. `config/deploy.yml` still has placeholder server and registry values, so it hasn't been deployed yet. As written it deploys the public demo (`DEMO_MODE: true`): sample data that every visitor shares, with no accounts, wiped and rebuilt every night. Remove `DEMO_MODE` to deploy a hosted instance (see [above](#hosting-it-for-other-people)); it still needs outgoing email configured.
+The app is set up for Kamal 2 on a single server with SQLite; the databases and uploads live in the `freemon_storage` volume. `config/deploy.yml` still has placeholder server and registry values, so it hasn't been deployed yet. As written it deploys the public demo (`DEMO_MODE: true`): sample data that every visitor shares, with no accounts, wiped and rebuilt every night. Remove `DEMO_MODE` to deploy a hosted instance (see [above](#hosting-it-for-other-people)), and give it an SMTP server if it should confirm addresses and reset passwords by [email](#email).
 
 ## License
 

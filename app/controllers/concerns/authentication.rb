@@ -52,11 +52,12 @@ module Authentication
   end
 
   # The book the session is looking at, as long as it is still one of the
-  # user's; otherwise their first. Everyone has one from the start, so opening
-  # one here is only a backstop.
+  # user's; otherwise their first. Nobody is signed in without one: a user gets
+  # it at sign-up, or where mail is on when their address is verified
+  # (User#verify!). Opening one here is the backstop for whoever signed up
+  # with mail on and signs in, unverified, after it was turned off.
   def book_of(session)
-    books = session.user.books
-    books.find_by(id: session.book_id) || books.order(:id).first || books.create!(name: Book.default_name)
+    session.user.books.find_by(id: session.book_id) || session.user.first_book!
   end
 
   # bin/freemon's instance: no login screen for its one user, on this machine.

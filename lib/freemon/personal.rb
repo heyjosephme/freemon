@@ -25,7 +25,7 @@ module Freemon
       return if User.exists?
 
       User.transaction do
-        User.create!(email_address: OWNER_EMAIL, password: SecureRandom.base58(32)).tap do |user|
+        User.create!(email_address: OWNER_EMAIL, password: SecureRandom.base58(32), verified_at: Time.current).tap do |user|
           user.books.create!(name: Book.default_name)
         end
       end

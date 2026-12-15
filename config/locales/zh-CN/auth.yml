@@ -1,4 +1,4 @@
-# Signing in, signing up and password reset, with the mail it sends.
+# Signing in, signing up, confirming an address and password reset, with the mail they send.
 zh-CN:
   views:
     sessions:
@@ -25,12 +25,24 @@ zh-CN:
         email_address: 邮箱地址
         submit: 发送重设链接
         back_to_sign_in: 返回登录
+        ask_administrator: 此服务器不发送邮件，无法在此重设密码。请联系此服务器的管理员为您重设。
       edit:
         title: 新密码
         password: 新密码
         password_hint: "至少%{count}个字符"
         password_confirmation: 再次输入
         submit: 修改密码
+    email_verifications:
+      show:
+        title: 请查收邮件
+        sent: "我们已向 %{email_address} 发送了一封邮件。请打开邮件中的链接继续操作。"
+        not_arrived: 如果没有收到，请查看垃圾邮件文件夹，或重新发送。
+        resend: 重新发送邮件
+        back_to_sign_in: 返回登录
+      confirm:
+        title: 确认邮箱地址
+        intro: "确认 %{email_address} 是您的邮箱地址。"
+        submit: 确认此邮箱地址
   flash:
     sessions:
       invalid: 邮箱地址或密码不正确。
@@ -43,6 +55,11 @@ zh-CN:
       sent: 如果该邮箱地址已注册，我们已向其发送重设密码的说明。
       changed: 密码已修改，请使用新密码登录。
       invalid_link: 重设链接无效或已过期，请重新操作。
+    email_verifications:
+      resent: 邮件已重新发送。
+      verified: 邮箱地址已确认，账簿已准备好。申报类型可以在“设置”中修改。
+      invalid_link: 确认链接无效或已过期。登录后，我们会向您发送新的链接。
+      already_verified: 此邮箱地址已确认，请登录。
   passwords_mailer:
     reset:
       subject: 重设 Freemon 密码
@@ -51,6 +68,22 @@ zh-CN:
       link_follows: "请在以下页面重设密码："
       expiry: 此链接在%{minutes}分钟内有效。
       ignore: 如果这不是您本人的操作，请忽略本邮件，密码不会被更改。
+  registrations_mailer:
+    verify:
+      subject: 确认您的 Freemon 邮箱地址
+      intro: 要完成 Freemon 账号的创建，请确认您的邮箱地址。
+      link: 确认邮箱地址
+      link_follows: "打开以下页面即可完成确认："
+      expiry: "此链接在%{hours}小时内有效。"
+      ignore: 如果这不是您本人的操作，请忽略本邮件。
+    already_registered:
+      subject: 您已有 Freemon 账号
+      intro: 有人使用此邮箱地址申请创建 Freemon 账号，但该地址已有账号。
+      sign_in: 登录
+      sign_in_follows: "请在此登录："
+      reset: 忘记密码？重设密码
+      reset_follows: "如果忘记了密码，可以在此重设："
+      ignore: 如果这不是您本人的操作，请忽略本邮件。您的账号没有任何变更。
   activerecord:
     errors:
       models:

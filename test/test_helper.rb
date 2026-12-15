@@ -8,6 +8,10 @@ require_relative "support/sign_in_helper"
 # can't switch the real one on.
 ENV.delete("FREEMON_ANTHROPIC_API_KEY")
 
+# Tests run as an instance without mail (as when SMTP_ADDRESS isn't set),
+# whatever the shell exports; a test of the other branch calls `turn_mail_on`.
+Rails.configuration.x.mail = false
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
@@ -18,8 +22,15 @@ module ActiveSupport
 
     PASSWORD = "correct horse battery staple"
 
-    def create_user(email_address: "user-#{SecureRandom.hex(4)}@example.com", password: PASSWORD)
-      User.create!(email_address: email_address, password: password)
+    teardown { Rails.configuration.x.mail = false }
+
+    # The instance sends mail (Freemon::Mail.enabled?), until the test ends.
+    def turn_mail_on = Rails.configuration.x.mail = true
+
+    # Verified, as someone who has been using the app is; `verified: false` is
+    # someone who signed up and hasn't opened the link yet.
+    def create_user(email_address: "user-#{SecureRandom.hex(4)}@example.com", password: PASSWORD, verified: true)
+      User.create!(email_address: email_address, password: password, verified_at: (Time.current if verified))
     end
 
     # A new book with its chart of accounts, for a new user unless one is given.

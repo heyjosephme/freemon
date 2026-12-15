@@ -13,7 +13,7 @@ module Freemon
     # placeholder owner nobody can sign in as; that user becomes the developer.
     def adopt_or_create_user
       user = User.find_by(email_address: Freemon::Personal::OWNER_EMAIL) || User.new
-      user.update!(email_address: EMAIL, password: PASSWORD)
+      user.update!(email_address: EMAIL, password: PASSWORD, verified_at: user.verified_at || Time.current)
       user
     end
   end

@@ -36,7 +36,49 @@ class AccountsTest < ApplicationSystemTestCase
     end
   end
 
+  test "with mail, a new person signs up, opens the link in their inbox and lands on the dashboard" do
+    turn_mail_on
+    mailbox = ActionMailer::Base.deliveries
+
+    visit sign_up_path
+    fill_in "メールアドレス", with: "hanako@example.com"
+    fill_in "パスワード", with: PASSWORD
+    fill_in "もう一度入力", with: PASSWORD
+    perform_enqueued_jobs { click_on "アカウントを作成" }
+    assert_selector "h1", text: "メールを確認してください"
+    assert_text "hanako@example.com 宛にメールを送りました。"
+
+    # Not in yet: the password alone gets the same page, and another mail.
+    visit new_session_path
+    fill_in "メールアドレス", with: "hanako@example.com"
+    fill_in "パスワード", with: PASSWORD
+    perform_enqueued_jobs { click_on "ログイン" }
+    assert_selector "h1", text: "メールを確認してください"
+    perform_enqueued_jobs { click_on "メールをもう一度送る" }
+    assert_text "メールをもう一度送りました。"
+    assert_equal [ [ "hanako@example.com" ] ] * 3, mailbox.map(&:to)
+
+    link = mailbox.last.text_part.body.decoded[%r{https?://\S+/email_verification/\S+}]
+    visit URI(link).request_uri
+    assert_text "hanako@example.com を、あなたのメールアドレスとして確認します。"
+    click_on "このメールアドレスを確認する"
+    assert_text "メールアドレスを確認しました。"
+    assert_selector "#year-summary"
+    assert_selector "nav", text: "hanako@example.com"
+  end
+
+  test "without mail, the forgotten-password page says who to ask and offers nothing to send" do
+    visit new_session_path
+    click_on "パスワードをお忘れですか？"
+
+    assert_text "このサーバーの管理者に再設定を依頼してください。"
+    assert_no_field "メールアドレス"
+    click_on "ログインに戻る"
+    assert_selector "h1", text: "ログイン"
+  end
+
   test "a forgotten password is reset from the emailed link" do
+    turn_mail_on
     mailbox = ActionMailer::Base.deliveries
     visit new_session_path
     click_on "パスワードをお忘れですか？"

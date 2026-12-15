@@ -1,4 +1,4 @@
-# Signing in, signing up and password reset, with the mail it sends.
+# Signing in, signing up, confirming an address and password reset, with the mail they send.
 ja:
   views:
     sessions:
@@ -25,12 +25,24 @@ ja:
         email_address: メールアドレス
         submit: 再設定用のリンクを送る
         back_to_sign_in: ログインに戻る
+        ask_administrator: このサーバーはメールを送信しないため、ここではパスワードを再設定できません。このサーバーの管理者に再設定を依頼してください。
       edit:
         title: 新しいパスワード
         password: 新しいパスワード
         password_hint: "%{count}文字以上"
         password_confirmation: もう一度入力
         submit: パスワードを変更
+    email_verifications:
+      show:
+        title: メールを確認してください
+        sent: "%{email_address} 宛にメールを送りました。メールに書かれたリンクを開いて、手続きを進めてください。"
+        not_arrived: 届かない場合は、迷惑メールフォルダを確かめるか、もう一度送信してください。
+        resend: メールをもう一度送る
+        back_to_sign_in: ログインに戻る
+      confirm:
+        title: メールアドレスの確認
+        intro: "%{email_address} を、あなたのメールアドレスとして確認します。"
+        submit: このメールアドレスを確認する
   flash:
     sessions:
       invalid: メールアドレスまたはパスワードが正しくありません。
@@ -43,6 +55,11 @@ ja:
       sent: 登録済みのメールアドレスであれば、パスワード再設定の案内を送信しました。
       changed: パスワードを変更しました。新しいパスワードでログインしてください。
       invalid_link: 再設定用のリンクが無効か、期限が切れています。もう一度お試しください。
+    email_verifications:
+      resent: メールをもう一度送りました。
+      verified: メールアドレスを確認しました。帳簿の準備ができています。申告の種類は「設定」で変更できます。
+      invalid_link: 確認用のリンクが無効か、期限が切れています。ログインすると、新しいリンクが届きます。
+      already_verified: このメールアドレスは確認済みです。ログインしてください。
   passwords_mailer:
     reset:
       subject: Freemon パスワードの再設定
@@ -51,6 +68,22 @@ ja:
       link_follows: "次のページでパスワードを再設定できます:"
       expiry: このリンクは%{minutes}分間有効です。
       ignore: 心当たりがない場合は、このメールを破棄してください。パスワードは変更されません。
+  registrations_mailer:
+    verify:
+      subject: Freemon メールアドレスの確認
+      intro: Freemon のアカウント作成を完了するには、メールアドレスの確認が必要です。
+      link: メールアドレスを確認する
+      link_follows: "次のページを開くと確認が完了します:"
+      expiry: "このリンクは%{hours}時間有効です。"
+      ignore: 心当たりがない場合は、このメールを破棄してください。
+    already_registered:
+      subject: Freemon すでにアカウントがあります
+      intro: このメールアドレスで Freemon のアカウント作成が申し込まれましたが、このアドレスのアカウントはすでにあります。
+      sign_in: ログインする
+      sign_in_follows: "ログインはこちら:"
+      reset: パスワードを忘れた場合は再設定する
+      reset_follows: "パスワードを忘れた場合はこちらで再設定できます:"
+      ignore: 心当たりがない場合は、このメールを破棄してください。アカウントは何も変更されていません。
   activerecord:
     errors:
       models:
