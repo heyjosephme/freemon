@@ -18,6 +18,9 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
+    <%# The fonts this language's pages draw with, from this server: see font_stylesheets. %>
+    <%= preload_link_tag "fonts/inter/inter-latin-wght-normal.woff2" %>
+    <%= stylesheet_link_tag(*font_stylesheets, "data-turbo-track": "reload") %>
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
