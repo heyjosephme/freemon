@@ -2,7 +2,8 @@
 
 # 帳簿: the complete records of one taxpayer. Its fiscal years (with their
 # revenues, expenses and journal), chart of accounts, 定期経費, clients,
-# documents, business profile and receipt scans all belong to it, and it
+# documents, business profile (with its addresses and bank accounts) and
+# receipt scans all belong to it, and it
 # belongs to the user who keeps it. Most people have one; someone who also
 # runs a company would keep a second.
 #
@@ -28,6 +29,8 @@ class Book < ApplicationRecord
   has_many :documents, dependent: :restrict_with_exception
   has_many :receipt_scans, dependent: :restrict_with_exception
   has_one :business_profile, dependent: :restrict_with_exception
+  has_many :business_addresses, dependent: :restrict_with_exception
+  has_many :bank_accounts, dependent: :restrict_with_exception
 
   has_many :revenues, through: :fiscal_years
   has_many :expenses, through: :fiscal_years

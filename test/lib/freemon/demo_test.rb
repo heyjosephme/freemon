@@ -27,6 +27,9 @@ class Freemon::DemoTest < ActiveSupport::TestCase
       assert_equal this_year.revenues.find_by(client_name: "株式会社テックコープ", date: Date.new(2098, 5, 31)), invoice.revenue
       assert_equal "INV-2098-002", book.documents.draft.sole.number
       assert book.business_profile
+      assert_equal [ "東京都渋谷区神宮前1-2-3" ], book.business_addresses.map(&:address)
+      assert_equal [ [ "事業用", true ], [ "ネット銀行", false ] ], book.bank_accounts.order(:id).pluck(:label, :is_default)
+      assert_equal [ "東京都渋谷区神宮前1-2-3", "サンプル銀行" ], [ invoice.issuer.address, invoice.issuer.bank.bank_name ]
     end
   end
 
@@ -45,6 +48,8 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     fiscal_year.revenues.create!(client_name: "訪問者の入力", amount: 100_000, date: Date.new(2099, 1, 31))
     book.accounts.create!(code: "999", name: "訪問者の科目", account_type: :expense)
     book.create_business_profile!(name: "訪問者")
+    book.business_addresses.create!(address: "訪問者の住所")
+    book.bank_accounts.create!(bank_name: "訪問者銀行", number: "0000000")
     visitor = book.clients.create!(name: "訪問者の取引先")
     book.documents.new(client: visitor, issued_on: Date.new(2099, 1, 31)).tap { |d| d.lines.build(description: "訪問者の明細", unit_price: 1_000) }.save!
 
@@ -63,6 +68,8 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     assert_not Client.exists?(name: "訪問者の取引先")
     assert_not DocumentLine.exists?(description: "訪問者の明細")
     assert_equal "フリーモン制作室", BusinessProfile.sole.trade_name
+    assert_equal [ 1, 2 ], [ BusinessAddress.count, BankAccount.count ]
+    assert_not BankAccount.exists?(bank_name: "訪問者銀行")
     assert_equal 0, ActiveStorage::Blob.count # the demo's issued 請求書 stores no PDF
     assert_equal [ Date.current.year - 1, Date.current.year ], FiscalYear.order(:year).pluck(:year)
     assert_equal ChartOfAccounts::DEFAULTS.size, Account.count

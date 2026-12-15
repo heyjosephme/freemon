@@ -19,6 +19,18 @@ class DocumentsTest < ApplicationSystemTestCase
     click_on "保存"
     assert_text "事業者情報を保存しました。"
 
+    click_on "＋ 住所を追加"
+    fill_in "郵便番号", with: "150-0001"
+    fill_in "住所", with: "東京都渋谷区1-2-3"
+    click_on "追加"
+    assert_text "住所を追加しました。"
+    click_on "＋ 振込先を追加"
+    fill_in "銀行名", with: "みずほ銀行"
+    fill_in "口座番号", with: "7654321"
+    click_on "追加"
+    assert_text "振込先を追加しました。"
+    assert_selector "#bank-accounts li", text: "既定"
+
     visit new_client_path
     fill_in "名前", with: "株式会社テックコープ"
     click_on "追加"

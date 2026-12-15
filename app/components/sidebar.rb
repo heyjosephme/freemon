@@ -4,9 +4,9 @@
 # top (links in one scrolling row) on narrow ones. ホーム, 経費, 売上 and
 # 請求書・領収書 are always there; the rest is in groups that are closed until
 # asked for, and the account menu is at the foot. Everything but 請求書・領収書
-# (with 取引先 and 事業者情報), 定期経費 and 勘定科目 belongs to a fiscal year, so
-# the links point into the year being viewed, or the home year on pages that
-# have none.
+# (with 取引先), 定期経費 and the book's 設定 (事業者情報, 勘定科目, 帳簿) belongs
+# to a fiscal year, so the links point into the year being viewed, or the home
+# year on pages that have none.
 class Components::Sidebar < Components::Base
   # One scrolling row on narrow screens; in the column a long label ("Income
   # statement (損益計算書)") wraps instead of being cut off.
@@ -53,11 +53,14 @@ class Components::Sidebar < Components::Base
         item t(".documents"), "file-text", documents_path
         year_groups if @year
         group t(".billing"), [
-          [ t(".clients"), "users", clients_path ],
-          [ t(".business_profile"), "store", business_profile_path ]
+          [ t(".clients"), "users", clients_path ]
         ]
         group t(".shared"), [
-          [ t(".recurring_expenses"), "repeat", recurring_expenses_path ],
+          [ t(".recurring_expenses"), "repeat", recurring_expenses_path ]
+        ]
+        # The book's own settings; a year's are under that year.
+        group t(".settings"), [
+          [ t(".business_profile"), "store", business_profile_path ],
           [ t(".accounts"), "list-tree", accounts_path ],
           ([ t(".books"), "library", books_path ] if @books.any?)
         ]

@@ -114,6 +114,54 @@ class DocumentsIntegrationTest < ActionDispatch::IntegrationTest
     assert_match "INV-2099-001.pdf", response.headers["Content-Disposition"]
   end
 
+  test "the form starts on the default address and bank account, and saves the ones picked" do
+    get new_document_url(kind: :invoice)
+    assert_select "select[name='document[business_address_id]'], select[name='document[bank_account_id]']", count: 0
+    assert_select "a[href='#{business_profile_path}']", text: "事業者情報で追加", count: 2 # nothing to choose yet, so where to add
+
+    home = book.business_addresses.create!(label: "自宅", address: "東京都渋谷区1-2-3")
+    office = book.business_addresses.create!(label: "事務所", address: "東京都港区4-5-6")
+    main = book.bank_accounts.create!(bank_name: "みずほ銀行", number: "7654321")
+    net = book.bank_accounts.create!(label: "ネット", bank_name: "ネット銀行", number: "1111111")
+
+    get new_document_url(kind: :invoice)
+    assert_select "select[name='document[business_address_id]'] option[selected]", text: "自宅"
+    assert_select "select[name='document[bank_account_id]'] option[selected]", text: "みずほ銀行 普通 7654321"
+    assert_select "select[name='document[bank_account_id]'] option", count: 2
+    get new_document_url(kind: :receipt)
+    assert_select "select[name='document[business_address_id]']"
+    assert_select "select[name='document[bank_account_id]']", count: 0 # a 領収書 prints no 振込先
+
+    post documents_url, params: { document: { client_id: @client.id, issued_on: "2099-07-31", business_address_id: office.id, bank_account_id: net.id,
+                                              lines_attributes: { "0" => { description: "制作費", quantity: 1, unit_price: 50_000 } } } }
+    draft = book.documents.order(:id).last
+    assert_equal [ office, net ], [ draft.business_address, draft.bank_account ]
+
+    get edit_document_url(draft)
+    assert_select "select[name='document[business_address_id]'] option[selected]", text: "事務所"
+    assert_select "select[name='document[bank_account_id]'] option[selected]", text: "ネット"
+
+    # The draft from before the settings had any follows the defaults, on its page and its form.
+    get document_url(@document)
+    assert_select "dd", text: "東京都渋谷区1-2-3"
+    assert_select "dd", text: "みずほ銀行　普通　7654321"
+    get document_url(draft)
+    assert_select "dd", text: "東京都港区4-5-6"
+    assert_select "dd", text: "ネット銀行　普通　1111111"
+
+    # Once issued, its page says what it was issued with, whatever the settings become.
+    post issue_document_url(draft)
+    office.update!(address: "大阪府大阪市7-8-9")
+    net.destroy!
+    home.destroy!
+    get document_url(draft)
+    assert_select "dd", text: "東京都港区4-5-6"
+    assert_select "dd", text: "ネット銀行　普通　1111111"
+    get new_document_url(copy_from: draft.id) # 複製 starts on today's defaults
+    assert_select "select[name='document[business_address_id]'] option[selected]", text: "事務所"
+    assert_select "select[name='document[bank_account_id]'] option[selected]", text: "みずほ銀行 普通 7654321"
+  end
+
   test "the list and the sidebar reach documents, clients and the profile" do
     get documents_url
 

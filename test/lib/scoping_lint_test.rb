@@ -17,14 +17,14 @@ require "test_helper"
 class ScopingLintTest < ActiveSupport::TestCase
   # Everything that belongs to a book, directly or through one of its records.
   MODELS = %w[Book FiscalYear Revenue Expense Deduction SalaryIncome JournalEntry JournalEntryLine Account
-              RecurringExpense Client Document DocumentLine BusinessProfile ReceiptScan ReceiptScanItem].freeze
+              RecurringExpense Client Document DocumentLine BusinessProfile BusinessAddress BankAccount ReceiptScan ReceiptScanItem].freeze
 
   # Class methods that read no records: building an unsaved object, enum
   # mappings and labels, and constructors that take the book from a record
   # they are given.
-  HARMLESS = %w[new default_name enum_label enum_choices category_choices honorific_choices interval_choices bank_account_type_choices current_year category_name copy_of receipt_from from_expense transaction human_attribute_name model_name name
+  HARMLESS = %w[new default_name enum_label enum_choices category_choices honorific_choices interval_choices account_type_choices current_year category_name copy_of receipt_from from_expense transaction human_attribute_name model_name name
                 categories purchase_channels kinds accounting_methods entity_types account_types deduction_types filing_types
-                consumption_tax_timings honorifics payment_terms statuses tax_rates bank_account_types].freeze
+                consumption_tax_timings honorifics payment_terms statuses tax_rates].freeze
 
   # "path: code" => why this one may reach across books.
   ALLOWED = {

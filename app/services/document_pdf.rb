@@ -28,9 +28,12 @@ class DocumentPdf
   WATERMARKS = { "draft" => "下書き", "void" => "無効" }.freeze
   LINE_COLUMNS = [ 204, 45, 40, 75, 45, 90 ].freeze # 品目, 数量, 単位, 単価, 税率, 金額
 
-  def initialize(document, profile: document.book.profile)
+  # The issuer is the document's own account of it (Document#issuer): as
+  # issued, or the book's settings as they are now for a draft. Nothing here
+  # reads the settings.
+  def initialize(document)
     @document = document
-    @profile = profile
+    @issuer = document.issuer
     @totals = document.totals
     @recipient = document.recipient
   end
@@ -53,7 +56,7 @@ class DocumentPdf
     headline
     line_items
     summary
-    bank_details if @document.invoice? && @profile.bank_details?
+    bank_details if @document.invoice? && @issuer.bank
     notes if @document.notes.present?
     watermark
     @pdf.render
@@ -88,15 +91,15 @@ class DocumentPdf
     end
 
     pdf.bounding_box([ width - 200, top ], width: 200) do
-      @profile.names.each_with_index { |name, index| pdf.text name, size: index.zero? ? 11 : 9.5 }
+      @issuer.names.each_with_index { |name, index| pdf.text name, size: index.zero? ? 11 : 9.5 }
       pdf.move_down 4
-      pdf.text "〒#{@profile.postal_code}", size: 9 if @profile.postal_code.present?
-      pdf.text @profile.address, size: 9 if @profile.address.present?
-      pdf.text "TEL #{@profile.phone}", size: 9 if @profile.phone.present?
-      pdf.text @profile.email, size: 9 if @profile.email.present?
-      if @profile.registration_number.present?
+      pdf.text "〒#{@issuer.postal_code}", size: 9 if @issuer.postal_code.present?
+      pdf.text @issuer.address, size: 9 if @issuer.address.present?
+      pdf.text "TEL #{@issuer.phone}", size: 9 if @issuer.phone.present?
+      pdf.text @issuer.email, size: 9 if @issuer.email.present?
+      if @issuer.registration_number.present?
         pdf.move_down 4
-        pdf.text "登録番号 #{@profile.registration_number}", size: 9
+        pdf.text "登録番号 #{@issuer.registration_number}", size: 9
       end
       bottoms << pdf.y
     end
@@ -197,9 +200,8 @@ class DocumentPdf
 
   def bank_details
     section "お振込先"
-    account = [ @profile.bank_name, @profile.bank_branch, @profile.printed_bank_account_type, @profile.bank_account_number ].compact_blank.join("　")
-    pdf.text account
-    pdf.text "口座名義　#{@profile.bank_account_holder}" if @profile.bank_account_holder.present?
+    pdf.text @issuer.bank.summary
+    pdf.text "口座名義　#{@issuer.bank.holder}" if @issuer.bank.holder.present?
     pdf.move_down 18
   end
 

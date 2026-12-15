@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -51,6 +51,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "bank_accounts", force: :cascade do |t|
+    t.integer "book_id", null: false
+    t.string "label"
+    t.string "bank_name"
+    t.string "branch"
+    t.integer "account_type", default: 0, null: false
+    t.string "number"
+    t.string "holder"
+    t.boolean "is_default", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_bank_accounts_on_book_id"
+    t.index ["book_id"], name: "index_bank_accounts_on_default_per_book", unique: true, where: "is_default"
+  end
+
   create_table "books", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "name", null: false
@@ -60,22 +75,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["user_id"], name: "index_books_on_user_id"
   end
 
+  create_table "business_addresses", force: :cascade do |t|
+    t.integer "book_id", null: false
+    t.string "label"
+    t.string "postal_code"
+    t.string "address"
+    t.boolean "is_default", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_business_addresses_on_book_id"
+    t.index ["book_id"], name: "index_business_addresses_on_default_per_book", unique: true, where: "is_default"
+  end
+
   create_table "business_profiles", force: :cascade do |t|
     t.string "trade_name"
     t.string "name"
-    t.string "postal_code"
-    t.string "address"
     t.string "phone"
     t.string "email"
     t.string "registration_number"
-    t.string "bank_name"
-    t.string "bank_branch"
-    t.integer "bank_account_type", default: 0, null: false
-    t.string "bank_account_number"
-    t.string "bank_account_holder"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "book_id", null: false
+    t.date "registered_on"
     t.index ["book_id"], name: "index_business_profiles_on_book_id", unique: true
   end
 
@@ -136,7 +157,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "book_id", null: false
+    t.integer "business_address_id"
+    t.integer "bank_account_id"
+    t.string "issuer_trade_name"
+    t.string "issuer_name"
+    t.string "issuer_postal_code"
+    t.string "issuer_address"
+    t.string "issuer_phone"
+    t.string "issuer_email"
+    t.string "issuer_registration_number"
+    t.string "issuer_bank_name"
+    t.string "issuer_bank_branch"
+    t.string "issuer_bank_account_type"
+    t.string "issuer_bank_account_number"
+    t.string "issuer_bank_account_holder"
+    t.index ["bank_account_id"], name: "index_documents_on_bank_account_id"
     t.index ["book_id", "kind", "number"], name: "index_documents_on_book_id_and_kind_and_number", unique: true
+    t.index ["business_address_id"], name: "index_documents_on_business_address_id"
     t.index ["client_id"], name: "index_documents_on_client_id"
     t.index ["revenue_id"], name: "index_documents_on_revenue_id"
     t.index ["source_document_id"], name: "index_documents_on_source_document_id"
@@ -299,12 +336,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "accounts", "books"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bank_accounts", "books"
   add_foreign_key "books", "users"
+  add_foreign_key "business_addresses", "books"
   add_foreign_key "business_profiles", "books"
   add_foreign_key "clients", "books"
   add_foreign_key "deductions", "fiscal_years"
   add_foreign_key "document_lines", "documents"
+  add_foreign_key "documents", "bank_accounts", on_delete: :nullify
   add_foreign_key "documents", "books"
+  add_foreign_key "documents", "business_addresses", on_delete: :nullify
   add_foreign_key "documents", "clients"
   add_foreign_key "documents", "documents", column: "source_document_id"
   add_foreign_key "documents", "revenues", on_delete: :nullify

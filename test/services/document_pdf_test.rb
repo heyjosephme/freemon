@@ -5,9 +5,9 @@ require "pdf/reader"
 
 class DocumentPdfTest < ActiveSupport::TestCase
   setup do
-    @profile = book.create_business_profile!(trade_name: "山田デザイン事務所", name: "山田 太郎", address: "東京都渋谷区1-2-3",
-                                       registration_number: "T1234567890123", bank_name: "みずほ銀行", bank_branch: "渋谷支店",
-                                       bank_account_number: "7654321", bank_account_holder: "ヤマダ タロウ")
+    @profile = book.create_business_profile!(trade_name: "山田デザイン事務所", name: "山田 太郎", registration_number: "T1234567890123")
+    book.business_addresses.create!(postal_code: "150-0001", address: "東京都渋谷区1-2-3")
+    book.bank_accounts.create!(bank_name: "みずほ銀行", branch: "渋谷支店", number: "7654321", holder: "ヤマダ タロウ")
     @client = book.clients.create!(name: "株式会社テックコープ", honorific: :onchu)
     @document = book.documents.new(client: @client, issued_on: Date.new(2030, 6, 30), transacted_on: Date.new(2030, 5, 31),
                              due_on: Date.new(2030, 7, 31), subject: "サイト制作", notes: "よろしくお願いいたします。")
@@ -34,7 +34,8 @@ class DocumentPdfTest < ActiveSupport::TestCase
     # 10%: 1,200,000 + 120,000; 8%: 3,840 + 307 (307.2 → 307)
     [ "請　求　書", "INV-2030-001", "株式会社テックコープ 御中", "山田デザイン事務所", "登録番号 T1234567890123",
       "2030年6月30日", "取引日 2030年5月31日", "2030年7月31日", "ウェブデザイン制作", "お茶菓子 ※", "軽減税率",
-      "¥1,200,000", "¥120,000", "¥3,840", "¥307", "¥1,324,147", "みずほ銀行", "7654321", "よろしくお願いいたします。" ].each do |expected|
+      "¥1,200,000", "¥120,000", "¥3,840", "¥307", "¥1,324,147", "〒150-0001", "東京都渋谷区1-2-3",
+      "みずほ銀行　渋谷支店　普通　7654321", "口座名義　ヤマダ タロウ", "よろしくお願いいたします。" ].each do |expected|
       assert_includes text, expected
     end
     assert_not_includes text.lines(chomp: true), "書" # no 下書き watermark
@@ -74,6 +75,30 @@ class DocumentPdfTest < ActiveSupport::TestCase
 
     assert_not_includes text, "登録番号"
     assert_includes text, "山田デザイン事務所"
+  end
+
+  test "it prints the address and bank account the document picked, not the book's defaults" do
+    office = book.business_addresses.create!(label: "事務所", postal_code: "105-0001", address: "東京都港区4-5-6")
+    net = book.bank_accounts.create!(label: "ネット", bank_name: "ネット銀行", number: "1111111", account_type: :checking)
+    @document.update!(business_address: office, bank_account: net)
+
+    text = text_of(DocumentPdf.new(@document).render)
+
+    [ "〒105-0001", "東京都港区4-5-6", "ネット銀行　当座　1111111" ].each { |expected| assert_includes text, expected }
+    [ "東京都渋谷区1-2-3", "みずほ銀行" ].each { |unexpected| assert_not_includes text, unexpected }
+    assert_empty text.lines(chomp: true) & [ "事務所", "ネット" ] # the labels aren't printed
+  end
+
+  test "an issued document drawn again is the one that was issued, whatever the settings have become" do
+    @document.issue!
+    issued = text_of(@document.pdf.download)
+
+    @profile.update!(trade_name: "改名事務所", registration_number: nil)
+    book.business_addresses.default.update!(address: "大阪府大阪市7-8-9")
+    book.bank_accounts.default.destroy!
+    book.bank_accounts.create!(bank_name: "ネット銀行", number: "1111111")
+
+    assert_equal issued, text_of(DocumentPdf.new(@document.reload).render) # as the demo draws it, having stored no file
   end
 
   test "a draft is watermarked, and withholding is shown as a deduction" do

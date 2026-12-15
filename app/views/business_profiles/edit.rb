@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# 事業者情報: the issuer printed on every 請求書 and 領収書.
+# 事業者情報: who the book is kept for. Their addresses and bank accounts are
+# added from the page that shows these details.
 class Views::BusinessProfiles::Edit < Views::Base
   def initialize(business_profile:)
     @business_profile = business_profile
@@ -16,25 +17,16 @@ class Views::BusinessProfiles::Edit < Views::Base
       render Card.new(title: t(".issuer")) do
         field(f, :trade_name, term(:trade_name), hint: t(".trade_name_hint"))
         field(f, :name, t(".name"))
-        field(f, :postal_code, t(".postal_code"), placeholder: "150-0001")
-        field(f, :address, t(".address"))
         field(f, :phone, t(".phone"))
         field(f, :email, t(".email"), type: :email_field)
-        field(f, :registration_number, t(".registration_number"), placeholder: "T1234567890123",
-          hint: t(".registration_number_hint"))
       end
 
-      render Card.new(title: t(".bank_account")) do
-        p(class: "mb-4 text-sm text-muted") { t(".bank_account_hint") }
-        field(f, :bank_name, t(".bank_name"))
-        field(f, :bank_branch, t(".bank_branch"))
-        div(class: "mb-4") do
-          f.label :bank_account_type, t(".bank_account_type"), class: LABEL
-          f.select :bank_account_type, BusinessProfile.bank_account_type_choices, {}, class: "block w-full #{INPUT}"
-        end
-        field(f, :bank_account_number, t(".bank_account_number"))
-        field(f, :bank_account_holder, t(".bank_account_holder"), placeholder: t(".bank_account_holder_example"))
+      render Card.new(title: t(".invoice_registration")) do
+        field(f, :registration_number, t(".registration_number"), placeholder: "T1234567890123",
+          hint: t(".registration_number_hint"))
+        field(f, :registered_on, term(:invoice_registration_date), type: :date_field, hint: t(".registered_on_hint"))
 
+        p(class: "text-sm text-muted") { t(".addresses_note") } unless saved
         div(class: "flex items-center gap-4 pt-4") do
           f.submit(t("common.save"), class: Button.classes)
           a(href: business_profile_path, class: LINK) { t("common.cancel") } if saved

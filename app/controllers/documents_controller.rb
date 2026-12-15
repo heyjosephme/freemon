@@ -157,12 +157,13 @@ class DocumentsController < ApplicationController
   def render_form(view, copied_from: nil, **options)
     [ BLANK_ROWS - @document.lines.size, 1 ].max.times { @document.lines.build }
     @wide_layout = true # room for the preview beside the form
-    render view.new(document: @document, clients: Current.book.clients.ordered, **{ copied_from: }.compact), **options
+    render view.new(document: @document, clients: Current.book.clients.ordered, addresses: Current.book.business_addresses.default_first,
+                    bank_accounts: Current.book.bank_accounts.default_first, **{ copied_from: }.compact), **options
   end
 
   def document_params
     params.expect(document: [ :kind, :number, :issued_on, :transacted_on, :due_on, :client_id, :subject, :proviso, :notes,
-                              :tax_inclusive, :withholding, :source_document_id,
+                              :tax_inclusive, :withholding, :source_document_id, :business_address_id, :bank_account_id,
                               lines_attributes: [ [ :id, :description, :quantity, :unit, :unit_price, :tax_rate, :_destroy ] ] ])
   end
 end

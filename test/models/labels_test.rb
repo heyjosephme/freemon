@@ -50,7 +50,7 @@ class LabelsTest < ActiveSupport::TestCase
         end
         assert_equal 3, RecurringExpense.interval_choices.size
         assert_equal 2, Client.honorific_choices.size
-        assert_equal 2, BusinessProfile.bank_account_type_choices.size
+        assert_equal 2, BankAccount.account_type_choices.size
         assert Book.new.entity_type_label.present?
       end
     end
@@ -58,13 +58,13 @@ class LabelsTest < ActiveSupport::TestCase
 
   test "what is printed on a document stays Japanese, while the form that chooses it is explained" do
     client = book.clients.new(name: "株式会社テックコープ", honorific: :onchu)
-    profile = BusinessProfile.new(bank_account_type: :ordinary)
+    account = BankAccount.new(account_type: :ordinary)
 
     I18n.with_locale(:en) do
       assert_equal "御中", client.printed_honorific
       assert_equal [ "For an organisation (御中)", "onchu" ], Client.honorific_choices.first
-      assert_equal "普通", profile.printed_bank_account_type
-      assert_equal "Ordinary (普通)", profile.bank_account_type_label
+      assert_equal "普通", account.printed_account_type
+      assert_equal "Ordinary (普通)", account.account_type_label
       assert_equal "請求書", Document.new(kind: :invoice).printed_kind
       assert_equal "Invoice", Document.new(kind: :invoice).kind_label
     end

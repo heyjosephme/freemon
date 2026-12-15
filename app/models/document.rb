@@ -27,6 +27,14 @@ class Document < ApplicationRecord
   UNLOCKED_ATTRIBUTES = %w[status revenue_id updated_at].freeze
 
   Recipient = Data.define(:name, :honorific, :postal_code, :address)
+  # Who issues it, as it is printed. `bank` is the 振込先, or nil when none is printed.
+  Issuer = Data.define(:trade_name, :name, :postal_code, :address, :phone, :email, :registration_number, :bank) do
+    # 屋号 over 氏名, each on its own line when both are set.
+    def names = [ trade_name, name ].compact_blank
+  end
+  Bank = Data.define(:bank_name, :branch, :account_type, :number, :holder) do
+    def summary = [ bank_name, branch, account_type, number ].compact_blank.join("　")
+  end
 
   # First, so it stops the delete before the lines go.
   before_destroy :ensure_draft, prepend: true
@@ -35,6 +43,9 @@ class Document < ApplicationRecord
   belongs_to :client, optional: true # validated below, for a Japanese message
   belongs_to :revenue, optional: true
   belongs_to :source_document, class_name: "Document", optional: true
+  # The issuer's address and the 振込先 picked on the form. Neither: the book's default.
+  belongs_to :business_address, optional: true
+  belongs_to :bank_account, optional: true
   has_many :receipts, class_name: "Document", foreign_key: :source_document_id, inverse_of: :source_document, dependent: :nullify
   has_many :lines, -> { order(:position, :id) }, class_name: "DocumentLine", inverse_of: :document, dependent: :destroy
   has_one_attached :pdf
@@ -75,7 +86,8 @@ class Document < ApplicationRecord
   end
 
   # 複製: next month's version of any document, as a new draft. The client,
-  # lines, tax settings and notes are copied; the dates move a month later and
+  # lines, tax settings and notes are copied (not the issuer's address and
+  # bank account: a copy starts on today's defaults); the dates move a month later and
   # so do the months written in 件名, 但し書き and the line descriptions
   # (MonthShift). A source without a 支払期限 gets one from the client's 支払条件.
   def self.copy_of(source)
@@ -112,6 +124,16 @@ class Document < ApplicationRecord
     end
   end
 
+  # Who issues it: as issued, or for a draft the book's settings as they are
+  # now, with the address and bank account picked on the form (the book's
+  # defaults when none is picked, or the one picked has been deleted).
+  def issuer = issuer_recorded? ? issuer_as_issued : current_issuer
+
+  # The address and bank account a draft prints. Never another book's,
+  # whatever id it was given.
+  def chosen_address = own(business_address) || book.business_addresses.default
+  def chosen_bank_account = own(bank_account) || book.bank_accounts.default
+
   # 支払期限 from the client's 支払条件 and the issue date, for a 請求書.
   def suggested_due_on = (client&.due_date_for(issued_on) if invoice? && issued_on)
 
@@ -120,7 +142,8 @@ class Document < ApplicationRecord
 
   def pdf_filename = "#{number}.pdf"
 
-  # Locks the content and stores the PDF as the issuer's copy. The public demo
+  # Locks the content, with the recipient and the issuer as they are now
+  # written onto it, and stores the PDF as the issuer's copy. The public demo
   # stores no files, so there the PDF is rendered again on each request.
   def issue!
     raise NotIssuable, "下書きではありません" unless draft?
@@ -128,7 +151,7 @@ class Document < ApplicationRecord
 
     transaction do
       update!(status: :issued, recipient_name: client.name, recipient_honorific: client.printed_honorific,
-              recipient_postal_code: client.postal_code, recipient_address: client.address)
+              recipient_postal_code: client.postal_code, recipient_address: client.address, **issuer_record(current_issuer))
       unless Freemon::Demo.enabled?
         pdf.attach(io: StringIO.new(DocumentPdf.new(self).render), filename: pdf_filename, content_type: "application/pdf")
       end
@@ -171,12 +194,50 @@ class Document < ApplicationRecord
     self.number = book.documents.next_number(kind, issued_on.year) if number.blank? && issued_on && book
   end
 
-  # A document's client, the 請求書 a 領収書 came from and the sale it was
-  # registered as are all in its own book, whatever ids a form sends.
+  def issuer_recorded? = issuer_trade_name.present? || issuer_name.present?
+
+  def issuer_as_issued
+    bank = if issuer_bank_name.present?
+      Bank.new(bank_name: issuer_bank_name, branch: issuer_bank_branch, account_type: issuer_bank_account_type,
+               number: issuer_bank_account_number, holder: issuer_bank_account_holder)
+    end
+    Issuer.new(trade_name: issuer_trade_name, name: issuer_name, postal_code: issuer_postal_code, address: issuer_address,
+               phone: issuer_phone, email: issuer_email, registration_number: issuer_registration_number, bank:)
+  end
+
+  # A 領収書 prints no 振込先, and neither does a 請求書 whose bank account
+  # lacks a bank name or a number.
+  def current_issuer
+    profile = book.profile
+    address = chosen_address
+    account = (chosen_bank_account if invoice?)
+    bank = if account&.complete?
+      Bank.new(bank_name: account.bank_name, branch: account.branch, account_type: account.printed_account_type,
+               number: account.number, holder: account.holder)
+    end
+    Issuer.new(trade_name: profile.trade_name, name: profile.name, postal_code: address&.postal_code, address: address&.address,
+               phone: profile.phone, email: profile.email, registration_number: profile.registration_number, bank:)
+  end
+
+  def issuer_record(issuer)
+    bank = issuer.bank
+    { issuer_trade_name: issuer.trade_name, issuer_name: issuer.name, issuer_postal_code: issuer.postal_code,
+      issuer_address: issuer.address, issuer_phone: issuer.phone, issuer_email: issuer.email,
+      issuer_registration_number: issuer.registration_number, issuer_bank_name: bank&.bank_name, issuer_bank_branch: bank&.branch,
+      issuer_bank_account_type: bank&.account_type, issuer_bank_account_number: bank&.number, issuer_bank_account_holder: bank&.holder }
+  end
+
+  def own(record) = (record if record && record.book_id == book_id)
+
+  # A document's client, the 請求書 a 領収書 came from, the sale it was
+  # registered as, and the address and bank account it prints are all in its
+  # own book, whatever ids a form sends.
   def references_in_the_same_book
     errors.add(:client, :other_book) if client && client.book_id != book_id
     errors.add(:source_document, :other_book) if source_document && source_document.book_id != book_id
     errors.add(:revenue, :other_book) if revenue && revenue.book&.id != book_id
+    errors.add(:business_address, :other_book) if business_address && business_address.book_id != book_id
+    errors.add(:bank_account, :other_book) if bank_account && bank_account.book_id != book_id
   end
 
   # Only while it stays a draft: issuing must not touch the lines.

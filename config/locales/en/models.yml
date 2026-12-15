@@ -177,6 +177,16 @@ en:
               invalid: Enter “T” followed by 13 digits
             email:
               invalid: This isn't in the right format
+        business_address:
+          attributes:
+            address:
+              blank: Please enter an address
+        bank_account:
+          attributes:
+            bank_name:
+              blank: Please enter the bank's name
+            number:
+              blank: Please enter the account number
         document:
           attributes:
             base:
@@ -191,6 +201,10 @@ en:
               other_book: This invoice isn't in these books
             revenue:
               other_book: This sale isn't in these books
+            business_address:
+              other_book: Choose an address from these books
+            bank_account:
+              other_book: Choose a bank account from these books
         document_line:
           attributes:
             quantity:

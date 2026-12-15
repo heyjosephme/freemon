@@ -10,9 +10,12 @@ class Views::Documents::Form < Views::Base
   # The fields a line's mistake is named after; any other is the 明細's.
   LINE_FIELDS = %i[description quantity unit_price].freeze
 
-  def initialize(document:, clients:, focus_quantity: false)
+  # `addresses` and `bank_accounts` are the book's, default first.
+  def initialize(document:, clients:, addresses:, bank_accounts:, focus_quantity: false)
     @document = document
     @clients = clients
+    @addresses = addresses
+    @bank_accounts = bank_accounts
     @focus_quantity = focus_quantity
     @totals = document.totals
   end
@@ -94,6 +97,27 @@ class Views::Documents::Form < Views::Base
       end
       field(f, :subject, t(".subject"), type: :text_field, placeholder: t(".subject_example"))
       field(f, :proviso, term(:proviso), type: :text_field, placeholder: t(".proviso_example")) if @document.receipt?
+      issuer_choice(f, :business_address_id, t(".business_address"), @addresses, @document.chosen_address)
+      issuer_choice(f, :bank_account_id, t(".bank_account"), @bank_accounts, @document.chosen_bank_account) if @document.invoice?
+    end
+  end
+
+  # Which of the book's addresses, or bank accounts, this document prints:
+  # the one it has, else the book's default. With none saved there is nothing
+  # to choose, only where to add one.
+  def issuer_choice(f, attr, label, records, chosen)
+    div(class: "mb-4") do
+      f.label attr, label, class: LABEL
+      if records.any?
+        f.select attr, records.map { |record| [ record.display_name, record.id ] }, { selected: chosen&.id }, class: "block w-full #{INPUT}"
+        errors_for(attr.to_s.delete_suffix("_id").to_sym)
+      else
+        p(class: "text-sm text-muted") do
+          plain t(".none_saved.before")
+          a(href: business_profile_path, class: LINK) { t(".none_saved.link") }
+          plain t(".none_saved.after")
+        end
+      end
     end
   end
 

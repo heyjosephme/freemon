@@ -59,6 +59,86 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal "御中", document.recipient.honorific
   end
 
+  test "a draft prints the book's settings as they are now, with the default address and bank account" do
+    document = create_document
+    assert_nil document.issuer.address
+    assert_nil document.issuer.bank
+
+    home = book.business_addresses.create!(postal_code: "150-0001", address: "東京都渋谷区1-2-3")
+    bank = book.bank_accounts.create!(bank_name: "みずほ銀行", branch: "渋谷支店", number: "7654321", holder: "ヤマダ タロウ")
+    @profile.update!(trade_name: "新しい屋号")
+
+    issuer = document.reload.issuer
+    assert_equal [ "新しい屋号", "150-0001", "東京都渋谷区1-2-3" ], [ issuer.trade_name, issuer.postal_code, issuer.address ]
+    assert_equal "みずほ銀行　渋谷支店　普通　7654321", issuer.bank.summary
+    assert_equal "ヤマダ タロウ", issuer.bank.holder
+
+    # Another default is what the draft prints next; one picked for it stays picked.
+    office = book.business_addresses.create!(address: "東京都港区4-5-6", is_default: true)
+    assert_equal "東京都港区4-5-6", document.reload.issuer.address
+    document.update!(business_address: home, bank_account: book.bank_accounts.create!(bank_name: "ネット銀行", number: "1111111", account_type: :checking))
+    assert_equal [ "東京都渋谷区1-2-3", "ネット銀行　当座　1111111" ], [ document.issuer.address, document.issuer.bank.summary ]
+    assert_equal [ office, bank ], [ book.business_addresses.default, book.bank_accounts.default ]
+
+    # Deleting what it picked puts it back on the defaults.
+    home.destroy!
+    document.bank_account.destroy!
+    assert_equal [ "東京都港区4-5-6", "みずほ銀行　渋谷支店　普通　7654321" ], [ document.reload.issuer.address, document.issuer.bank.summary ]
+  end
+
+  test "a 領収書 has no 振込先, and neither has a 請求書 whose bank account lacks a number" do
+    book.bank_accounts.create!(bank_name: "みずほ銀行", number: "7654321")
+    assert_nil create_document(kind: :receipt).issuer.bank
+
+    book.bank_accounts.default.update_columns(number: nil) # as a row moved from an older profile can be
+    assert_nil create_document.issuer.bank
+  end
+
+  test "an issued document keeps the issuer it was issued with, whatever the settings become" do
+    home = book.business_addresses.create!(postal_code: "150-0001", address: "東京都渋谷区1-2-3")
+    bank = book.bank_accounts.create!(bank_name: "みずほ銀行", branch: "渋谷支店", number: "7654321", holder: "ヤマダ タロウ")
+    @profile.update!(name: "山田 太郎", phone: "03-1234-5678", email: "taro@example.com")
+    document = create_document
+    document.issue!
+    as_issued = document.reload.issuer
+    row = document.attributes
+
+    @profile.update!(trade_name: "改名事務所", name: "山田 花子", phone: "090-0000-0000", email: "hanako@example.com", registration_number: nil)
+    home.update!(address: "大阪府大阪市7-8-9")
+    bank.update!(bank_name: "別の銀行", number: "0000000")
+    book.business_addresses.create!(address: "東京都港区4-5-6", is_default: true)
+    book.bank_accounts.create!(bank_name: "ネット銀行", number: "1111111", is_default: true)
+
+    assert_equal as_issued, document.reload.issuer
+    assert_equal [ "テスト事務所", "山田 太郎", "150-0001", "東京都渋谷区1-2-3", "03-1234-5678", "taro@example.com", "T1234567890123" ],
+                 as_issued.to_h.values_at(:trade_name, :name, :postal_code, :address, :phone, :email, :registration_number)
+    assert_equal [ "みずほ銀行", "渋谷支店", "普通", "7654321", "ヤマダ タロウ" ], as_issued.bank.to_h.values
+
+    # Deleting them leaves the document's own copy; only its links go.
+    home.destroy!
+    bank.destroy!
+    assert_equal as_issued, document.reload.issuer
+    assert_equal row.except("business_address_id", "bank_account_id"), document.attributes.except("business_address_id", "bank_account_id")
+
+    # A copy is a new draft, on today's settings.
+    copy = Document.copy_of(document)
+    assert_equal [ "改名事務所", "東京都港区4-5-6", "ネット銀行" ], [ copy.issuer.trade_name, copy.issuer.address, copy.issuer.bank.bank_name ]
+    assert_equal [ nil, nil ], [ copy.business_address_id, copy.bank_account_id ]
+  end
+
+  test "issuing records the address and bank account picked on the form, not the defaults" do
+    book.business_addresses.create!(address: "東京都渋谷区1-2-3")
+    book.bank_accounts.create!(bank_name: "みずほ銀行", number: "7654321")
+    office = book.business_addresses.create!(address: "東京都港区4-5-6")
+    net = book.bank_accounts.create!(bank_name: "ネット銀行", number: "1111111")
+
+    document = create_document(business_address: office, bank_account: net)
+    document.issue!
+
+    assert_equal [ "東京都港区4-5-6", "ネット銀行" ], [ document.reload.issuer.address, document.issuer.bank.bank_name ]
+    assert_equal [ "東京都渋谷区1-2-3", "みずほ銀行" ], [ book.business_addresses.default.address, book.bank_accounts.default.bank_name ]
+  end
+
   test "issuing needs a business profile" do
     BusinessProfile.delete_all
     document = create_document
@@ -189,7 +269,7 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal "T1234567890123", @profile.registration_number
     assert_not @profile.update(registration_number: "T12345")
     assert_not @profile.update(registration_number: "1234567890123")
-    assert_not BusinessProfile.new(book: book, address: "東京都").valid? # neither 屋号 nor 氏名
+    assert_not BusinessProfile.new(book: book, phone: "03-1234-5678").valid? # neither 屋号 nor 氏名
   end
 
   test "a client with documents can't be deleted" do

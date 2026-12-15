@@ -74,8 +74,18 @@ Rails.application.routes.draw do
     post :record_all, on: :collection
   end
 
-  # 請求書・領収書, the clients they go to and the issuer's details span years too.
+  # 事業者情報: the book's settings, with its addresses and bank accounts, each
+  # of which has one default. They are listed on the profile's page, so they
+  # have no index of their own.
   resource :business_profile, only: [ :show, :edit, :update ]
+  resources :business_addresses, path: "business_profile/addresses", except: [ :index, :show ] do
+    post :make_default, on: :member
+  end
+  resources :bank_accounts, path: "business_profile/bank_accounts", except: [ :index, :show ] do
+    post :make_default, on: :member
+  end
+
+  # 請求書・領収書 and the clients they go to span years too.
   resources :clients, except: :show
   resources :documents do
     # The form's live preview: form params in, PDF out, nothing saved.

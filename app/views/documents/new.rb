@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 class Views::Documents::New < Views::Base
-  def initialize(document:, clients:, copied_from: nil)
+  def initialize(document:, clients:, addresses:, bank_accounts:, copied_from: nil)
     @document = document
     @clients = clients
+    @addresses = addresses
+    @bank_accounts = bank_accounts
     @copied_from = copied_from
   end
 
@@ -15,6 +17,6 @@ class Views::Documents::New < Views::Base
       end
     end
     # 複製 starts on the first line's quantity: type the hours, press Enter.
-    render Views::Documents::Form.new(document: @document, clients: @clients, focus_quantity: @copied_from.present?)
+    render Views::Documents::Form.new(document: @document, clients: @clients, addresses: @addresses, bank_accounts: @bank_accounts, focus_quantity: @copied_from.present?)
   end
 end

@@ -1,4 +1,4 @@
-# 請求書・領収書, with 取引先 and 事業者情報. What a document prints (its PDF,
+# 請求書・領収書, with 取引先 and 事業者情報 (the book's settings: its addresses and bank accounts). What a document prints (its PDF,
 # 敬称, 単位, a 領収書's 但し書き) is Japanese in every language and isn't here.
 zh-CN:
   views:
@@ -77,6 +77,13 @@ zh-CN:
         amount_due:
           invoice: "应付金额"
           receipt: "实收金额"
+        business_address: "开具方地址"
+        bank_account: "收款账户"
+        # 尚未登记。可以[在经营者信息中添加]。
+        none_saved:
+          before: "尚未登记。可以"
+          link: "在经营者信息中添加"
+          after: "。"
       show:
         line_items: "明细"
         preview_pdf: "PDF 预览"
@@ -117,6 +124,8 @@ zh-CN:
         amount_due:
           invoice: "应付金额"
           receipt: "实收金额"
+        issuer_address: "开具方地址"
+        bank_account: "收款账户"
         related: "相关票据"
     clients:
       index:
@@ -147,40 +156,63 @@ zh-CN:
     business_profiles:
       edit:
         title: "经营者信息"
-        issuer: "开具方"
+        issuer: "经营者"
         trade_name_hint: "商号（屋号）和姓名至少需要填写一项。两项都填写时，两项都会印出。"
         name: "姓名"
-        postal_code: "邮政编码"
-        address: "地址"
         phone: "电话号码"
         email: "邮箱地址"
+        invoice_registration: "合格发票（インボイス）登记"
         registration_number: "合格发票登记号（インボイス登録番号）"
         registration_number_hint: "这是合格发票（適格請求書）开具事业者的登记号（登録番号）。留空则开具不带号码的账单。"
-        bank_account: "收款账户"
-        bank_account_hint: "会印在账单上。银行名称和账号为空时不印。"
-        bank_name: "银行名称"
-        bank_branch: "支行名称"
-        bank_account_type: "账户种类"
-        bank_account_number: "账号"
-        bank_account_holder: "账户名义"
-        bank_account_holder_example: "ヤマダ タロウ"
+        registered_on_hint: "登记通知书上记载的登记日期。可以留空。"
+        addresses_note: "地址和收款账户在保存后的页面中添加。"
       show:
         title: "经营者信息"
-        issuer: "开具方"
+        issuer: "经营者"
         name: "姓名"
-        postal_code: "邮政编码"
-        address: "地址"
         phone: "电话号码"
         email: "邮箱地址"
+        invoice_registration: "合格发票（インボイス）登记"
         registration_number: "合格发票登记号（インボイス登録番号）"
         no_registration_number: "由于没有登记号（登録番号），将开具不带号码的账单。"
-        bank_account: "收款账户"
+        addresses: "地址"
+        addresses_hint: "印在账单・收据上的地址。每份票据都可以选择，开始时选中的是默认地址。"
+        no_addresses: "由于尚未登记地址，票据上不会印地址。"
+        add_address: "＋ 添加地址"
+        delete_address_confirm: "要删除地址“%{name}”吗？已开具的票据不会改变。"
+        bank_accounts: "收款账户"
+        bank_accounts_hint: "印在账单上的账户。每份账单都可以选择，开始时选中的是默认收款账户。"
+        no_bank_accounts: "由于尚未登记收款账户，账单上不会印收款账户。"
+        add_bank_account: "＋ 添加收款账户"
+        delete_bank_account_confirm: "要删除收款账户“%{name}”吗？已开具的账单不会改变。"
+        default: "默认"
+        make_default: "设为默认"
+    business_addresses:
+      form:
+        title:
+          new: "添加地址"
+          edit: "编辑地址"
+        label: "名称"
+        label_example: "例：自宅"
+        label_hint: "制作票据时用来选择的名称。不会印出。"
+        postal_code: "邮政编码"
+        address: "地址"
+        is_default: "设为默认地址"
+    bank_accounts:
+      form:
+        title:
+          new: "添加收款账户"
+          edit: "编辑收款账户"
+        label: "名称"
+        label_example: "例：事業用"
+        label_hint: "制作账单时用来选择的名称。不会印出。"
         bank_name: "银行名称"
-        bank_branch: "支行名称"
-        bank_account_type: "账户种类"
-        bank_account_number: "账号"
-        bank_account_holder: "账户名义"
-        no_bank_account: "由于尚未登记银行名称和账号，账单上不会印收款账户。"
+        branch: "支行名称"
+        account_type: "账户种类"
+        number: "账号"
+        holder: "账户名义"
+        holder_example: "ヤマダ タロウ"
+        is_default: "设为默认收款账户"
   flash:
     documents:
       draft_saved: "已保存草稿。"
@@ -203,6 +235,16 @@ zh-CN:
       has_documents: "由于存在开给“%{name}”的账单・收据，无法删除。"
     business_profiles:
       saved: "已保存经营者信息。"
+    business_addresses:
+      created: "已添加地址。"
+      updated: "已更新地址。"
+      deleted: "已删除地址。"
+      made_default: "已更改默认地址。"
+    bank_accounts:
+      created: "已添加收款账户。"
+      updated: "已更新收款账户。"
+      deleted: "已删除收款账户。"
+      made_default: "已更改默认收款账户。"
   documents:
     # What the form's preview pane says (documents#preview, 422) while the
     # form can't make a PDF yet.

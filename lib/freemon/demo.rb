@@ -33,7 +33,7 @@ module Freemon
 
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.delete_all
-        [ ReceiptScanItem, ReceiptScan, DocumentLine, Document, Client, BusinessProfile,
+        [ ReceiptScanItem, ReceiptScan, DocumentLine, Document, Client, BusinessAddress, BankAccount, BusinessProfile,
           JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account,
           Session, Book, User ].each(&:delete_all)
         load Rails.root.join("db/seeds.rb")
@@ -62,6 +62,7 @@ module Freemon
       end
       seed_assets(last_year)
       seed_recurring_expenses(book, last_year, finished)
+      seed_settings(book)
       seed_documents(book, today)
     end
 
@@ -122,12 +123,19 @@ module Freemon
       end
     end
 
-    # 請求書・領収書: the issuer, the two clients, last month's 請求書 to the main
-    # client (issued, and linked to that month's sale) and a draft for this month.
+    # 事業者情報: who the book is kept for, with one address and two bank
+    # accounts, the first of which is the default.
+    def seed_settings(book)
+      book.create_business_profile!(trade_name: "フリーモン制作室", name: "山田 太郎", email: "taro@example.com",
+                                    registration_number: "T1234567890123", registered_on: Date.new(2023, 10, 1))
+      book.business_addresses.create!(postal_code: "150-0001", address: "東京都渋谷区神宮前1-2-3")
+      book.bank_accounts.create!(label: "事業用", bank_name: "サンプル銀行", branch: "渋谷支店", number: "1234567", holder: "ヤマダ タロウ")
+      book.bank_accounts.create!(label: "ネット銀行", bank_name: "サンプルネット銀行", branch: "本店", number: "7654321", holder: "ヤマダ タロウ")
+    end
+
+    # 請求書・領収書: the two clients, last month's 請求書 to the main client
+    # (issued, and linked to that month's sale) and a draft for this month.
     def seed_documents(book, today)
-      book.create_business_profile!(trade_name: "フリーモン制作室", name: "山田 太郎", postal_code: "150-0001", address: "東京都渋谷区神宮前1-2-3",
-                              email: "taro@example.com", registration_number: "T1234567890123", bank_name: "サンプル銀行",
-                              bank_branch: "渋谷支店", bank_account_number: "1234567", bank_account_holder: "ヤマダ タロウ")
       main, second = CLIENTS.keys.map { |name| book.clients.create!(name:, postal_code: "100-0005", address: "東京都千代田区丸の内1-1-1") }
       last_month = today.prev_month.end_of_month
 

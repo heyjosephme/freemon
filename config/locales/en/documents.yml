@@ -1,4 +1,4 @@
-# 請求書・領収書, with 取引先 and 事業者情報. What a document prints (its PDF,
+# 請求書・領収書, with 取引先 and 事業者情報 (the book's settings: its addresses and bank accounts). What a document prints (its PDF,
 # 敬称, 単位, a 領収書's 但し書き) is Japanese in every language and isn't here.
 en:
   views:
@@ -77,6 +77,13 @@ en:
         amount_due:
           invoice: Amount due
           receipt: Amount received
+        business_address: Issuer's address
+        bank_account: Bank account for payment
+        # None is saved yet. You can [add one in the business profile].
+        none_saved:
+          before: "None is saved yet. You can "
+          link: add one in the business profile
+          after: "."
       show:
         line_items: Line items
         preview_pdf: Preview PDF
@@ -117,6 +124,8 @@ en:
         amount_due:
           invoice: Amount due
           receipt: Amount received
+        issuer_address: Issuer's address
+        bank_account: Bank account for payment
         related: Related documents
     clients:
       index:
@@ -147,40 +156,63 @@ en:
     business_profiles:
       edit:
         title: Business profile
-        issuer: Issuer
+        issuer: Business
         trade_name_hint: A trade name (屋号) or your name is required. If you enter both, both are printed.
         name: Your name
-        postal_code: Postal code
-        address: Address
         phone: Phone
         email: Email
+        invoice_registration: Qualified invoice (インボイス) registration
         registration_number: Invoice registration number (インボイス登録番号)
         registration_number_hint: Your registration number (登録番号) as an issuer of qualified invoices (適格請求書). If you leave it blank, your invoices carry no number.
-        bank_account: Bank account for payment
-        bank_account_hint: Printed on invoices. Left out when the bank name or the account number is blank.
-        bank_name: Bank
-        bank_branch: Branch
-        bank_account_type: Account type
-        bank_account_number: Account number
-        bank_account_holder: Account holder
-        bank_account_holder_example: ヤマダ タロウ
+        registered_on_hint: The date of registration on your registration notice. You can leave it blank.
+        addresses_note: You add addresses and bank accounts on the next page, once this is saved.
       show:
         title: Business profile
-        issuer: Issuer
+        issuer: Business
         name: Your name
-        postal_code: Postal code
-        address: Address
         phone: Phone
         email: Email
+        invoice_registration: Qualified invoice (インボイス) registration
         registration_number: Invoice registration number (インボイス登録番号)
         no_registration_number: There is no registration number (登録番号), so your invoices are issued without one.
-        bank_account: Bank account for payment
+        addresses: Addresses
+        addresses_hint: Printed on invoices and receipts. Each document can choose one, and starts on the default.
+        no_addresses: No address is saved, so documents are printed without one.
+        add_address: ＋ Add an address
+        delete_address_confirm: Delete the address “%{name}”? Documents already issued don't change.
+        bank_accounts: Bank accounts for payment
+        bank_accounts_hint: Printed on invoices. Each invoice can choose one, and starts on the default.
+        no_bank_accounts: No bank account is saved, so invoices are printed without a bank account for payment.
+        add_bank_account: ＋ Add a bank account
+        delete_bank_account_confirm: Delete the bank account “%{name}”? Invoices already issued don't change.
+        default: Default
+        make_default: Make default
+    business_addresses:
+      form:
+        title:
+          new: Add an address
+          edit: Edit address
+        label: Name
+        label_example: "e.g. Home"
+        label_hint: A name to choose it by when you make a document. It isn't printed.
+        postal_code: Postal code
+        address: Address
+        is_default: Make this the default address
+    bank_accounts:
+      form:
+        title:
+          new: Add a bank account
+          edit: Edit bank account
+        label: Name
+        label_example: "e.g. Business"
+        label_hint: A name to choose it by when you make an invoice. It isn't printed.
         bank_name: Bank
-        bank_branch: Branch
-        bank_account_type: Account type
-        bank_account_number: Account number
-        bank_account_holder: Account holder
-        no_bank_account: The bank name and account number aren't saved, so invoices are printed without a bank account for payment.
+        branch: Branch
+        account_type: Account type
+        number: Account number
+        holder: Account holder
+        holder_example: ヤマダ タロウ
+        is_default: Make this the default bank account
   flash:
     documents:
       draft_saved: Draft saved.
@@ -203,6 +235,16 @@ en:
       has_documents: “%{name}” can't be deleted, because there are invoices or receipts addressed to them.
     business_profiles:
       saved: Business profile saved.
+    business_addresses:
+      created: Address added.
+      updated: Address updated.
+      deleted: Address deleted.
+      made_default: Default address changed.
+    bank_accounts:
+      created: Bank account added.
+      updated: Bank account updated.
+      deleted: Bank account deleted.
+      made_default: Default bank account changed.
   documents:
     # What the form's preview pane says (documents#preview, 422) while the
     # form can't make a PDF yet.

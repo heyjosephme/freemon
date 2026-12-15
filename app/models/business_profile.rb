@@ -1,18 +1,16 @@
 # frozen_string_literal: true
 
-# 事業者情報: who issues a book's 請求書 and 領収書. A book has one, edited on
-# its settings page; Book#profile is that record, or a new one until it has
-# been saved.
+# 事業者情報: the taxpayer a book is kept for, as its settings page has them:
+# 屋号 and 氏名, how to reach them, and their インボイス registration. A book
+# has one; Book#profile is that record, or a new one until it has been saved.
+# Their addresses and bank accounts are the book's own lists (BusinessAddress,
+# BankAccount). 請求書 and 領収書 print all of it; filing will read it too.
+#
+# `registered_on` is the 登録日 of the 登録番号. Nothing calculates with it yet.
 class BusinessProfile < ApplicationRecord
   belongs_to :book
 
-  # 口座種別 as it is printed on a document, which is always Japanese; and each
-  # one's term in the glossary, for the pages that show or choose it.
-  PRINTED_BANK_ACCOUNT_TYPES = { "ordinary" => "普通", "checking" => "当座" }.freeze
-  BANK_ACCOUNT_TYPE_TERMS = { "ordinary" => :ordinary_bank_account, "checking" => :checking_bank_account }.freeze
   REGISTRATION_NUMBER = /\AT\d{13}\z/
-
-  enum :bank_account_type, { ordinary: 0, checking: 1 }, default: :ordinary
 
   normalizes :registration_number, with: ->(value) { value.unicode_normalize(:nfkc).delete(" -").upcase.presence }
 
@@ -23,16 +21,6 @@ class BusinessProfile < ApplicationRecord
 
   # 屋号 over 氏名, each on its own line when both are set.
   def names = [ trade_name, name ].compact_blank
-
-  def printed_bank_account_type = PRINTED_BANK_ACCOUNT_TYPES[bank_account_type]
-
-  def self.bank_account_type_label(type) = Freemon::Glossary.term(BANK_ACCOUNT_TYPE_TERMS.fetch(type.to_s))
-
-  def self.bank_account_type_choices = BANK_ACCOUNT_TYPE_TERMS.keys.map { |type| [ bank_account_type_label(type), type ] }
-
-  def bank_account_type_label = self.class.bank_account_type_label(bank_account_type)
-
-  def bank_details? = bank_name.present? && bank_account_number.present?
 
   private
 

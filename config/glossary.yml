@@ -239,6 +239,10 @@ qualified_invoice_registration_number:
   ja: インボイス登録番号
   en: Invoice registration number
   zh-CN: 合格发票登记号
+invoice_registration_date:
+  ja: 登録日
+  en: Registration date
+  zh-CN: 登记日
 tax_inclusive_accounting:
   ja: 税込経理方式
   en: Tax-inclusive accounting

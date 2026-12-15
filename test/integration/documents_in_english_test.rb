@@ -109,6 +109,17 @@ class DocumentsInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Business profile"
     assert_select "dt", text: "Trade name (屋号)"
     assert_select "dd", text: "山田デザイン事務所"
+    assert_select "dt", text: "Registration date (登録日)"
+    assert_equal [ "Business", "Qualified invoice (インボイス) registration", "Addresses", "Bank accounts for payment" ], css_select("main h2").map(&:text)
+
+    book.bank_accounts.create!(bank_name: "みずほ銀行", number: "7654321")
+    get business_profile_url
+    assert_select "#bank-accounts li", text: /みずほ銀行 Ordinary \(普通\) 7654321/
+    assert_select "#bank-accounts li", text: /Default/
+    get new_bank_account_url
+    assert_select "h1", text: "Add a bank account"
+    post business_addresses_url, params: { business_address: { label: "Home" } }
+    assert_select "p.text-negative", text: "Please enter an address"
 
     delete client_url(@client)
     assert_equal "“株式会社テックコープ” can't be deleted, because there are invoices or receipts addressed to them.", flash[:alert]

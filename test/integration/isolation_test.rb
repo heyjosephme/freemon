@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "support/book_world"
+require "pdf/reader"
 
 # Nobody reaches another person's book. Two people each have a book with one
 # of everything in it (BookWorld); the tests walk the app's own route table,
@@ -13,7 +14,8 @@ class IsolationTest < ActionDispatch::IntegrationTest
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
     "journal_entries" => :journal, "accounts" => :journal,
     "recurring_expenses" => :recurring,
-    "clients" => :billing, "business_profiles" => :billing, "documents" => :billing,
+    "clients" => :billing, "documents" => :billing,
+    "business_profiles" => :settings, "business_addresses" => :settings, "bank_accounts" => :settings,
     "books" => :books,
     "expense_receipts" => :files, "revenue_invoices" => :files
   }.freeze
@@ -237,6 +239,43 @@ class IsolationTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity
     end
     assert_equal @mine.client, @mine.document.reload.client
+  end
+
+  test "a 請求書 can't use another person's address or bank account, and neither can its preview" do
+    sign_in @mine.user
+    form = { client_id: @mine.client.id, issued_on: "2099-06-30", lines_attributes: { "0" => { description: "作業", quantity: 1, unit_price: 10_000 } } }
+    theirs = { business_address_id: @theirs.business_address.id, bank_account_id: @theirs.bank_account.id }
+
+    assert_no_difference -> { Document.count } do
+      post documents_url, params: { document: form.merge(theirs) }
+      assert_response :unprocessable_entity
+    end
+    assert_no_match(/他人/, response.body)
+    patch document_url(@mine.document), params: { document: theirs }
+    assert_response :unprocessable_entity
+    assert_equal [ nil, nil ], @mine.document.reload.values_at(:business_address_id, :bank_account_id)
+
+    # The preview draws one's own defaults instead.
+    post preview_documents_url, params: { document: form.merge(theirs) }
+    assert_response :success
+    text = PDF::Reader.new(StringIO.new(response.body)).pages.flat_map { |page| page.runs.map(&:text) }.join(" ")
+    assert_includes text, "自分銀行"
+    assert_includes text, "自分県自分市1-2-3"
+    assert_no_match(/他人/, text)
+
+    get new_document_url
+    assert_select "select[name='document[bank_account_id]'] option", count: 1, text: "自分の口座"
+    assert_select "select[name='document[business_address_id]'] option", count: 1, text: "自分の自宅"
+  end
+
+  test "making an address or bank account the default leaves the other person's default alone" do
+    sign_in @mine.user
+    second = @mine.book.bank_accounts.create!(bank_name: "自分第二銀行", number: "2222222")
+
+    post make_default_bank_account_url(second)
+
+    assert_equal [ second, @theirs.bank_account ], [ @mine, @theirs ].map { |world| world.book.bank_accounts.default }
+    assert_equal [ true, true ], [ @mine, @theirs ].map { |world| world.business_address.reload.is_default }
   end
 
   test "the preview doesn't draw a 請求書 addressed to another person's client" do

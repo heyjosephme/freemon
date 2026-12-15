@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
-# 事業者情報: the single record of who issues 請求書 and 領収書. Its page shows
-# the saved details, or the form while there are none yet. Nothing is saved
-# until the form is submitted.
+# 事業者情報: the settings of the book's taxpayer. Its page shows the saved
+# details with the book's addresses and bank accounts under them
+# (BusinessAddressesController, BankAccountsController), or the form while
+# nothing is saved yet. Nothing is saved until the form is submitted.
 class BusinessProfilesController < ApplicationController
   def show
     business_profile = Current.book.profile
     if business_profile.persisted?
-      render Views::BusinessProfiles::Show.new(business_profile: business_profile)
+      render Views::BusinessProfiles::Show.new(business_profile: business_profile,
+        addresses: Current.book.business_addresses.default_first, bank_accounts: Current.book.bank_accounts.default_first)
     else
       render Views::BusinessProfiles::Edit.new(business_profile: business_profile)
     end
@@ -29,7 +31,6 @@ class BusinessProfilesController < ApplicationController
   private
 
   def business_profile_params
-    params.expect(business_profile: [ :trade_name, :name, :postal_code, :address, :phone, :email, :registration_number,
-                                      :bank_name, :bank_branch, :bank_account_type, :bank_account_number, :bank_account_holder ])
+    params.expect(business_profile: [ :trade_name, :name, :phone, :email, :registration_number, :registered_on ])
   end
 end

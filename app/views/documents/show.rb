@@ -11,6 +11,7 @@ class Views::Documents::Show < Views::Base
     @document = document
     @totals = document.totals
     @recipient = document.recipient
+    @issuer = document.issuer
   end
 
   def view_template
@@ -93,6 +94,8 @@ class Views::Documents::Show < Views::Base
       detail t(".transacted_on"), @document.transaction_date.to_s
       detail t(".due_on"), @document.due_on.to_s if @document.invoice?
       detail term(:proviso), @document.proviso if @document.receipt?
+      detail t(".issuer_address"), [ @issuer.postal_code.presence && "〒#{@issuer.postal_code}", @issuer.address ].compact_blank.join(" ")
+      detail t(".bank_account"), [ @issuer.bank&.summary, @issuer.bank&.holder ].compact_blank.join(" / ") if @document.invoice?
       detail t(".notes"), @document.notes
     end
   end

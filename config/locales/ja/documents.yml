@@ -1,4 +1,4 @@
-# 請求書・領収書, with 取引先 and 事業者情報. What a document prints (its PDF,
+# 請求書・領収書, with 取引先 and 事業者情報 (the book's settings: its addresses and bank accounts). What a document prints (its PDF,
 # 敬称, 単位, a 領収書's 但し書き) is Japanese in every language and isn't here.
 ja:
   views:
@@ -77,6 +77,13 @@ ja:
         amount_due:
           invoice: 請求金額
           receipt: 領収金額
+        business_address: 発行者の住所
+        bank_account: 振込先
+        # 未登録です。[事業者情報で追加]できます。
+        none_saved:
+          before: 未登録です。
+          link: 事業者情報で追加
+          after: できます。
       show:
         line_items: 明細
         preview_pdf: PDFプレビュー
@@ -117,6 +124,8 @@ ja:
         amount_due:
           invoice: 請求金額
           receipt: 領収金額
+        issuer_address: 発行者の住所
+        bank_account: 振込先
         related: 関連する書類
     clients:
       index:
@@ -147,40 +156,63 @@ ja:
     business_profiles:
       edit:
         title: 事業者情報
-        issuer: 発行者
+        issuer: 事業者
         trade_name_hint: 屋号か氏名のどちらかは必要です。両方あれば両方を印字します。
         name: 氏名
-        postal_code: 郵便番号
-        address: 住所
         phone: 電話番号
         email: メールアドレス
+        invoice_registration: インボイス登録
         registration_number: インボイス登録番号
         registration_number_hint: 適格請求書発行事業者の登録番号です。空欄なら番号なしの請求書になります。
-        bank_account: 振込先
-        bank_account_hint: 請求書に印字します。銀行名と口座番号が空欄なら印字しません。
-        bank_name: 銀行名
-        bank_branch: 支店名
-        bank_account_type: 口座種別
-        bank_account_number: 口座番号
-        bank_account_holder: 口座名義
-        bank_account_holder_example: ヤマダ タロウ
+        registered_on_hint: 登録通知書にある登録年月日です。空欄でもかまいません。
+        addresses_note: 住所と振込先は、保存したあとの画面で追加します。
       show:
         title: 事業者情報
-        issuer: 発行者
+        issuer: 事業者
         name: 氏名
-        postal_code: 郵便番号
-        address: 住所
         phone: 電話番号
         email: メールアドレス
+        invoice_registration: インボイス登録
         registration_number: インボイス登録番号
         no_registration_number: 登録番号がないため、番号なしの請求書として発行します。
-        bank_account: 振込先
+        addresses: 住所
+        addresses_hint: 請求書・領収書に印字する住所です。書類ごとに選べ、はじめは既定の住所が選ばれています。
+        no_addresses: 住所が未登録のため、書類に住所は印字しません。
+        add_address: ＋ 住所を追加
+        delete_address_confirm: 住所「%{name}」を削除しますか？発行済みの書類は変わりません。
+        bank_accounts: 振込先
+        bank_accounts_hint: 請求書に印字する口座です。請求書ごとに選べ、はじめは既定の振込先が選ばれています。
+        no_bank_accounts: 振込先が未登録のため、請求書に振込先は印字しません。
+        add_bank_account: ＋ 振込先を追加
+        delete_bank_account_confirm: 振込先「%{name}」を削除しますか？発行済みの請求書は変わりません。
+        default: 既定
+        make_default: 既定にする
+    business_addresses:
+      form:
+        title:
+          new: 住所の追加
+          edit: 住所の編集
+        label: 名前
+        label_example: "例: 自宅"
+        label_hint: 書類を作るときに選ぶための名前です。印字はしません。
+        postal_code: 郵便番号
+        address: 住所
+        is_default: 既定の住所にする
+    bank_accounts:
+      form:
+        title:
+          new: 振込先の追加
+          edit: 振込先の編集
+        label: 名前
+        label_example: "例: 事業用"
+        label_hint: 請求書を作るときに選ぶための名前です。印字はしません。
         bank_name: 銀行名
-        bank_branch: 支店名
-        bank_account_type: 口座種別
-        bank_account_number: 口座番号
-        bank_account_holder: 口座名義
-        no_bank_account: 銀行名と口座番号が未登録のため、請求書に振込先は印字しません。
+        branch: 支店名
+        account_type: 口座種別
+        number: 口座番号
+        holder: 口座名義
+        holder_example: ヤマダ タロウ
+        is_default: 既定の振込先にする
   flash:
     documents:
       draft_saved: 下書きを保存しました。
@@ -203,6 +235,16 @@ ja:
       has_documents: 「%{name}」宛ての請求書・領収書があるため削除できません。
     business_profiles:
       saved: 事業者情報を保存しました。
+    business_addresses:
+      created: 住所を追加しました。
+      updated: 住所を更新しました。
+      deleted: 住所を削除しました。
+      made_default: 既定の住所を変更しました。
+    bank_accounts:
+      created: 振込先を追加しました。
+      updated: 振込先を更新しました。
+      deleted: 振込先を削除しました。
+      made_default: 既定の振込先を変更しました。
   documents:
     # What the form's preview pane says (documents#preview, 422) while the
     # form can't make a PDF yet.

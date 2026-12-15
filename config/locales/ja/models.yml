@@ -178,6 +178,16 @@ ja:
               invalid: 「T」と13桁の数字で入力してください
             email:
               invalid: 形式が正しくありません
+        business_address:
+          attributes:
+            address:
+              blank: 住所を入力してください
+        bank_account:
+          attributes:
+            bank_name:
+              blank: 銀行名を入力してください
+            number:
+              blank: 口座番号を入力してください
         document:
           attributes:
             base:
@@ -192,6 +202,10 @@ ja:
               other_book: この帳簿の請求書ではありません
             revenue:
               other_book: この帳簿の売上ではありません
+            business_address:
+              other_book: この帳簿の住所を選択してください
+            bank_account:
+              other_book: この帳簿の振込先を選択してください
         document_line:
           attributes:
             quantity:

@@ -177,6 +177,16 @@ zh-CN:
               invalid: 请输入“T”加13位数字
             email:
               invalid: 格式不正确
+        business_address:
+          attributes:
+            address:
+              blank: 请输入地址
+        bank_account:
+          attributes:
+            bank_name:
+              blank: 请输入银行名称
+            number:
+              blank: 请输入账号
         document:
           attributes:
             base:
@@ -191,6 +201,10 @@ zh-CN:
               other_book: 这不是本账簿的账单
             revenue:
               other_book: 这不是本账簿的销售记录
+            business_address:
+              other_book: 请选择本账簿的地址
+            bank_account:
+              other_book: 请选择本账簿的收款账户
         document_line:
           attributes:
             quantity:

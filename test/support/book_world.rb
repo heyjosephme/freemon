@@ -9,7 +9,7 @@ class BookWorld
   PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
   attr_reader :marker, :user, :book, :fiscal_year, :earlier_year, :revenue, :expense, :asset, :deduction, :salary_income,
-              :journal_entry, :account, :recurring_expense, :client, :business_profile, :document, :issued_document,
+              :journal_entry, :account, :recurring_expense, :client, :business_profile, :business_address, :bank_account, :document, :issued_document,
               :receipt_scan
 
   def initialize(test, marker:)
@@ -34,6 +34,7 @@ class BookWorld
       { "fiscal_years" => fiscal_year, "revenues" => revenue, "expenses" => expense, "deductions" => deduction,
         "journal_entries" => journal_entry, "accounts" => account, "recurring_expenses" => recurring_expense,
         "clients" => client, "documents" => document, "books" => book,
+        "business_addresses" => business_address, "bank_accounts" => bank_account,
         "expense_receipts" => expense.receipts.first, "revenue_invoices" => revenue.invoices.first }.fetch(controller)
     end
   end
@@ -46,6 +47,7 @@ class BookWorld
       journal_entry_lines: JournalEntryLine.where(journal_entry: book.journal_entries),
       accounts: book.accounts, recurring_expenses: book.recurring_expenses, clients: book.clients, documents: book.documents,
       document_lines: DocumentLine.where(document: book.documents), business_profiles: BusinessProfile.where(book: book),
+      business_addresses: book.business_addresses, bank_accounts: book.bank_accounts,
       receipt_scans: book.receipt_scans, books: Book.where(id: book.id), users: User.where(id: user.id)
     }
     attachments = ActiveStorage::Attachment.where(record: book.expenses).or(ActiveStorage::Attachment.where(record: book.revenues))
@@ -84,6 +86,8 @@ class BookWorld
 
   def build_billing
     @business_profile = book.create_business_profile!(trade_name: "#{marker}事務所", name: "#{marker} 太郎")
+    @business_address = book.business_addresses.create!(label: "#{marker}の自宅", address: "#{marker}県#{marker}市1-2-3")
+    @bank_account = book.bank_accounts.create!(label: "#{marker}の口座", bank_name: "#{marker}銀行", number: "1234567", holder: "#{marker} タロウ")
     @client = book.clients.create!(name: "#{marker}株式会社")
     @issued_document = new_document("#{marker}への請求 (4月分)", Date.new(YEAR, 4, 30)).tap(&:save!).tap(&:issue!) # INV-2099-001
     @document = new_document("#{marker}への請求 (5月分)", Date.new(YEAR, 5, 31)).tap(&:save!)                     # INV-2099-002, a draft
