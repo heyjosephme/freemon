@@ -210,3 +210,26 @@ end
   - A 55万 / 75万 `filing_type`.
   - On the year's 設定 form: a 消費税 status (免税 / 2割・3割特例 eligible / 簡易課税 with 事業区分 / 本則), instead of always picking the cheapest.
   - 合計所得金額 passed into the 基礎控除 lookup. There is no circularity: it is computed before 所得控除.
+
+## 4. What was fixed (branch `feat/year-aware-tax-rules`)
+
+Every value below now lives in `TaxRules` (`app/models/tax_rules.rb`), keyed by year as in section 3, and is taken from the tables above. The figures are for the typical user of section 2 (¥5,000,000 sales, ¥1,000,000 expenses, 青色 with e-Tax, no salary), from the tests that hold them.
+
+| Fix | Before | After | Test |
+|---|---|---|---|
+| 基礎控除 by 合計所得金額 and year | 48万 every year | 2025: 95万…58万 tiers; 2026–2027: 104万 / 67万 / 62万 tiers. 所得税 2026: ¥184,188 → ¥127,012 (−¥57,176); 2025: → ¥143,348 | `income_tax_calculator_test.rb`, `tax_rules_test.rb` |
+| 給与所得控除 by year | 令和2〜6年分 table | min 65万 to 190万 (2025), 74万 to 220万 (2026–2027). At ¥1,625,000 of salary: ¥550,000 → ¥740,000. 住民税 and 国保 use the same 給与所得 (their minimum matches a 年度 later) | `salary_income_test.rb` |
+| 青色申告特別控除 from the settings | 65万 / 10万 / 0 | 青色・記帳方式・提出方法 → 65万 / 55万 / 10万 (to 2026), 65万 / 10万 (2027: paper 10万). A paper filer with 複式簿記: 65万 → 55万. The 75万 tier from 2027 isn't offered | `income_tax_calculator_test.rb`, `split_filing_type_migration_test.rb` |
+| 消費税 method chosen per year | cheapest of three, every year | 免税 / 本則 / 簡易 (事業区分 1–6) / 2割 (to 2026) / 3割 (2027–2028); unset → cheapest allowed, with a notice; 免税 posts nothing | `consumption_tax_calculator_test.rb`, `fiscal_years_controller_test.rb` |
+| 経過措置 in 本則課税 | 0% | 80% to 2026-09-30, 70% / 50% / 30% after, by purchase date. Example: ¥90,000 → ¥75,000 | `consumption_tax_calculator_test.rb` |
+| 簡易課税 みなし仕入率 | 50% always | by 事業区分 (90–40%) | same |
+| 国保 (特別区) | mix of 令和6・7年度, 介護 2.29% | 令和7年度 and 令和8年度 rates and caps, 子ども・子育て支援金分 from 令和8年度. 2025 income at ¥3,350,000: ¥367,780 → ¥376,009 | `health_insurance_estimator_test.rb` |
+| iDeCo limit | ¥816,000 | ¥823,000 (2026), ¥900,000 (2027); the note states the year's limit | `tax_saving_simulator_test.rb` |
+| 確定申告 deadlines | 3/15 and 3/31 fixed | moved to the Monday on a weekend (2026-03-16 for 令和7年分) | `tax_rules_test.rb`, `fiscal_year_test.rb` |
+| Surtax label | 復興特別所得税 (2.1%) | from 2027: 復興特別所得税 (1.1%) + 防衛特別所得税 (1%), still 2.1% in all | `filing_in_english_test.rb` |
+| Estimated years | — | a year outside a table uses the nearest year's rules and says so (`EstimatedRulesNotice`); 2026's 住民税 and 国保 (令和9年度) are estimated until published | `tax_reserve_estimator_test.rb`, `fiscal_years_controller_test.rb` |
+| Duplicates | 480,000 in the deductions view; 10.21% / 20.42% / ¥1,000,000 and the tax rates in `document_form_controller.js`; rates in locale texts | the deductions page shows the calculator's 基礎控除; the script gets the rates from the page; the 源泉徴収 hint, 住民税 note, marginal-rate note, iDeCo note and surtax label interpolate TaxRules' values | `filing_in_english_test.rb`, `document_form_test.rb` (Chrome) |
+
+Not changed, as section 2 and the task scoped them out: 8% sales, mixed-rate receipts, 所得金額調整控除, ふるさと納税 and 生命保険料 caps, the 住民税 edge cases (調整控除 below 5万, 非課税 line, tiers above 2,400万), eligibility checks for the 2割 / 3割特例 and 簡易課税, the ¥1億 経過措置 cap, corporations. The asset thresholds written in locale texts (10万 / 20万 / 30万・40万 / 300万) are left as text: they don't change by year, and the 少額特例's date switch is described there in words.
+
+Still to fill in when published: 令和9年度's 住民税 基礎控除 and 特別区 国保 rates (the 令和9年度税制改正大綱 and 特別区, early 2027), and the 2028 entry (基礎控除 99万 / 62万, 給与所得控除 min 69万, whose band edge is unsure).
