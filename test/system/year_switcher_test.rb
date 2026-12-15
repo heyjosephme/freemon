@@ -11,13 +11,13 @@ class YearSwitcherTest < ApplicationSystemTestCase
     book.fiscal_years.create!(year: 2031)
 
     visit fiscal_year_path(older)
-    find("nav summary", text: "2030年").click
+    find("#year-switcher summary", text: "2030年").click
     assert_link "2031年"
 
     find("h1").click
     assert_no_link "2031年"
 
-    find("nav summary").click
+    find("#year-switcher summary").click
     click_on "2031年"
     assert_selector "h1", text: "2031年"
   end

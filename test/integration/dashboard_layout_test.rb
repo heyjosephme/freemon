@@ -34,13 +34,55 @@ class DashboardLayoutTest < ActionDispatch::IntegrationTest
   test "the sidebar links to the source code, as the AGPL asks of a network service" do
     get accounts_url
 
-    assert_select "nav a[href=?]", "https://github.com/heyjosephme/freemon", text: "ソースコード"
+    assert_select "nav #account-menu a[href=?]", "https://github.com/heyjosephme/freemon", text: "ソースコード"
+  end
+
+  test "ホーム, 経費, 売上 and 請求書・領収書 are always shown; the rest is in groups, closed but for the current page's" do
+    get tax_summary_fiscal_year_url(@fiscal_year)
+
+    [ fiscal_year_path(@fiscal_year), fiscal_year_expenses_path(@fiscal_year), fiscal_year_revenues_path(@fiscal_year), documents_path ].each do |path|
+      assert_select "nav a[href=?]", path
+      assert_select "nav details.group a[href=?]", path, count: 0
+    end
+    assert_equal %w[申告 レポート 帳簿 2099年 請求 共通], css_select("nav details.group > summary").map { |heading| heading.text.strip }.first(6)
+    assert_select "nav details.group[open]", count: 1 do
+      assert_select "summary", text: "申告"
+      assert_select "a[aria-current=page]", text: "税額計算"
+    end
+
+    get fiscal_year_url(@fiscal_year)
+    assert_select "nav details[open]", count: 0
+  end
+
+  test "the account menu at the foot holds the language, the source and the way out, under the user's address" do
+    get fiscal_year_url(@fiscal_year)
+
+    assert_select "nav > #account-menu:last-child" do
+      assert_select "> summary", text: user.email_address
+      assert_select "details > summary", text: /言語\s*日本語/
+      assert_select "details #language-switcher button[name=locale]", count: 2
+      assert_select "a", text: "ソースコード"
+      assert_select "form[action=?] button", session_path, text: "ログアウト"
+      assert_select "[data-turbo-confirm]", count: 0
+    end
+  end
+
+  test "where nobody signs in, the menu is その他 and has no ログアウト" do
+    Rails.configuration.x.personal = true
+    get fiscal_year_url(@fiscal_year)
+
+    assert_select "#account-menu > summary", text: "その他"
+    assert_select "#account-menu #language-switcher"
+    assert_select "#account-menu a", text: "ソースコード"
+    assert_select "#account-menu form[action=?]", session_path, count: 0
+  ensure
+    Rails.configuration.x.personal = false
   end
 
   test "every sidebar link has an icon to the left of its label" do
     get fiscal_year_url(@fiscal_year)
 
-    assert_select "nav a[class~=rounded-md]", count: 23 do |links| # 帳簿 makes 23
+    assert_select "nav a[class~=rounded-md]", count: 22 do |links| # 帳簿 makes 22
       links.each do |link|
         assert_equal "svg", link.elements.first.name, link.text
         assert_equal "true", link.elements.first["aria-hidden"]

@@ -4,20 +4,23 @@ require "application_system_test_case"
 
 # In a real browser: the language switcher, with Turbo replacing the page.
 class LanguageTest < ApplicationSystemTestCase
-  test "choosing a language in the sidebar changes the page in place, and <html lang> with it" do
+  test "choosing a language in the sidebar's account menu changes the page in place, and <html lang> with it" do
     book.fiscal_years.create!(year: 2099)
     sign_in
     visit fiscal_years_path
     assert_selector "html[lang=ja]"
 
-    within("#language-switcher") { click_on "English" }
+    choose_language "English"
 
     assert_selector "html[lang=en]"
     assert_current_path fiscal_years_path
+    open_language_menu
     assert_selector "#language-switcher [aria-current]", text: "English"
+    find("h1").click # and an outside click closes it
+    assert_no_selector "#language-switcher"
     assert_equal "en", user.reload.locale
 
-    within("#language-switcher") { click_on "日本語" }
+    choose_language "日本語"
     assert_selector "html[lang=ja]"
   end
 
@@ -51,7 +54,7 @@ class LanguageTest < ApplicationSystemTestCase
     assert_equal stack("ja"), font_families("h1"), "titles have no face of their own"
     assert_equal "600", font_weight("h1")
 
-    within("#language-switcher") { click_on "English" }
+    choose_language "English"
     assert_selector "html[lang=en]"
     assert_equal stack("en"), font_families("body")
     assert_equal stack("en"), font_families("h1")
@@ -61,7 +64,7 @@ class LanguageTest < ApplicationSystemTestCase
     assert_equal stack("ja"), font_families("#language-switcher [lang=ja]")
     assert_equal stack("zh-CN"), font_families("#language-switcher [lang=zh-CN]")
 
-    within("#language-switcher") { click_on "简体中文" }
+    choose_language "简体中文"
     assert_selector "html[lang=zh-CN]"
     assert_equal stack("zh-CN"), font_families("body")
     assert_equal stack("zh-CN"), font_families("h1")
@@ -116,6 +119,18 @@ class LanguageTest < ApplicationSystemTestCase
   def stack(locale) = Freemon::DesignTokens.font_stack(locale)
 
   # The font-family an element asks for, as a list of names.
+  # In the sidebar the languages are under 言語 in the account menu.
+  def choose_language(name)
+    open_language_menu
+    within("#language-switcher") { click_on name }
+  end
+
+  def open_language_menu
+    find("#account-menu > summary").click
+    # 言語 stays as it was left when the menu closes.
+    find("#account-menu details > summary").click if has_no_selector?("#language-switcher", wait: 0)
+  end
+
   def font_families(selector)
     evaluate_script("getComputedStyle(document.querySelector(#{selector.to_json})).fontFamily")
       .split(",").map { |family| family.strip.delete(%("')) }

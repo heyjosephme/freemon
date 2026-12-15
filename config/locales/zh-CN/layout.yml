@@ -30,6 +30,8 @@ zh-CN:
       accounts: 会计科目（勘定科目）
       books: 账簿
       manage_books: 管理账簿
+      language: 语言
+      more: 更多
       source_code: 源代码
       sign_out: 退出登录
       choose_year: 年度

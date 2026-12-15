@@ -30,6 +30,8 @@ en:
       accounts: Accounts (勘定科目)
       books: Books
       manage_books: Manage books
+      language: Language
+      more: More
       source_code: Source code
       sign_out: Sign out
       choose_year: Year

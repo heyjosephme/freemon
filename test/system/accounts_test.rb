@@ -23,6 +23,7 @@ class AccountsTest < ApplicationSystemTestCase
       assert_selector "#year-summary"
       assert_selector "nav", text: "hanako@example.com"
 
+      find("#account-menu > summary").click # the menu under their address
       click_on "ログアウト"
       assert_selector "h1", text: "ログイン"
       visit fiscal_years_path

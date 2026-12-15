@@ -18,7 +18,10 @@ class RecurringBillsTest < ApplicationSystemTestCase
 
   test "set up a varying bill, then record one month and skip the next from the dashboard" do
     visit fiscal_year_path(@fiscal_year)
-    within("nav") { click_on "定期経費" }
+    within("nav") do
+      find("summary", text: "共通").click
+      click_on "定期経費"
+    end
     click_on "＋ 定期経費を追加"
     fill_in "内容", with: "電気"
     select "水道光熱費", from: "カテゴリ"

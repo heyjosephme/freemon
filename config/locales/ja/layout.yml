@@ -30,6 +30,8 @@ ja:
       accounts: 勘定科目
       books: 帳簿
       manage_books: 帳簿の管理
+      language: 言語
+      more: その他
       source_code: ソースコード
       sign_out: ログアウト
       choose_year: 年度
