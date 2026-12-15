@@ -1,7 +1,7 @@
 <%= t(".intro") %>
 
 <%= t(".link_follows") %>
-<%= edit_password_url(@user.password_reset_token) %>
+<%= @url %>
 
 <%= t(".expiry", minutes: @user.password_reset_token_expires_in.in_minutes.to_i) %>
 <%= t(".ignore") %>

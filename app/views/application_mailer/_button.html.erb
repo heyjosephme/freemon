@@ -1,0 +1,13 @@
+<%# The one action of a mail: a button and, for a reader whose mail program
+    doesn't show it, the same address written out. Mail has no stylesheet, so
+    the colours are read from the design tokens and written inline. %>
+<p style="margin: 24px 0;">
+  <%= link_to label, url, style: "display: inline-block; padding: 12px 24px; border-radius: 6px; font-weight: 600; text-decoration: none; " \
+                                 "background-color: #{Freemon::DesignTokens.color("action.primary.default")}; " \
+                                 "color: #{Freemon::DesignTokens.color("action.primary.foreground")};" %>
+</p>
+
+<p style="font-size: 13px; color: <%= Freemon::DesignTokens.color("foreground.secondary") %>;">
+  <%= t("mailers.button.fallback") %><br>
+  <span style="word-break: break-all;"><%= url %></span>
+</p>

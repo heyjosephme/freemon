@@ -46,15 +46,19 @@ class AccountSettingsController < ApplicationController
   # A new address. Where the instance sends mail (Freemon::Mail) it only
   # becomes the address once the link sent to it is confirmed
   # (EmailChangesController); until then signing in is with the old one, which
-  # is told that a change was asked for. Both mails go out whether or not the
-  # new address is somebody else's, and the answer is the same: that only shows
-  # when the link is confirmed. Without mail there is nothing to wait for, and
-  # an address that can't be had is refused without a reason, as at sign-up.
+  # is told that a change was asked for. An address that is another account's
+  # gets no link: its owner is sent a short notice instead, as a registered
+  # address is at sign-up. The person asking sees the same either way (the
+  # same page, the same pending change, the same notice to their old address,
+  # after one lookup and two queued mails), so nothing tells them the address
+  # is taken. Without mail there is nothing to wait for, and an address that
+  # can't be had is refused without a reason, as at sign-up.
   def email
     if !@user.update(unconfirmed_email_address: params[:email_address].to_s, password_challenge: current_password)
       render page(failed: :email), status: :unprocessable_entity
     elsif Freemon::Mail.enabled?
-      AccountMailer.confirm_email_change(@user).deliver_later
+      owner = User.find_by(email_address: @user.unconfirmed_email_address)
+      (owner ? AccountMailer.address_in_use(owner) : AccountMailer.confirm_email_change(@user)).deliver_later
       AccountMailer.email_change_requested(@user).deliver_later
       redirect_to account_settings_path, status: :see_other,
                                          notice: t("flash.account_settings.email_pending", email_address: @user.unconfirmed_email_address)

@@ -1,6 +1,6 @@
 <p><%= t(".intro") %></p>
 
-<p><%= link_to t(".sign_in"), new_session_url %></p>
+<%= render "button", label: t(".sign_in"), url: new_session_url %>
 
 <p><%= link_to t(".reset"), new_password_url %></p>
 

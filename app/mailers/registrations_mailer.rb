@@ -6,6 +6,7 @@
 class RegistrationsMailer < ApplicationMailer
   def verify(user)
     @user = user
+    @url = verify_email_url(user.generate_token_for(:email_verification)) # one link for every place the mail shows it
     I18n.with_locale(user.locale) do
       mail subject: t("registrations_mailer.verify.subject"), to: user.email_address
     end

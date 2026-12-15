@@ -121,7 +121,15 @@ en:
       reset: Forgot your password? Reset it
       reset_follows: "If you have forgotten your password, you can reset it here:"
       ignore: If this wasn't you, you can ignore this email. Nothing about your account has changed.
+  mailers:
+    button:
+      fallback: "If the button doesn't work, open this link:"
   account_mailer:
+    address_in_use:
+      subject: Someone tried to use your email address on another Freemon account
+      intro: Someone tried to change the email address of another Freemon account to this one.
+      unchanged: This address already belongs to your account, so the change was not made. Nothing about your account has changed.
+      ignore: If this wasn't you, you can ignore this email.
     confirm_email_change:
       subject: Confirm your new email address for Freemon
       intro: "To change the email address of your Freemon account to %{email_address}, please confirm it."

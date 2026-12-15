@@ -121,7 +121,15 @@ ja:
       reset: パスワードを忘れた場合は再設定する
       reset_follows: "パスワードを忘れた場合はこちらで再設定できます:"
       ignore: 心当たりがない場合は、このメールを破棄してください。アカウントは何も変更されていません。
+  mailers:
+    button:
+      fallback: "ボタンが使えない場合は、次のリンクを開いてください:"
   account_mailer:
+    address_in_use:
+      subject: Freemon 別のアカウントでこのメールアドレスを使おうとした人がいます
+      intro: 別の Freemon アカウントのメールアドレスを、このアドレスに変更しようとした人がいます。
+      unchanged: このアドレスはすでにあなたのアカウントのものなので、変更は行われていません。あなたのアカウントは何も変更されていません。
+      ignore: 心当たりがない場合は、このメールを破棄してください。
     confirm_email_change:
       subject: Freemon メールアドレスの変更の確認
       intro: "Freemon アカウントのメールアドレスを %{email_address} に変更するには、確認が必要です。"

@@ -436,9 +436,10 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
     assert_equal address, user.reload.email_address
   end
 
-  test "an address that is someone else's gets the same answer and the same mail, and fails only at the button, without a reason" do
+  test "an address that is someone else's gets the same answer; its owner gets a notice and no link is sent" do
     turn_mail_on
     other = create_user(email_address: "taken@example.com")
+    other.update!(locale: "en")
     address = user.email_address
 
     answers = [ "taken@example.com", "free@example.com" ].map do |new_address|
@@ -447,14 +448,35 @@ class AccountSettingsTest < ActionDispatch::IntegrationTest
         patch email_account_settings_url, params: { email_address: new_address, current_password: PASSWORD }
       end
       redirect = [ response.status, response.location ]
+      cookie_sizes = Array(response.headers["set-cookie"]).join("\n").split("\n").map { |cookie| CGI.unescape(cookie).bytesize }
       follow_redirect!
       page = response.body.gsub(/name="authenticity_token" value="[^"]+"/, "").gsub(new_address, "ADDRESS")
 
-      [ redirect, response.status, page, mails.map { |mail| [ mail.to == [ new_address ], mail.subject ] } ]
+      # What the person asking can see, and then what was sent.
+      [ [ redirect, cookie_sizes, response.status, page, user.reload.unconfirmed_email_address == new_address ], mails ]
     end
-    assert_equal answers.second, answers.first
-    assert_equal [ [ true, "Freemon メールアドレスの変更の確認" ], [ false, "Freemon メールアドレスの変更が申し込まれました" ] ], answers.first.last
+    (taken, taken_mails), (free, free_mails) = answers
 
+    assert_equal free, taken
+    assert_includes taken.fourth, "ADDRESS" # the pending change, shown as for any address
+    assert_equal [ [ "free@example.com" ], [ address ] ], free_mails.map(&:to)
+    assert_equal [ "Freemon メールアドレスの変更の確認", "Freemon メールアドレスの変更が申し込まれました" ], free_mails.map(&:subject)
+
+    # The owner of the address is told, in their language; the old address gets its usual notice.
+    assert_equal [ [ "taken@example.com" ], [ address ] ], taken_mails.map(&:to)
+    assert_equal [ "Someone tried to use your email address on another Freemon account",
+                   "Freemon メールアドレスの変更が申し込まれました" ], taken_mails.map(&:subject)
+    assert_equal free_mails.second.text_part.body.decoded.sub("free@", "taken@"), taken_mails.second.text_part.body.decoded
+
+    # No link that confirms anything reaches the address, and nothing about who asked.
+    notice = taken_mails.first
+    [ notice.text_part, notice.html_part ].each do |part|
+      assert_no_match %r{/account/email/|https?://}, part.body.decoded
+      assert_not_includes part.body.decoded, address
+      assert_includes part.body.decoded, "Nothing about your account has changed."
+    end
+
+    # A link was never sent; were one made anyway, it would fail at the button like any dead link.
     token = request_change("taken@example.com")
     get email_change_url(token) # the page with the button, as for any address
     assert_response :success

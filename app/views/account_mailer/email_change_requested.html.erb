@@ -4,4 +4,4 @@
 
 <p><%= t(".not_you") %></p>
 
-<p><%= link_to t(".account"), account_settings_url %></p>
+<%= render "button", label: t(".account"), url: account_settings_url %>

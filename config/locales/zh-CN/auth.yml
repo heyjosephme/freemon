@@ -121,7 +121,15 @@ zh-CN:
       reset: 忘记密码？重设密码
       reset_follows: "如果忘记了密码，可以在此重设："
       ignore: 如果这不是您本人的操作，请忽略本邮件。您的账号没有任何变更。
+  mailers:
+    button:
+      fallback: "如果按钮无法使用，请打开以下链接："
   account_mailer:
+    address_in_use:
+      subject: 有人尝试在另一个 Freemon 账号上使用您的邮箱地址
+      intro: 有人尝试将另一个 Freemon 账号的邮箱地址更改为此地址。
+      unchanged: 此地址已属于您的账号，因此更改没有生效。您的账号没有任何变更。
+      ignore: 如果这不是您本人的操作，请忽略本邮件。
     confirm_email_change:
       subject: 确认 Freemon 的新邮箱地址
       intro: "要将 Freemon 账号的邮箱地址改为 %{email_address}，需要您确认。"

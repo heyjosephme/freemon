@@ -8,6 +8,10 @@ class AccountMailerPreview < ActionMailer::Preview
     AccountMailer.confirm_email_change(user_changing_address)
   end
 
+  def address_in_use
+    AccountMailer.address_in_use(User.take)
+  end
+
   def email_change_requested
     AccountMailer.email_change_requested(user_changing_address)
   end

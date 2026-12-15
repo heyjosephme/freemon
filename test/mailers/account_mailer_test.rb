@@ -32,11 +32,28 @@ class AccountMailerTest < ActionMailer::TestCase
     end
   end
 
-  test "both emails exist in every language of the interface, and are in their reader's" do
+  test "the notice to the owner of an address someone tried to take is short, in their language, and has no link" do
+    owner = create_user(email_address: "owner@example.com")
+    owner.update!(locale: "en")
+
+    mail = I18n.with_locale(:ja) { AccountMailer.address_in_use(owner) }
+
+    assert_equal [ "owner@example.com" ], mail.to
+    assert_equal "Someone tried to use your email address on another Freemon account", mail.subject
+    [ mail.text_part, mail.html_part ].each do |part|
+      body = CGI.unescapeHTML(part.body.decoded)
+      assert_includes body, "Someone tried to change the email address of another Freemon account to this one."
+      assert_includes body, "Nothing about your account has changed."
+      assert_includes body, "If this wasn't you, you can ignore this email."
+      assert_no_match(/https?:|<a\b|hanako@example\.com|#{Regexp.escape(user.email_address)}/, body)
+    end
+  end
+
+  test "the emails exist in every language of the interface, and are in their reader's" do
     I18n.available_locales.each do |locale|
       user.update!(locale: locale.to_s)
 
-      %i[confirm_email_change email_change_requested].each do |name|
+      %i[confirm_email_change email_change_requested address_in_use].each do |name|
         mail = I18n.with_locale(locale == :ja ? :en : :ja) { AccountMailer.public_send(name, user) }
 
         assert_equal I18n.t("account_mailer.#{name}.subject", locale: locale), mail.subject

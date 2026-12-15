@@ -1,8 +1,6 @@
 <p><%= t(".intro") %></p>
 
-<p>
-  <%= link_to t(".link"), edit_password_url(@user.password_reset_token) %>
-</p>
+<%= render "button", label: t(".link"), url: @url %>
 
 <p>
   <%= t(".expiry", minutes: @user.password_reset_token_expires_in.in_minutes.to_i) %>
