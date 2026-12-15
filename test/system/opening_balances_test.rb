@@ -8,6 +8,7 @@ class OpeningBalancesTest < ApplicationSystemTestCase
 
   test "元入金 follows the amounts as they are typed, and is what gets saved" do
     fiscal_year = book.fiscal_years.create!(year: 2099)
+    book.update!(cash_managed: true) # so that 現金 is on the page
     book.bank_accounts.create!(label: "事業用", bank_name: "サンプル銀行", number: "1234567")
 
     visit edit_fiscal_year_path(fiscal_year)

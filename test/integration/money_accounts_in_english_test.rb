@@ -16,9 +16,13 @@ class MoneyAccountsInEnglishTest < ActionDispatch::IntegrationTest
     get new_fiscal_year_expense_url(@fiscal_year)
 
     assert_select "label[for=expense_payment_account_id]", text: "Paid from (支払元)"
-    assert_equal [ "Business", "Cash (現金)", "Owner's contributions (事業主借): your own money or a private card" ],
+    assert_equal [ "Business account (Business)", "Personal money or card" ], css_select("#expense_payment_account_id option").map(&:text)
+    assert_select "p", text: /choose “Personal money or card”, which is booked as owner's contributions \(事業主借\)/
+
+    book.update!(cash_managed: true)
+    get new_fiscal_year_expense_url(@fiscal_year)
+    assert_equal [ "Business account (Business)", "Business cash (register or safe)", "Personal money or card" ],
                  css_select("#expense_payment_account_id option").map(&:text)
-    assert_select "p", text: /A business credit card is treated as paid from its bank account on the day of the purchase/
 
     get new_recurring_expense_url
     assert_select "#recurring_expense_payment_account_id option", text: "Default bank account (whichever it is when a bill is recorded)"
@@ -66,17 +70,28 @@ class MoneyAccountsInEnglishTest < ActionDispatch::IntegrationTest
     get fiscal_year_opening_balances_url(@fiscal_year)
     assert_select "h1", text: "2030 Opening balance (期首残高)"
     assert_select "p", text: "Saving posts them to the journal (仕訳帳) as the Opening entry (開始仕訳) of that day."
-    assert_select "label", text: "101 Cash (現金)"
+    assert_select "label", text: "102 Ordinary deposits (普通預金)"
+    assert_select "label", text: "101 Cash (現金)", count: 0 # the book doesn't manage cash
     assert_select "label", text: "102-1 普通預金（Business）" # a bank account's journal account, as it is stored
     assert_select "#opening-capital p", text: "Owner's capital (元入金)"
 
-    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: { book.cash_account.id => "abc" } }
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: { book.accounts.find_by!(code: "102").id => "abc" } }
     assert_select "#opening-balances-error", text: "Enter each amount as a whole number of yen, 0 or more."
 
-    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: { book.cash_account.id => "30000" } }
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: { book.accounts.find_by!(code: "102").id => "30000" } }
     assert_equal "The opening balances (期首残高) have been saved.", flash[:notice]
 
     post fiscal_years_url, params: { fiscal_year: { year: 2029 } }
     assert_equal "The opening balances (期首残高) have moved to 2029. Check in the year's settings that they are the amounts as of January 1st, 2029.", flash[:alert]
+  end
+
+  test "現金を管理する on the book's settings page" do
+    get business_profile_url
+    assert_select "form#cash-setting label", text: /Manage cash\s*Turn this on if the business takes or keeps cash in a register or a safe/
+
+    patch cash_business_profile_url, params: { book: { cash_managed: "1" } }
+    assert_equal "The book now manages cash.", flash[:notice]
+    patch cash_business_profile_url, params: { book: { cash_managed: "0" } }
+    assert_equal "The book no longer manages cash.", flash[:notice]
   end
 end

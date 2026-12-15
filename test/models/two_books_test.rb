@@ -156,8 +156,13 @@ class TwoBooksTest < ActiveSupport::TestCase
     theirs = @theirs.bank_accounts.create!(label: "他人の口座", bank_name: "他人銀行", number: "2")
 
     assert_equal [ [ "102-1", @mine ], [ "102-1", @theirs ] ], [ mine, theirs ].map { |bank| [ bank.account.code, bank.account.book ] }
-    assert_equal [ "自分の口座", "現金" ], @mine.deposit_choices.map(&:first)
-    assert_equal @mine.accounts.where(code: %w[102-1 101 290]).pluck(:id).sort, @mine.payment_source_choices.map(&:last).sort
+    assert_equal [ "事業用口座（自分の口座）" ], @mine.deposit_choices.map(&:first)
+    assert_equal @mine.accounts.where(code: %w[102-1 290]).pluck(:id).sort, @mine.payment_source_choices.map(&:last).sort
+
+    # One book managing cash doesn't offer it in the other.
+    @mine.update!(cash_managed: true)
+    assert_includes @mine.deposit_choices.map(&:last), @mine.cash_account.id
+    assert_equal [ "事業用口座（他人の口座）" ], @theirs.deposit_choices.map(&:first)
   end
 
   test "sales are collected, cash is counted and 消費税 is paid in each book's own accounts and years" do
@@ -177,7 +182,7 @@ class TwoBooksTest < ActiveSupport::TestCase
   test "opening balances are each book's own, and follow that book's earliest year only" do
     mine = @mine.fiscal_years.create!(year: 2025)
     @theirs.fiscal_years.create!(year: 2025)
-    OpeningBalances.new(@mine).save(@mine.cash_account.id.to_s => "30000")
+    OpeningBalances.new(@mine).save(@mine.accounts.find_by!(code: "102").id.to_s => "30000")
 
     assert_not @theirs.fiscal_years.create!(year: 2024).took_opening_balances
     assert_nil @theirs.opening_entry

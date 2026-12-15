@@ -40,13 +40,15 @@ class Freemon::DemoTest < ActiveSupport::TestCase
     last_year, this_year = book.fiscal_years.order(:year)
     bank, net = book.bank_journal_accounts
 
-    # 期首残高, on the first year's January 1st: 1,200,000 + 300,000 + 30,000 + 550,000.
+    # 期首残高, on the first year's January 1st: 1,200,000 + 330,000 + 550,000.
     opening = book.opening_entry
     assert_equal [ last_year, Date.new(2030, 1, 1) ], [ opening.fiscal_year, opening.date ]
     assert_equal 2_080_000, OpeningBalances.new(book).capital
 
-    # 支払元: both bank accounts, 現金 and 事業主借 are all used.
-    assert_equal [ "事業主借", "普通預金（ネット銀行）", "普通預金（事業用）", "現金" ], book.expenses.includes(:payment_account).map { |expense| expense.payment_account.name }.uniq.sort
+    # 支払元: both bank accounts and 事業主借 are used. The book doesn't manage cash, and nothing in it is 現金.
+    assert_not book.cash_managed?
+    assert_equal 0, JournalEntryLine.where(account: book.cash_account).count
+    assert_equal [ "事業主借", "普通預金（ネット銀行）", "普通預金（事業用）" ], book.expenses.includes(:payment_account).map { |expense| expense.payment_account.name }.uniq.sort
     # 入金: June's two invoices aren't due until the end of July, so they are the ones still unpaid; May's came in on June 30th.
     assert_equal [ Date.new(2031, 6, 15), Date.new(2031, 6, 30) ], book.revenues.unreceived.map(&:date)
     assert_equal Date.new(2031, 6, 30), this_year.revenues.find_by!(date: Date.new(2031, 5, 31)).received_on

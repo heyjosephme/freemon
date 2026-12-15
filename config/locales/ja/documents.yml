@@ -235,6 +235,8 @@ ja:
       has_documents: 「%{name}」宛ての請求書・領収書があるため削除できません。
     business_profiles:
       saved: 事業者情報を保存しました。
+      cash_on: 現金を管理する設定にしました。
+      cash_off: 現金を管理しない設定にしました。
     business_addresses:
       created: 住所を追加しました。
       updated: 住所を更新しました。

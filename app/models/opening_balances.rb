@@ -28,9 +28,14 @@ class OpeningBalances
 
   def date = Date.new(fiscal_year.year, 1, 1)
 
-  # Every balance-sheet account of the book: each bank account's, 現金, 売掛金, 未払金 …
+  # Every balance-sheet account of the book: each bank account's, 売掛金, 未払金 …
+  # 現金 is among them only where the book manages cash, or already opens with some.
   def accounts
-    @accounts ||= book.accounts.where(account_type: [ :asset, :liability ]).where.not(code: CLOSED_YEARLY).order(:account_type, :code).to_a
+    @accounts ||= begin
+      all = book.accounts.where(account_type: [ :asset, :liability ]).where.not(code: CLOSED_YEARLY).order(:account_type, :code).to_a
+      cash = all.find { |account| account.code == JournalEntrySync::CASH }
+      cash && !book.cash_managed? && !opens_with?(cash) ? all - [ cash ] : all
+    end
   end
 
   def assets = accounts.select(&:asset?)
@@ -86,6 +91,8 @@ class OpeningBalances
   end
 
   private
+
+  def opens_with?(account) = (book.opening_entry&.lines || []).any? { |line| line.account_id == account.id }
 
   def capital_account = book.accounts.find_by!(code: JournalEntrySync::CAPITAL)
 end

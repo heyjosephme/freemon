@@ -16,7 +16,7 @@ class BusinessProfileIntegrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to business_profile_url
     follow_redirect!
 
-    assert_select "main form", count: 0 # the details, not the form (the sidebar has ログアウト)
+    assert_select "main form[action='#{business_profile_path}']", count: 0 # the details, not the form (現金を管理する has its own)
     assert_select "dd", text: "山田デザイン事務所"
     assert_select "#invoice-registration dt", text: "登録日"
     assert_select "#invoice-registration dd", text: "2023年10月1日"

@@ -6,8 +6,9 @@
 class Views::BusinessProfiles::Show < Views::Base
   ROW_LINK = "text-sm whitespace-nowrap cursor-pointer"
 
-  def initialize(business_profile:, addresses:, bank_accounts:)
+  def initialize(business_profile:, addresses:, bank_accounts:, cash_managed: false)
     @business_profile = business_profile
+    @cash_managed = cash_managed
     @addresses = addresses
     @bank_accounts = bank_accounts
   end
@@ -54,6 +55,8 @@ class Views::BusinessProfiles::Show < Views::Base
               delete: bank_account_path(account), confirm: t(".delete_bank_account_confirm", name: account.display_name))
         end
       end
+
+      render CashSetting.new(managed: @cash_managed)
     end
   end
 

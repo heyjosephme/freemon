@@ -235,6 +235,8 @@ en:
       has_documents: “%{name}” can't be deleted, because there are invoices or receipts addressed to them.
     business_profiles:
       saved: Business profile saved.
+      cash_on: The book now manages cash.
+      cash_off: The book no longer manages cash.
     business_addresses:
       created: Address added.
       updated: Address updated.

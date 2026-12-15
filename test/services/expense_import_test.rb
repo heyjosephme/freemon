@@ -20,9 +20,15 @@ class ExpenseImportTest < ActiveSupport::TestCase
     assert_not import.errors?
     assert_equal({ date: Date.new(2030, 7, 1), description: "MacBook Pro", amount: 298_000, category: "equipment",
                    business_ratio: 80, invoice_eligible: true, purchase_channel: "online",
-                   payment_account: book.cash_account, # a book without bank accounts pays in 現金
+                   payment_account: nil, # no bank account, and the book doesn't manage cash: the plain 普通預金
                    kind: "ordinary", accounting_method: nil, useful_life: nil },
                  import.rows.first.attributes)
+  end
+
+  test "in a book that manages cash and has no bank account, 支払元 is 現金" do
+    book.update!(cash_managed: true)
+
+    assert_equal book.cash_account, import_csv("日付,内容,金額\n2030-07-01,文房具,3300\n").rows.first[:payment_account]
   end
 
   test "支払元 is the book's default bank account, as on the form" do

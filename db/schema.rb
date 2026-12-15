@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -76,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
     t.datetime "updated_at", null: false
     t.boolean "received_notice", default: false, null: false
     t.date "bank_ledgers_since"
+    t.boolean "cash_managed", default: false, null: false
     t.index ["user_id"], name: "index_books_on_user_id"
   end
 

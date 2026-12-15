@@ -58,21 +58,25 @@ class Book < ApplicationRecord
 
   def owner_account = accounts.find_by(code: JournalEntrySync::OWNER_INVESTMENT)
 
-  # Where a new expense starts as paid from: the default bank account, else 現金.
-  def default_payment_account = bank_accounts.default&.account || cash_account
+  # Where a new expense starts as paid from: the default bank account, else
+  # 現金 where the book manages cash, else nil (the plain 普通預金).
+  def default_payment_account = bank_accounts.default&.account || (cash_account if cash_managed?)
 
   # Where a sale starts as received: the default bank account. Without one it
   # is nil, which posts to the plain 普通預金.
   def default_deposit_account = bank_accounts.default&.account
 
-  # 支払元 for a select, [[label, account id], …]: the bank accounts, 現金 and
-  # 事業主借 (the owner's own money or private card). `current` is what the
-  # record has now, kept in the list even when it is no longer offered (a
-  # deleted bank account's). The blank choice is the plain 普通預金: offered to
-  # a book without bank accounts (plain: :auto), always (true, for a record
-  # that never said) or never (false).
+  # 支払元 for a select, [[label, account id], …]: the bank accounts, 現金
+  # (only while the book manages cash, `cash_managed`) and 事業主借. The labels
+  # say what each is for someone who doesn't keep books ("事業用口座（…）",
+  # "事業用の現金（レジ・金庫）", "個人のお金・カード"); the journal and the
+  # reports keep the accounts' names. `current` is what the record has now,
+  # kept in the list for that record even when it is no longer offered (a
+  # deleted bank account's, or 現金 in a book that doesn't manage cash). The
+  # blank choice is the plain 普通預金: offered to a book without bank accounts
+  # (plain: :auto), always (true, for a record that never said) or never (false).
   def payment_source_choices(current: nil, plain: :auto)
-    money_choices(current:, plain:) + [ owner_account ].compact.map { |account| [ I18n.t("models.book.owner_money", account: account.label), account.id ] }
+    money_choices(current:, plain:, also: [ owner_account ].compact.map { |account| [ I18n.t("models.book.owner_money"), account.id ] })
   end
 
   # 入金先: the same without 事業主借.
@@ -83,13 +87,14 @@ class Book < ApplicationRecord
 
   private
 
-  def money_choices(current:, plain:)
+  def money_choices(current:, plain:, also: [])
     banks = bank_accounts.default_first.includes(:account).select(&:account)
-    choices = banks.map { |bank| [ bank.display_name, bank.account_id ] }
+    cash = cash_account
+    choices = banks.map { |bank| [ I18n.t("models.book.bank_choice", name: bank.label.presence || bank.bank_name), bank.account_id ] }
     choices << [ I18n.t("models.book.plain_deposits", account: Freemon::Glossary.term(:ordinary_deposits)), nil ] if plain == true || (plain == :auto && banks.empty?)
-    choices += [ cash_account ].compact.map { |account| [ account.label, account.id ] }
-    listed = choices.map(&:last) + [ owner_account&.id ]
-    choices << [ current.label, current.id ] if current && listed.exclude?(current.id)
+    choices << [ I18n.t("models.book.cash_choice"), cash.id ] if cash && (cash_managed? || current == cash)
+    choices += also
+    choices << [ current.label, current.id ] if current && choices.map(&:last).exclude?(current.id)
     choices
   end
 end

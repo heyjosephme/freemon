@@ -8,15 +8,15 @@ class BusinessProfilesController < ApplicationController
   def show
     business_profile = Current.book.profile
     if business_profile.persisted?
-      render Views::BusinessProfiles::Show.new(business_profile: business_profile,
+      render Views::BusinessProfiles::Show.new(business_profile: business_profile, cash_managed: Current.book.cash_managed?,
         addresses: Current.book.business_addresses.default_first, bank_accounts: Current.book.bank_accounts.default_first)
     else
-      render Views::BusinessProfiles::Edit.new(business_profile: business_profile)
+      render Views::BusinessProfiles::Edit.new(business_profile: business_profile, cash_managed: Current.book.cash_managed?)
     end
   end
 
   def edit
-    render Views::BusinessProfiles::Edit.new(business_profile: Current.book.profile)
+    render Views::BusinessProfiles::Edit.new(business_profile: Current.book.profile, cash_managed: Current.book.cash_managed?)
   end
 
   def update
@@ -24,8 +24,15 @@ class BusinessProfilesController < ApplicationController
     if business_profile.update(business_profile_params)
       redirect_to business_profile_path, notice: t("flash.business_profiles.saved")
     else
-      render Views::BusinessProfiles::Edit.new(business_profile: business_profile), status: :unprocessable_entity
+      render Views::BusinessProfiles::Edit.new(business_profile: business_profile, cash_managed: Current.book.cash_managed?), status: :unprocessable_entity
     end
+  end
+
+  # 現金を管理する: a setting of the book itself, saved by its own small form,
+  # so it works before any 事業者情報 has been saved.
+  def cash
+    Current.book.update!(cash_managed: params.expect(book: [ :cash_managed ])[:cash_managed])
+    redirect_to business_profile_path, notice: t("flash.business_profiles.cash_#{Current.book.cash_managed? ? "on" : "off"}")
   end
 
   private

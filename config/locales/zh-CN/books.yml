@@ -28,8 +28,10 @@ zh-CN:
       # What a user's first book is called until they rename it.
       default_name: 我的账簿
       # Choices of 支払元 and 入金先 (Book#payment_source_choices).
-      owner_money: "%{account}（个人的钱・个人信用卡）"
+      owner_money: 个人的钱・信用卡
       plain_deposits: "%{account}（未指定账户）"
+      bank_choice: "业务账户（%{name}）"
+      cash_choice: 业务用现金（收银机・保险柜）
   activerecord:
     errors:
       models:

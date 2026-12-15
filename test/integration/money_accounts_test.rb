@@ -14,20 +14,120 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
 
   # --- 支払元
 
-  test "the expense form offers the bank accounts, 現金 and 事業主借, starting on the default bank account" do
+  test "the expense form offers the bank accounts and the owner's own money, in words that need no bookkeeping" do
     get new_fiscal_year_expense_url(@fiscal_year)
 
     assert_select "label[for=expense_payment_account_id]", text: "支払元"
-    assert_equal [ "事業用", "ネット銀行", "現金", "事業主借（個人のお金・個人のカード）" ], css_select("#expense_payment_account_id option").map(&:text)
-    assert_select "#expense_payment_account_id option[selected]", text: "事業用"
+    assert_equal [ "事業用口座（事業用）", "事業用口座（ネット銀行）", "個人のお金・カード" ], css_select("#expense_payment_account_id option").map(&:text)
+    assert_select "#expense_payment_account_id option[selected]", text: "事業用口座（事業用）"
+    assert_select "p", text: /「個人のお金・カード」を選びます（帳簿では事業主借になります）/
   end
 
-  test "an expense is saved with the 支払元 chosen, and posts there" do
-    post fiscal_year_expenses_url(@fiscal_year), params: { expense: expense_params(payment_account_id: book.cash_account.id) }
+  test "an expense is saved with the 支払元 chosen, and posts there under the account's own name" do
+    post fiscal_year_expenses_url(@fiscal_year), params: { expense: expense_params(payment_account_id: book.owner_account.id) }
 
     expense = @fiscal_year.expenses.sole
-    assert_equal "現金", expense.payment_account.name
-    assert_equal "現金", expense.journal_entries.sole.credit_lines.sole.account.name
+    assert_equal "事業主借", expense.payment_account.name
+    get journal_fiscal_year_url(@fiscal_year)
+    assert_select "td", text: "290 事業主借" # the journal keeps the account names
+    assert_select "td", text: /個人のお金/, count: 0
+  end
+
+  # --- 現金を管理する
+
+  test "while the book doesn't manage cash, 現金 is offered nowhere" do
+    [ new_fiscal_year_expense_url(@fiscal_year), new_recurring_expense_url, fiscal_year_url(@fiscal_year), new_fiscal_year_revenue_url(@fiscal_year) ].each do |url|
+      get url
+      assert_select "select option", text: /現金/, count: 0
+      assert_select "select[name*=account_id] option[value=?]", book.cash_account.id.to_s, count: 0
+    end
+
+    get fiscal_year_opening_balances_url(@fiscal_year)
+    assert_select "form label", text: /現金/, count: 0
+  end
+
+  test "once the book manages cash, 現金 is offered for expenses, 定期経費, the quick-add row and sales, and opens with a balance" do
+    book.update!(cash_managed: true)
+
+    get new_fiscal_year_expense_url(@fiscal_year)
+    assert_equal [ "事業用口座（事業用）", "事業用口座（ネット銀行）", "事業用の現金（レジ・金庫）", "個人のお金・カード" ], css_select("#expense_payment_account_id option").map(&:text)
+    get new_recurring_expense_url
+    assert_equal [ "既定の口座（登録するときの既定）", "事業用口座（事業用）", "事業用口座（ネット銀行）", "事業用の現金（レジ・金庫）", "個人のお金・カード" ],
+                 css_select("#recurring_expense_payment_account_id option").map(&:text)
+    get fiscal_year_url(@fiscal_year)
+    assert_select "#quick-add-expense option[value=?]", book.cash_account.id.to_s, text: "事業用の現金（レジ・金庫）"
+    get new_fiscal_year_revenue_url(@fiscal_year)
+    assert_equal [ "事業用口座（事業用）", "事業用口座（ネット銀行）", "事業用の現金（レジ・金庫）" ], css_select("#revenue_deposit_account_id option").map(&:text)
+    get fiscal_year_opening_balances_url(@fiscal_year)
+    assert_select "form label", text: "101 現金"
+
+    post fiscal_year_expenses_url(@fiscal_year), params: { expense: expense_params(payment_account_id: book.cash_account.id) }
+    assert_equal "現金", @fiscal_year.expenses.sole.journal_entries.sole.credit_lines.sole.account.name
+  end
+
+  test "a record that already uses 現金 keeps it and shows it while the setting is off, for that record only" do
+    cash = book.cash_account
+    paid = @fiscal_year.expenses.create!(description: "レジから", amount: 1_000, date: Date.new(2099, 4, 1), payment_account: cash)
+    bill = book.recurring_expenses.create!(description: "新聞", amount: 4_000, starts_on: Date.new(2099, 1, 5), payment_account: cash)
+    sale = @fiscal_year.revenues.create!(client_name: "店頭", amount: 5_500, date: Date.new(2099, 4, 2), received_on: Date.new(2099, 4, 2), deposit_account: cash)
+
+    get edit_fiscal_year_expense_url(@fiscal_year, paid)
+    assert_equal [ "事業用口座（事業用）", "事業用口座（ネット銀行）", "事業用の現金（レジ・金庫）", "個人のお金・カード" ], css_select("#expense_payment_account_id option").map(&:text)
+    assert_select "#expense_payment_account_id option[selected]", text: "事業用の現金（レジ・金庫）"
+    get edit_recurring_expense_url(bill)
+    assert_select "#recurring_expense_payment_account_id option[selected]", text: "事業用の現金（レジ・金庫）"
+    get edit_fiscal_year_revenue_url(@fiscal_year, sale)
+    assert_select "#revenue_deposit_account_id option[selected]", text: "事業用の現金（レジ・金庫）"
+
+    # Saved as shown, each keeps it.
+    patch fiscal_year_expense_url(@fiscal_year, paid), params: { expense: expense_params(description: "レジから（修正）", payment_account_id: cash.id) }
+    patch fiscal_year_revenue_url(@fiscal_year, sale), params: { revenue: { amount: 6_600, marked_received: "1", received_on: "2099-04-02", deposit_account_id: cash.id } }
+    assert_equal [ cash, cash, cash ], [ paid.reload.payment_account, sale.reload.deposit_account, bill.reload.payment_account ]
+    assert_equal cash, bill.expense_for(Date.new(2099, 1, 1)).payment_account # and its bills are still paid in cash
+
+    # Another record of the same book isn't offered it.
+    other = @fiscal_year.expenses.create!(description: "別の経費", amount: 1_000, date: Date.new(2099, 4, 3), payment_account: @bank.account)
+    get edit_fiscal_year_expense_url(@fiscal_year, other)
+    assert_select "#expense_payment_account_id option", text: "事業用の現金（レジ・金庫）", count: 0
+    get new_fiscal_year_expense_url(@fiscal_year)
+    assert_select "#expense_payment_account_id option", text: "事業用の現金（レジ・金庫）", count: 0
+
+    # Moved off 現金, it isn't offered it again.
+    patch fiscal_year_expense_url(@fiscal_year, paid), params: { expense: expense_params(payment_account_id: @bank.account.id) }
+    get edit_fiscal_year_expense_url(@fiscal_year, paid)
+    assert_select "#expense_payment_account_id option", text: "事業用の現金（レジ・金庫）", count: 0
+  end
+
+  test "the setting is on the book's settings page, with a line saying who it is for, before and after 事業者情報 is saved" do
+    get business_profile_url # nothing saved yet: the form, with the setting under it
+    assert_select "form#cash-setting input[type=checkbox][name='book[cash_managed]']:not([checked])"
+    assert_select "form#cash-setting label", text: /現金を管理する\s*レジや金庫で現金を受け取る・保管する事業の場合にオンにします/
+
+    patch cash_business_profile_url, params: { book: { cash_managed: "1" } }
+    assert_redirected_to business_profile_url
+    assert_equal "現金を管理する設定にしました。", flash[:notice]
+    assert book.reload.cash_managed?
+
+    book.create_business_profile!(name: "山田 太郎")
+    get business_profile_url
+    assert_select "form#cash-setting input[type=checkbox][checked]"
+
+    patch cash_business_profile_url, params: { book: { cash_managed: "0" } }
+    assert_equal "現金を管理しない設定にしました。", flash[:notice]
+    assert_not book.reload.cash_managed?
+  end
+
+  test "opening balances keep a 現金 amount entered while the setting was on" do
+    book.update!(cash_managed: true)
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("101" => "30000") }
+    book.update!(cash_managed: false)
+
+    get fiscal_year_opening_balances_url(@fiscal_year)
+    assert_select "input[name=?][value='30000']", "amounts[#{book.cash_account.id}]"
+
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("101" => "", "102" => "10000") }
+    get fiscal_year_opening_balances_url(@fiscal_year)
+    assert_select "form label", text: /現金/, count: 0
   end
 
   test "an expense from before 支払元 keeps none when its form is saved as shown" do
@@ -41,30 +141,34 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
     assert_equal "普通預金", old.journal_entries.sole.credit_lines.sole.account.name
   end
 
-  test "a book without bank accounts starts on 現金 and offers the plain 普通預金" do
+  test "a book without bank accounts starts on the plain 普通預金, or on 現金 if it manages cash" do
     [ @bank, @net ].each(&:destroy!)
 
     get new_fiscal_year_expense_url(@fiscal_year)
+    assert_equal [ "普通預金（口座の指定なし）", "個人のお金・カード" ], css_select("#expense_payment_account_id option").map(&:text)
+    assert_select "#expense_payment_account_id option[selected]", text: "普通預金（口座の指定なし）"
 
-    assert_equal [ "普通預金（口座の指定なし）", "現金", "事業主借（個人のお金・個人のカード）" ], css_select("#expense_payment_account_id option").map(&:text)
-    assert_select "#expense_payment_account_id option[selected]", text: "現金"
+    book.update!(cash_managed: true)
+    get new_fiscal_year_expense_url(@fiscal_year)
+    assert_equal [ "普通預金（口座の指定なし）", "事業用の現金（レジ・金庫）", "個人のお金・カード" ], css_select("#expense_payment_account_id option").map(&:text)
+    assert_select "#expense_payment_account_id option[selected]", text: "事業用の現金（レジ・金庫）"
   end
 
   test "the dashboard's quick-add row has 支払元 and remembers the last one used, like the date" do
     get fiscal_year_url(@fiscal_year)
-    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "事業用"
+    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "事業用口座（事業用）"
 
     post fiscal_year_expenses_url(@fiscal_year), params: { return_to: "dashboard", expense: expense_params(payment_account_id: @net.account.id) }
     follow_redirect!
-    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "ネット銀行"
+    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "事業用口座（ネット銀行）"
 
     get fiscal_year_url(@fiscal_year) # the next visit starts on the default again
-    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "事業用"
+    assert_select "#quick-add-expense select[name='expense[payment_account_id]'] option[selected]", text: "事業用口座（事業用）"
   end
 
   test "a 定期経費 can name its 支払元 or follow the default" do
     get new_recurring_expense_url
-    assert_equal [ "既定の口座（登録するときの既定）", "事業用", "ネット銀行", "現金", "事業主借（個人のお金・個人のカード）" ],
+    assert_equal [ "既定の口座（登録するときの既定）", "事業用口座（事業用）", "事業用口座（ネット銀行）", "個人のお金・カード" ],
                  css_select("#recurring_expense_payment_account_id option").map(&:text)
 
     post recurring_expenses_url, params: { recurring_expense: { description: "回線", amount: 6_000, category: "communication", business_ratio: 100,
@@ -83,8 +187,8 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
     assert_select "#receipt-fields legend", text: "入金"
     assert_select "input[type=checkbox][name='revenue[marked_received]'][checked]"
     assert_select "input[name='revenue[received_on]']:not([value])" # blank: the day of the sale
-    assert_equal %w[事業用 ネット銀行 現金], css_select("#revenue_deposit_account_id option").map(&:text)
-    assert_select "#revenue_deposit_account_id option[selected]", text: "事業用"
+    assert_equal [ "事業用口座（事業用）", "事業用口座（ネット銀行）" ], css_select("#revenue_deposit_account_id option").map(&:text)
+    assert_select "#revenue_deposit_account_id option[selected]", text: "事業用口座（事業用）"
   end
 
   test "ticked, a sale is received on its own date unless another is given; unticked, it isn't received" do
@@ -224,7 +328,7 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "2099年 期首残高"
     assert_select "p", text: /2099年1月1日時点で/
     labels = css_select("form label").map(&:text)
-    assert_equal [ "101 現金", "102 普通預金", "102-1 普通預金（事業用）", "102-2 普通預金（ネット銀行）", "103 売掛金" ], labels.first(5)
+    assert_equal [ "102 普通預金", "102-1 普通預金（事業用）", "102-2 普通預金（ネット銀行）", "103 売掛金" ], labels.first(4)
     assert_includes labels, "202 未払金"
     assert_not_includes labels, "190 事業主貸"
     assert_not_includes labels, "290 事業主借"
@@ -234,7 +338,7 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
   end
 
   test "saving posts the opening entry and shows the amounts and 元入金 again" do
-    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("102-1" => "1200000", "101" => "30000", "202" => "80000") }
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("102-1" => "1200000", "102" => "30000", "202" => "80000") }
 
     assert_redirected_to fiscal_year_opening_balances_url(@fiscal_year)
     assert_equal "期首残高を保存しました。", flash[:notice]
@@ -251,17 +355,17 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
   end
 
   test "an amount that can't be read saves nothing and comes back as typed" do
-    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("101" => "-5", "103" => "550000") }
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("102" => "-5", "103" => "550000") }
 
     assert_response :unprocessable_entity
     assert_select "#opening-balances-error", text: "金額は0以上の整数（円）で入力してください。"
-    assert_select "input[name=?][value='-5']", "amounts[#{book.cash_account.id}]"
+    assert_select "input[name=?][value='-5']", "amounts[#{book.accounts.find_by!(code: "102").id}]"
     assert_select "input[value='550000']"
     assert_nil book.reload.opening_entry
   end
 
   test "creating an earlier year moves the opening balances to it and says so" do
-    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("101" => "30000") }
+    patch fiscal_year_opening_balances_url(@fiscal_year), params: { amounts: amounts("102" => "30000") }
 
     post fiscal_years_url, params: { fiscal_year: { year: 2098 } }
 

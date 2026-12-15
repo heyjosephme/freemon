@@ -6,6 +6,7 @@ require "test_helper"
 # 開始仕訳 on its January 1st, and what the 貸借対照表 makes of them.
 class OpeningBalancesTest < ActiveSupport::TestCase
   setup do
+    book.update!(cash_managed: true) # most of these open with 現金; the tests of the setting turn it off
     @fiscal_year = book.fiscal_years.create!(year: 2025, consumption_tax_method: :twenty_percent)
     @bank = book.bank_accounts.create!(label: "事業用", bank_name: "サンプル銀行", number: "1234567")
     @net = book.bank_accounts.create!(bank_name: "ネット銀行", number: "7654321")
@@ -18,6 +19,33 @@ class OpeningBalancesTest < ActiveSupport::TestCase
     assert_equal %w[201 202], balances.liabilities.map(&:code)
     assert_equal [ @fiscal_year, Date.new(2025, 1, 1), 0 ], [ balances.fiscal_year, balances.date, balances.capital ]
     assert_not balances.any?
+  end
+
+  test "a book that doesn't manage cash isn't asked for 現金, unless it already opens with some" do
+    book.update!(cash_managed: false)
+    assert_equal %w[102 102-1 102-2 103 150 151 152], OpeningBalances.new(book).assets.map(&:code)
+
+    # Typed in while the setting was on: it stays on the page, and is saved again with the rest.
+    book.update!(cash_managed: true)
+    save_balances("101" => "30000", "102" => "10000")
+    book.update!(cash_managed: false)
+
+    balances = OpeningBalances.new(book)
+    assert_equal "101", balances.assets.first.code
+    assert_equal 30_000, balances.amount_for(book.cash_account)
+    assert_equal 40_000, balances.capital
+
+    # Cleared, it leaves the page.
+    save_balances("101" => "", "102" => "10000")
+    assert_not_includes OpeningBalances.new(book).assets.map(&:code), "101"
+    assert_equal 10_000, OpeningBalances.new(book).capital
+  end
+
+  test "a 現金 amount sent for a book that doesn't manage cash is ignored" do
+    book.update!(cash_managed: false)
+
+    assert OpeningBalances.new(book).save(book.cash_account.id.to_s => "30000")
+    assert_nil book.reload.opening_entry
   end
 
   test "saving posts one opening entry on January 1st, with 元入金 as the difference" do

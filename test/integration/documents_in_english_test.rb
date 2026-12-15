@@ -110,7 +110,7 @@ class DocumentsInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "dt", text: "Trade name (屋号)"
     assert_select "dd", text: "山田デザイン事務所"
     assert_select "dt", text: "Registration date (登録日)"
-    assert_equal [ "Business", "Qualified invoice (インボイス) registration", "Addresses", "Bank accounts for payment" ], css_select("main h2").map(&:text)
+    assert_equal [ "Business", "Qualified invoice (インボイス) registration", "Addresses", "Bank accounts for payment", "Cash" ], css_select("main h2").map(&:text)
 
     book.bank_accounts.create!(bank_name: "みずほ銀行", number: "7654321")
     get business_profile_url

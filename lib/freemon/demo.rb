@@ -67,13 +67,13 @@ module Freemon
       seed_documents(book, today)
     end
 
-    # 期首残高: what the business had on January 1st of the first year, two
-    # bank accounts among it, and the 売掛金 for the December before, which the
+    # 期首残高: what the business had on January 1st of the first year, in its
+    # two bank accounts (the book doesn't manage cash: `cash_managed` stays off), and the 売掛金 for the December before, which the
     # client paid that January (a hand-made entry: the sale itself predates the book).
     def seed_opening_balances(book, first_year)
       bank, net = book.bank_journal_accounts
-      cash, receivable = %w[101 103].map { |code| book.accounts.find_by!(code:) }
-      OpeningBalances.new(book).save(bank.id.to_s => "1200000", net.id.to_s => "300000", cash.id.to_s => "30000", receivable.id.to_s => "550000")
+      receivable = book.accounts.find_by!(code: "103")
+      OpeningBalances.new(book).save(bank.id.to_s => "1200000", net.id.to_s => "330000", receivable.id.to_s => "550000")
 
       entry = first_year.journal_entries.build(date: Date.new(first_year.year, 1, 31), description: "前年12月分の入金: #{CLIENTS.keys.first}")
       entry.lines.build(account: bank, side: :debit, amount: 550_000)
@@ -98,17 +98,18 @@ module Freemon
       end
     end
 
-    # A mix of 支払元: the two bank accounts, 現金, and the owner's private card (事業主借).
+    # A mix of 支払元: the two bank accounts and the owner's own money or card
+    # (事業主借). No 現金: a freelancer's book doesn't manage cash.
     def seed_expenses(fiscal_year, finished)
       year = fiscal_year.year
       book = fiscal_year.book
       bank, net = book.bank_journal_accounts
-      cash, owner = book.cash_account, book.owner_account
+      owner = book.owner_account
       [
         { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10), payment_account: bank },
         { description: "Adobe Creative Cloud", amount: 86_880, category: :software, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 2, 1), payment_account: net },
-        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15), payment_account: cash },
-        { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20), payment_account: cash },
+        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15), payment_account: net },
+        { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20), payment_account: owner },
         { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3), payment_account: owner }
       ].each do |attributes|
         fiscal_year.expenses.create!(attributes) if finished.(attributes[:date])

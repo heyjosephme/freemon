@@ -61,3 +61,8 @@ ja:
         label: 月次キャッシュフロー
       proportion_bars:
         empty: データがありません。
+    cash_setting:
+      title: 現金
+      label: 現金を管理する
+      hint: レジや金庫で現金を受け取る・保管する事業の場合にオンにします。オンにすると、経費の支払元と売上の入金先で現金を選べます。
+      save: 現金の設定を保存

@@ -61,3 +61,8 @@ en:
         label: Monthly cash flow
       proportion_bars:
         empty: No data yet.
+    cash_setting:
+      title: Cash
+      label: Manage cash
+      hint: Turn this on if the business takes or keeps cash in a register or a safe. Cash can then be chosen as where an expense was paid from (支払元) and where a sale was received.
+      save: Save cash setting

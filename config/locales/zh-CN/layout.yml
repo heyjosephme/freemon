@@ -61,3 +61,8 @@ zh-CN:
         label: 每月现金流
       proportion_bars:
         empty: 暂无数据。
+    cash_setting:
+      title: 现金
+      label: 管理现金
+      hint: 用收银机或保险柜收取、保管现金的业务请开启。开启后，可在经费的支付来源（支払元）和销售的到账账户中选择现金。
+      save: 保存现金设置

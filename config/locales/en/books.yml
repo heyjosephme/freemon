@@ -28,8 +28,10 @@ en:
       # What a user's first book is called until they rename it.
       default_name: My books
       # Choices of 支払元 and 入金先 (Book#payment_source_choices).
-      owner_money: "%{account}: your own money or a private card"
+      owner_money: Personal money or card
       plain_deposits: "%{account}, no particular account"
+      bank_choice: "Business account (%{name})"
+      cash_choice: Business cash (register or safe)
   activerecord:
     errors:
       models:

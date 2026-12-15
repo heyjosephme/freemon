@@ -3,8 +3,9 @@
 # 事業者情報: who the book is kept for. Their addresses and bank accounts are
 # added from the page that shows these details.
 class Views::BusinessProfiles::Edit < Views::Base
-  def initialize(business_profile:)
+  def initialize(business_profile:, cash_managed: false)
     @business_profile = business_profile
+    @cash_managed = cash_managed
   end
 
   def view_template
@@ -33,6 +34,9 @@ class Views::BusinessProfiles::Edit < Views::Base
         end
       end
     end
+
+    # The page that shows the saved details has this too; until there is one, it is here.
+    div(class: "mt-6 max-w-2xl") { render CashSetting.new(managed: @cash_managed) } unless saved
   end
 
   private

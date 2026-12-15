@@ -83,7 +83,10 @@ Rails.application.routes.draw do
   # 事業者情報: the book's settings, with its addresses and bank accounts, each
   # of which has one default. They are listed on the profile's page, so they
   # have no index of their own.
-  resource :business_profile, only: [ :show, :edit, :update ]
+  resource :business_profile, only: [ :show, :edit, :update ] do
+    # 現金を管理する: whether 現金 is offered as 支払元 and 入金先.
+    patch :cash
+  end
   resources :business_addresses, path: "business_profile/addresses", except: [ :index, :show ] do
     post :make_default, on: :member
   end

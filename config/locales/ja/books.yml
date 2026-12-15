@@ -28,8 +28,10 @@ ja:
       # What a user's first book is called until they rename it.
       default_name: 帳簿
       # Choices of 支払元 and 入金先 (Book#payment_source_choices).
-      owner_money: "%{account}（個人のお金・個人のカード）"
+      owner_money: 個人のお金・カード
       plain_deposits: "%{account}（口座の指定なし）"
+      bank_choice: "事業用口座（%{name}）"
+      cash_choice: 事業用の現金（レジ・金庫）
   activerecord:
     errors:
       models:

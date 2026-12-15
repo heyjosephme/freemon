@@ -100,15 +100,19 @@ class MoneyAccountsPostingTest < ActiveSupport::TestCase
     assert_predicate build_expense(payment_account: book.cash_account), :valid?
   end
 
-  test "a new expense starts on the default bank account, and on 現金 in a book without one" do
+  test "a new expense starts on the default bank account; without one, on 現金 only where the book manages cash" do
     assert_equal @bank.account, book.default_payment_account
 
     @net.make_default!
     assert_equal @net.account, book.default_payment_account
 
     bare = create_book
+    assert_nil bare.default_payment_account # the plain 普通預金
+    assert_nil bare.default_deposit_account # a sale comes into the plain 普通預金 too
+
+    bare.update!(cash_managed: true)
     assert_equal "現金", bare.default_payment_account.name
-    assert_nil bare.default_deposit_account # a sale then comes into the plain 普通預金
+    assert_nil bare.default_deposit_account
   end
 
   test "a bill recorded from a 定期経費 is paid from the template's 支払元, else the default at that time" do

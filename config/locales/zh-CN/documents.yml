@@ -235,6 +235,8 @@ zh-CN:
       has_documents: "由于存在开给“%{name}”的账单・收据，无法删除。"
     business_profiles:
       saved: "已保存经营者信息。"
+      cash_on: 已设为管理现金。
+      cash_off: 已设为不管理现金。
     business_addresses:
       created: "已添加地址。"
       updated: "已更新地址。"
