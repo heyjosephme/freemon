@@ -20,8 +20,6 @@ class Views::Expenses::Index < Views::Base
               th(class: th_classes) { t("common.description") }
               th(class: th_classes) { t("common.category") }
               th(class: "#{th_classes} text-right") { t("common.amount") }
-              th(class: "#{th_classes} text-right") { t(".business_ratio") }
-              th(class: "#{th_classes} text-right") { t(".deductible") }
               th(class: th_classes) { "" }
             end
           end
@@ -49,9 +47,11 @@ class Views::Expenses::Index < Views::Base
                 td(class: td_classes) do
                   render Badge.new(text: expense.category_label, color: :gray)
                 end
-                td(class: "#{td_classes} text-right") { yen(expense.amount) }
-                td(class: "#{td_classes} text-right") { "#{expense.business_ratio}%" }
-                td(class: "#{td_classes} text-right") { yen(expense.deduction_this_year) }
+                td(class: "#{td_classes} text-right whitespace-nowrap") do
+                  plain yen(expense.amount)
+                  note = deduction_note(expense)
+                  div(class: "text-xs text-muted") { note } if note
+                end
                 td(class: "#{td_classes} text-right") do
                   div(class: "flex gap-3 justify-end") do
                     a(href: edit_fiscal_year_expense_path(@fiscal_year, expense), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
@@ -65,24 +65,24 @@ class Views::Expenses::Index < Views::Base
             end
           end
           tfoot do
-            # Assets bought in earlier years still depreciate this year but aren't rows here.
-            carried = @fiscal_year.total_expenses - @expenses.sum(&:deduction_this_year)
+            # What was paid and what the year deducts part ways through 家事按分 and depreciation, and
+            # through assets bought in earlier years, which depreciate this year but aren't rows here.
+            paid = @expenses.sum(:amount)
+            deducted = @fiscal_year.total_expenses
+            carried = deducted - @expenses.sum(&:deduction_this_year)
+            split = carried.positive? || deducted != paid
+
+            total_row(split ? t(".paid_total") : t("common.total"), paid)
             if carried.positive?
               tr do
-                td(class: "#{td_classes} text-muted", colspan: 5) do
+                td(class: "#{td_classes} text-muted", colspan: 3) do
                   a(href: depreciation_fiscal_year_path(@fiscal_year), class: "hover:text-primary") { t(".carried_depreciation") }
                 end
                 td(class: "#{td_classes} text-right") { yen(carried) }
                 td { "" }
               end
             end
-            tr(class: "bg-sunken") do
-              td(class: "#{td_classes} font-medium", colspan: 3) { t("common.total") }
-              td(class: "#{td_classes} text-right font-bold") { yen(@expenses.sum(:amount)) }
-              td { "" }
-              td(class: "#{td_classes} text-right font-bold") { yen(@fiscal_year.total_expenses) }
-              td { "" }
-            end
+            total_row(t(".deducted_total"), deducted) if split
           end
         end
       end
@@ -97,6 +97,29 @@ class Views::Expenses::Index < Views::Base
 
   private
 
+  def total_row(label, amount)
+    tr(class: "bg-sunken") do
+      td(class: "#{td_classes} font-medium", colspan: 3) { label }
+      td(class: "#{td_classes} text-right font-bold") { yen(amount) }
+      td { "" }
+    end
+  end
+
+  # Under the amount, only where the year deducts something else: 家事按分, or an asset's share for the year.
+  def deduction_note(expense)
+    deducted = expense.deduction_this_year
+    return if deducted == expense.amount
+
+    ratio = expense.business_ratio
+    if !expense.depreciable?
+      t(".apportioned", ratio: ratio, amount: yen(deducted))
+    elsif ratio == 100
+      t(".written_off", amount: yen(deducted))
+    else
+      write_off = expense.write_off_schedule.fetch(@fiscal_year.year, 0)
+      t(".written_off_apportioned", write_off: yen(write_off), ratio: ratio, amount: yen(deducted))
+    end
+  end
 
   def th_classes
     "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"

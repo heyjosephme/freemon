@@ -24,7 +24,7 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "html[lang=en]"
     assert_select "h1", text: "Expenses"
     assert_select "a", text: "＋ Add an expense"
-    assert_equal [ "Date", "Description", "Category", "Amount", "Business use", "Deductible", "" ], css_select("thead th").map { |th| th.text.strip }
+    assert_equal [ "Date", "Description", "Category", "Amount", "" ], css_select("thead th").map { |th| th.text.strip }
     assert_select "tbody tr", text: /技術書/ do
       assert_select "span", text: "(No qualified invoice (インボイス))"
       assert_select "span", text: "(Receipt needed)"

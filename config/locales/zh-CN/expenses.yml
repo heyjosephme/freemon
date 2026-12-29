@@ -5,8 +5,12 @@ zh-CN:
       index:
         title: "经费列表"
         add: "＋ 添加经费"
-        business_ratio: "分摊比例"
-        deductible: "可扣除额"
+        # Under an amount, only when the year deducts something else.
+        apportioned: "业务使用%{ratio}% → %{amount}"
+        written_off: "本年折旧 %{amount}"
+        written_off_apportioned: "本年折旧 %{write_off} × %{ratio}% → %{amount}"
+        paid_total: "合计（支付额）"
+        deducted_total: "计入经费的金额（分摊、折旧后）"
         # Notes beside an expense's description, each shown in brackets.
         high_value: "10万日元以上：是资产吗？"
         no_invoice: "无合格发票（インボイス）"

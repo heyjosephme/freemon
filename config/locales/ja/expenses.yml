@@ -5,8 +5,12 @@ ja:
       index:
         title: 経費一覧
         add: ＋ 経費を追加
-        business_ratio: 按分率
-        deductible: 控除額
+        # Under an amount, only when the year deducts something else.
+        apportioned: 按分%{ratio}% → %{amount}
+        written_off: 本年の償却 %{amount}
+        written_off_apportioned: 本年の償却 %{write_off} × %{ratio}% → %{amount}
+        paid_total: 合計（支払額）
+        deducted_total: 経費計上額（按分・償却後）
         # Notes beside an expense's description, each shown in brackets.
         high_value: "10万円以上: 資産？"
         no_invoice: 非インボイス

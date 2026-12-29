@@ -5,8 +5,12 @@ en:
       index:
         title: Expenses
         add: ＋ Add an expense
-        business_ratio: Business use
-        deductible: Deductible
+        # Under an amount, only when the year deducts something else.
+        apportioned: "%{ratio}% business use → %{amount}"
+        written_off: "Written off this year: %{amount}"
+        written_off_apportioned: "Written off this year: %{write_off} × %{ratio}% → %{amount}"
+        paid_total: Total paid
+        deducted_total: Counted as expenses (after business use and write-offs)
         # Notes beside an expense's description, each shown in brackets.
         high_value: "¥100,000 or more: an asset?"
         no_invoice: No qualified invoice (インボイス)
