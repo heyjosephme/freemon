@@ -20,6 +20,27 @@ zh-CN:
         carried_depreciation: "以前年度取得的资产的折旧（減価償却）"
         empty: "还没有登记任何经费。"
         empty_action: "添加经费"
+        # The list narrowed: its own totals, and the row of search and filters above it.
+        filtered_total: "筛选结果合计"
+        filtered_paid_total: "筛选结果合计（支付额）"
+        filtered_deducted_total: "筛选结果中计入经费的金额（分摊、折旧后）"
+        filter:
+          search: "按内容搜索"
+          month: "月份"
+          month_any: "月份：全部"
+          category_any: "类别：全部"
+          payment_source_any: "支付来源（支払元）：全部"
+          no_payment_source: "未记录支付来源（支払元）"
+          needs: "需要确认"
+          needs_any: "需要确认：全部"
+          submit: "筛选"
+          more: "其他条件"
+          amount_min: "下限"
+          amount_max: "上限"
+          count:
+            other: "符合条件的有%{count}笔"
+          clear: "清除条件"
+          no_matches: "没有符合条件的经费。"
       new:
         title: "添加经费"
       edit:

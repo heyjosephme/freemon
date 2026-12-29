@@ -8,8 +8,8 @@ class ExpensesController < ApplicationController
   before_action :set_expense, only: [ :edit, :update, :destroy ]
 
   def index
-    @expenses = @fiscal_year.expenses.with_attached_receipts.order(date: :desc)
-    render Views::Expenses::Index.new(fiscal_year: @fiscal_year, expenses: @expenses)
+    filter = ExpenseFilter.new(@fiscal_year.expenses.with_attached_receipts, params, book: Current.book)
+    render Views::Expenses::Index.new(fiscal_year: @fiscal_year, filter: filter)
   end
 
   def new
@@ -33,21 +33,21 @@ class ExpensesController < ApplicationController
   end
 
   def edit
-    render Views::Expenses::Edit.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to)
+    render Views::Expenses::Edit.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to, list_params: list_params)
   end
 
   def update
     if @expense.update(expense_params)
       redirect_to back_path, notice: t("flash.expenses.updated")
     else
-      render Views::Expenses::Edit.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to),
+      render Views::Expenses::Edit.new(fiscal_year: @fiscal_year, expense: @expense, back_path: back_path, return_to: return_to, list_params: list_params),
              status: :unprocessable_entity
     end
   end
 
   def destroy
     @expense.destroy
-    redirect_to fiscal_year_expenses_path(@fiscal_year), notice: t("flash.expenses.deleted")
+    redirect_to list_path, notice: t("flash.expenses.deleted")
   end
 
   private
@@ -60,7 +60,14 @@ class ExpensesController < ApplicationController
     @expense = @fiscal_year.expenses.find(params[:id])
   end
 
-  def back_path = dashboard_or(fiscal_year_expenses_path(@fiscal_year))
+  def back_path = dashboard_or(list_path)
+
+  # The list as it was filtered and sorted when the form was opened or the row
+  # deleted. Only what ExpenseFilter understands is carried, and the address is
+  # built here: nothing redirects to a URL from the params.
+  def list_params = ExpenseFilter.new(@fiscal_year.expenses, params, book: Current.book).to_params
+
+  def list_path = fiscal_year_expenses_path(@fiscal_year, list_params)
 
   def expense_params
     params.expect(expense: [ :description, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,

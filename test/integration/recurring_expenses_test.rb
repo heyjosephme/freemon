@@ -147,6 +147,6 @@ class RecurringExpensesTest < ActionDispatch::IntegrationTest
 
     get fiscal_year_expenses_url(@fiscal_year)
     assert_select "td", text: /家賃\(定期\)/
-    assert_no_match "資産？", response.body
+    assert_select "td", text: /資産？/, count: 0 # the filter row above the table names the note; no row has it
   end
 end

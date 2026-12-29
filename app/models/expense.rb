@@ -58,6 +58,11 @@ class Expense < ApplicationRecord
   # depreciation. Those under ¥100,000 expensed at once, 一括償却資産 and software are exempt.
   scope :fixed_asset_taxable, -> { asset.where(accounting_method: [ :small_asset_special, :normal_depreciation ]).where.not(category: :software) }
   scope :written_off_when_paid, -> { where(accounting_method: [ nil, :immediate_expense, :small_asset_special ]) }
+  # What the expense list flags, each the same condition as the method beside it,
+  # for counting and filtering (the dashboard's 要領収書, ExpenseFilter's `needs`).
+  scope :receipt_missing, -> { in_person.where.missing(:receipts_attachments) } # receipt_missing?
+  scope :no_invoice, -> { where(invoice_eligible: false) }                      # not nil: unset isn't flagged
+  scope :asset_check, -> { ordinary.where(amount: TaxRules::IMMEDIATE_LIMIT.., recurring_expense_id: nil) } # asset_check?
 
   before_validation :settle_asset_fields
 
@@ -88,6 +93,9 @@ class Expense < ApplicationRecord
   def high_value?
     amount >= TaxRules::IMMEDIATE_LIMIT && recurring_expense_id.nil?
   end
+
+  # The list's "10万円以上: 資産？": high in value and not recorded as 設備・資産 yet.
+  def asset_check? = ordinary? && high_value?
 
   # A category as the interface names it. Outside Japanese it is followed by
   # the account it posts to, as that account is written on a tax form:

@@ -95,7 +95,7 @@ class BooksTest < ActionDispatch::IntegrationTest
 
     get fiscal_year_expenses_url(company_year)
     assert_select "td", text: /会社のサーバー代/
-    assert_no_match(/個人の/, response.body)
+    assert_no_match(/個人の文房具/, response.body) # 「個人のお金・カード」 is one of the list's 支払元 filters
     get clients_url
     assert_select "td", text: /会社の取引先/
     assert_no_match(/個人の取引先/, response.body)

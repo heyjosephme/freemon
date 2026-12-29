@@ -20,6 +20,28 @@ en:
         carried_depreciation: Depreciation (減価償却) of assets acquired in earlier years
         empty: No expenses have been recorded yet.
         empty_action: Add an expense
+        # The list narrowed: its own totals, and the row of search and filters above it.
+        filtered_total: Total of the filtered list
+        filtered_paid_total: Total paid, filtered list
+        filtered_deducted_total: Counted as expenses, filtered list (after business use and write-offs)
+        filter:
+          search: Search descriptions
+          month: Month
+          month_any: "Month: all"
+          category_any: "Category: all"
+          payment_source_any: "Paid from (支払元): all"
+          no_payment_source: Nothing recorded under Paid from (支払元)
+          needs: Needs attention
+          needs_any: "Needs attention: all"
+          submit: Filter
+          more: More filters
+          amount_min: At least
+          amount_max: At most
+          count:
+            one: "%{count} expense matches"
+            other: "%{count} expenses match"
+          clear: Clear filters
+          no_matches: No expenses match these filters.
       new:
         title: Add an expense
       edit:

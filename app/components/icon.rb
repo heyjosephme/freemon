@@ -15,6 +15,8 @@ class Components::Icon < Phlex::SVG
     "briefcase": [ [ :path, { d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" } ], [ :rect, { width: "20", height: "14", x: "2", y: "6", rx: "2" } ] ],
     "calculator": [ [ :rect, { width: "16", height: "20", x: "4", y: "2", rx: "2" } ], [ :line, { x1: "8", x2: "16", y1: "6", y2: "6" } ], [ :line, { x1: "16", x2: "16", y1: "14", y2: "18" } ], [ :path, { d: "M16 10h.01" } ], [ :path, { d: "M12 10h.01" } ], [ :path, { d: "M8 10h.01" } ], [ :path, { d: "M12 14h.01" } ], [ :path, { d: "M8 14h.01" } ], [ :path, { d: "M12 18h.01" } ], [ :path, { d: "M8 18h.01" } ] ],
     "chart-column": [ [ :path, { d: "M3 3v16a2 2 0 0 0 2 2h16" } ], [ :path, { d: "M18 17V9" } ], [ :path, { d: "M13 17V5" } ], [ :path, { d: "M8 17v-3" } ] ],
+    "chevron-down": [ [ :path, { d: "m6 9 6 6 6-6" } ] ],
+    "chevron-up": [ [ :path, { d: "m18 15-6-6-6 6" } ] ],
     "chevron-right": [ [ :path, { d: "m9 18 6-6-6-6" } ] ],
     "chevrons-up-down": [ [ :path, { d: "m7 15 5 5 5-5" } ], [ :path, { d: "m7 9 5-5 5 5" } ] ],
     "circle-user": [ [ :circle, { cx: "12", cy: "12", r: "10" } ], [ :circle, { cx: "12", cy: "10", r: "3" } ], [ :path, { d: "M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" } ] ],

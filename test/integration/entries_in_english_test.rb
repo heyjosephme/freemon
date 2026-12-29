@@ -38,6 +38,38 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
     assert_select "tfoot td", text: "Total"
   end
 
+  test "the expense list's filters" do
+    @fiscal_year.expenses.create!(description: "技術書", amount: 3_300, category: :books, date: Date.new(2030, 5, 10))
+    @fiscal_year.expenses.create!(description: "ノート", amount: 300, category: :other, date: Date.new(2030, 5, 11))
+
+    get fiscal_year_expenses_url(@fiscal_year, q: "技術", amount_min: "1000")
+
+    assert_select "input[name=q][placeholder=?]", "Search descriptions"
+    assert_select "select[name=month] option", text: "Month: all"
+    assert_select "select[name=category] option", text: "Category: all"
+    assert_select "select[name=payment_account_id][aria-label=?]", "Paid from (支払元)" do
+      assert_select "option", text: "Paid from (支払元): all"
+      assert_select "option[value=none]", text: "Ordinary deposits (普通預金), no particular account" # as the form says it
+    end
+    assert_select "select[name=needs] option", text: "Needs attention: all"
+    assert_select "select[name=needs] option[value=receipt]", text: "Receipt needed"
+    assert_select "button[type=submit]", text: "Filter"
+    assert_select "details[open] summary", text: "More filters"
+    assert_select "#filter-summary", text: /1 expense matches/
+    assert_select "#filter-summary a", text: "Clear filters"
+    assert_select "tfoot td", text: "Total of the filtered list"
+
+    get fiscal_year_expenses_url(@fiscal_year, month: "5")
+    assert_select "#filter-summary", text: /2 expenses match/
+
+    get fiscal_year_expenses_url(@fiscal_year, month: "1")
+    assert_select "#no-matches", text: /No expenses match these filters\./
+
+    book.bank_accounts.create!(label: "Business", bank_name: "サンプル銀行", number: "1234567") # the form's blank choice goes
+    get fiscal_year_expenses_url(@fiscal_year)
+    assert_select "option[value=none]", text: "Nothing recorded under Paid from (支払元)"
+  end
+
   test "the expense form names official terms with their original" do
     get new_fiscal_year_expense_url(@fiscal_year)
 

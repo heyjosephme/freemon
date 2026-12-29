@@ -239,7 +239,7 @@ class Views::FiscalYears::Show < Views::Base
           span(class: "text-warning") { t(".catch_up.receipts_missing") }
           plain t(".catch_up.count", count: count)
         end
-        a(href: fiscal_year_expenses_path(@fiscal_year), class: LINK) { t(".catch_up.check_expenses") }
+        a(href: fiscal_year_expenses_path(@fiscal_year, needs: "receipt"), class: LINK) { t(".catch_up.check_expenses") }
       end
     end
     notes
@@ -258,8 +258,8 @@ class Views::FiscalYears::Show < Views::Base
     (with_sales.min..last).to_a - with_sales
   end
 
-  # In-person expenses with no photo of the paper receipt (Expense#receipt_missing?).
-  def receipts_missing = @fiscal_year.expenses.in_person.where.missing(:receipts_attachments).count
+  # In-person expenses with no photo of the paper receipt: what the link's list shows.
+  def receipts_missing = @fiscal_year.expenses.receipt_missing.count
 
   def expense_section
     expenses = @fiscal_year.expenses

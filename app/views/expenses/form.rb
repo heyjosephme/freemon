@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 class Views::Expenses::Form < Views::Base
-  def initialize(fiscal_year:, expense:, back_path:, return_to: nil)
+  def initialize(fiscal_year:, expense:, back_path:, return_to: nil, list_params: {})
     @fiscal_year = fiscal_year
     @expense = expense
     @back_path = back_path
     @return_to = return_to
+    @list_params = list_params
   end
 
   def view_template
@@ -13,6 +14,8 @@ class Views::Expenses::Form < Views::Base
 
     form_with(model: @expense, url: url, class: "max-w-2xl space-y-6") do |f|
       input(type: "hidden", name: "return_to", value: @return_to) if @return_to
+      # The list's filters, so saving goes back to the list as it was.
+      @list_params.each { |name, value| input(type: "hidden", name: name, value: value) }
       render Card.new do
         field(f, :description, t("common.description"), type: :text_field, placeholder: t(".description_example"))
         field(f, :amount, t(".amount"), type: :number_field, min: 1, placeholder: "¥")

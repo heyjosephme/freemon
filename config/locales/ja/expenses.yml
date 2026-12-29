@@ -20,6 +20,27 @@ ja:
         carried_depreciation: 前年以前に取得した資産の減価償却
         empty: 経費がまだ登録されていません。
         empty_action: 経費を追加
+        # The list narrowed: its own totals, and the row of search and filters above it.
+        filtered_total: 絞り込み結果の合計
+        filtered_paid_total: 絞り込み結果の合計（支払額）
+        filtered_deducted_total: 絞り込み結果の経費計上額（按分・償却後）
+        filter:
+          search: 内容で検索
+          month: 月
+          month_any: "月: すべて"
+          category_any: "カテゴリ: すべて"
+          payment_source_any: "支払元: すべて"
+          no_payment_source: 支払元の記録なし
+          needs: 要確認
+          needs_any: "要確認: すべて"
+          submit: 絞り込む
+          more: その他の条件
+          amount_min: 下限
+          amount_max: 上限
+          count:
+            other: "%{count}件が該当"
+          clear: 条件をクリア
+          no_matches: 条件に合う経費はありません。
       new:
         title: 経費の追加
       edit:
