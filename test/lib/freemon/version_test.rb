@@ -32,6 +32,13 @@ class Freemon::VersionTest < ActiveSupport::TestCase
     checkout(HEAD: "#{COMMIT}\n") { |root| assert_equal "2028.1", Freemon::Version.read(root) }
   end
 
+  test "an image built without the FREEMON_VERSION argument has it empty, which is none" do
+    assert_includes Rails.root.join("Dockerfile").read, %(ARG FREEMON_VERSION=""\nENV FREEMON_VERSION="${FREEMON_VERSION}")
+    ENV["FREEMON_VERSION"] = ""
+
+    Dir.mktmpdir { |root| assert_nil Freemon::Version.read(root) }
+  end
+
   test "an instance with no version records its history all the same, with none" do
     Freemon::Version.instance_variable_set(:@current, nil)
 

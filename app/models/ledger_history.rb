@@ -101,19 +101,20 @@ module LedgerHistory
         [ book.ledger_versions.latest.where(record_type: JOURNAL_ENTRY).index_by(&:record_number),
           book.ledger_versions.where(record_type: JOURNAL_ENTRY, version: 1).index_by(&:record_number) ]
       end
-      numbers = entries.map { |entry| entry[:number] }
+      # Counted once: a book has years of entries.
+      times_used = entries.map { |entry| entry[:number] }.tally
 
       found = entries.filter_map do |entry|
         version = latest[entry[:number]]
         if entry[:number].nil? then [ :no_number, entry[:id] ]
-        elsif numbers.count(entry[:number]) > 1 then [ :number_shared, entry[:number] ]
+        elsif times_used[entry[:number]] > 1 then [ :number_shared, entry[:number] ]
         elsif version.nil? then [ :no_history, entry[:number] ]
         elsif version.deleted? then [ :recorded_as_deleted, entry[:number] ]
         elsif !same?(version.content, entry[:content]) then [ :differs_from_history, entry[:number] ]
         elsif entry[:entered_at] != (first[entry[:number]].recorded_at if first[entry[:number]]&.event == "created") then [ :entered_at_differs, entry[:number] ]
         end
       end
-      found + latest.reject { |number, version| version.deleted? || numbers.include?(number) }.keys.map { |number| [ :gone_without_a_version, number ] }
+      found + latest.reject { |number, version| version.deleted? || times_used.key?(number) }.keys.map { |number| [ :gone_without_a_version, number ] }
     end
 
     def same?(recorded, current)

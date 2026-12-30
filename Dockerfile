@@ -69,6 +69,13 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 
+# Which Freemon this image is, for the history it keeps of the books (Freemon::Version):
+#   docker build --build-arg FREEMON_VERSION=$(git rev-parse HEAD) .
+# Optional. Without it the image has no version and records none. Declared here,
+# in the last stage, so that a new value rebuilds nothing above.
+ARG FREEMON_VERSION=""
+ENV FREEMON_VERSION="${FREEMON_VERSION}"
+
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
