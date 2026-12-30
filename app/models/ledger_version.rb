@@ -9,6 +9,15 @@ class LedgerVersion < ApplicationRecord
   scope :of, ->(record_type, record_number) { where(record_type: record_type, record_number: record_number).order(:version) }
   scope :of_entries, -> { where(record_type: LedgerHistory::JOURNAL_ENTRY) }
   scope :of_accounts, -> { where(record_type: LedgerHistory::ACCOUNT) }
+  scope :newest_first, -> { reorder(version: :desc) }
+  # Entries that were deleted (a deletion is always a record's last version), and those of them that were in a year.
+  scope :deletions, -> { of_entries.where(event: "deleted") }
+  scope :in_year, ->(year) { where("json_extract(ledger_versions.content, '$.year') = ?", year.to_i) }
+
+  # The numbers, among these, of the entries that have been corrected since they were first recorded.
+  def self.corrected(numbers) = of_entries.where(record_number: numbers).where("version > 1").distinct.pluck(:record_number).to_set
+
+  def baseline? = event == "baseline"
   # Each record's last version.
   scope :latest, lambda {
     where(<<~SQL.squish)

@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 class AccountsController < ApplicationController
-  before_action :set_account, only: [ :edit, :update ]
+  include ShowsLedgerHistory
+
+  before_action :set_account, only: [ :edit, :update, :history ]
 
   def index
     @accounts = Current.book.accounts.ordered
@@ -32,6 +34,12 @@ class AccountsController < ApplicationController
     else
       render Views::Accounts::Edit.new(account: @account), status: :unprocessable_entity
     end
+  end
+
+  # Its code, name and type as they were, change by change. Read-only.
+  def history
+    versions = Current.book.ledger_versions.of(LedgerHistory::ACCOUNT, @account.id).newest_first
+    render Views::Accounts::History.new(account: @account, history: history_of(versions))
   end
 
   private

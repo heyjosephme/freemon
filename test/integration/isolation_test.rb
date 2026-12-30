@@ -13,7 +13,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
   AREA = {
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
     "opening_balances" => :years, "exports" => :years,
-    "journal_entries" => :journal, "accounts" => :journal,
+    "journal_entries" => :journal, "accounts" => :journal, "journal_histories" => :journal,
     "recurring_expenses" => :recurring,
     "clients" => :billing, "documents" => :billing,
     "business_profiles" => :settings, "business_addresses" => :settings, "bank_accounts" => :settings,

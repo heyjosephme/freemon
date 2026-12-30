@@ -366,6 +366,27 @@ general_ledger:
   ja: 総勘定元帳
   en: General ledger
   zh-CN: 总分类账
+# What the two books show of each entry, and what links one book to the other.
+entry_number:
+  ja: 伝票番号
+  en: Entry number
+  zh-CN: 传票编号
+date_entered:
+  ja: 入力日
+  en: Date entered
+  zh-CN: 录入日
+contra_account:
+  ja: 相手方勘定科目
+  en: Contra account
+  zh-CN: 对方科目
+sundries:
+  ja: 諸口
+  en: Sundries
+  zh-CN: 诸口
+brought_forward:
+  ja: 前期繰越
+  en: Brought forward
+  zh-CN: 上期结转
 income_statement:
   ja: 損益計算書
   en: Income statement

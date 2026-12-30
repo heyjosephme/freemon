@@ -71,7 +71,17 @@ Rails.application.routes.draw do
     post :dismiss_received_notice, on: :member
   end
 
-  resources :accounts, only: [ :index, :new, :create, :edit, :update ]
+  resources :accounts, only: [ :index, :new, :create, :edit, :update ] do
+    # Its own history of code, name and type.
+    get :history, on: :member
+  end
+
+  # The history behind the journal, by 伝票番号, which is the book's and not a
+  # year's: an entry keeps its number when it moves year, and its history is
+  # still here after it, its expense or its year was deleted. Digits only, so
+  # that no number can be read as "deleted".
+  get "journal/deleted", to: "journal_histories#deleted", as: :deleted_journal_entries
+  get "journal/:number/history", to: "journal_histories#show", as: :journal_history, constraints: { number: /\d+/ }
 
   # 定期経費 span years, so they sit outside fiscal_years. The dashboard records
   # or skips one month's bill at a time, or all fixed-amount ones at once.

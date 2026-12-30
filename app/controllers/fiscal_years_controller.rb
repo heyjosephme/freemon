@@ -68,9 +68,9 @@ class FiscalYearsController < ApplicationController
     end
   end
 
+  # The 仕訳帳 had a second page here; its address leads to the one there is.
   def journal
-    entries = @fiscal_year.journal_entries.includes(lines: :account).chronological
-    render Views::FiscalYears::Journal.new(fiscal_year: @fiscal_year, journal_entries: entries)
+    redirect_to fiscal_year_journal_entries_path(@fiscal_year), status: :moved_permanently
   end
 
   def general_ledger
@@ -78,9 +78,12 @@ class FiscalYearsController < ApplicationController
     @account = params[:account_id].present? ? accounts.find(params[:account_id]) : accounts.first
     entries = @fiscal_year.journal_entries
       .joins(:lines).where(journal_entry_lines: { account_id: @account&.id })
-      .includes(lines: :account).distinct.chronological
+      .includes(lines: :account).distinct.chronological.to_a
     render Views::FiscalYears::GeneralLedger.new(
-      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts
+      fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts,
+      # 前期繰越, from the figures the 貸借対照表 is made of.
+      brought_forward: (@account ? BalanceSheetReport.new(@fiscal_year).opening_balance(@account) : 0),
+      corrected: Current.book.ledger_versions.corrected(entries.map(&:number))
     )
   end
 

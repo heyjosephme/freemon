@@ -57,6 +57,13 @@ Kind: **code** (Freemon must change), **docs** (a document Freemon should supply
 | A2 | For the **過少申告加算税 reduction** (5%), every 特例国税関係帳簿 the taxpayer keeps must qualify as well: 仕訳帳, 総勘定元帳 and the "その他必要な帳簿" they make. S3 lists 売上帳, 仕入帳, 経費帳, 売掛帳, 買掛帳, 受取手形記入帳, 支払手形記入帳, 貸付帳, 借入帳, 未決済項目に係る帳簿, 固定資産台帳, 繰延資産台帳, 賃金台帳. Not 現金出納帳 (S1 問52) or 商品有高帳 (問42). All of them, not some (問39 解説) | S4 規5①; S1 問39, 問40, 問42; S3 追3; S7 8-2 | The expense list (`Views::Expenses::Index`, `ExpenseFilter`), the sales list, 減価償却費の計算 (`fiscal_years#depreciation`) and the unreceived-sales list hold what a 経費帳, 売上帳, 固定資産台帳 and 売掛帳 hold | **Unclear whether those screens are "帳簿" in this sense** or only the input from which the 仕訳帳 is made. If they are, each needs history, cross-references and search too (step 8). S1 問19 says the individual transaction data behind a 仕訳帳 must be kept with it, which Freemon does: an entry is made per transaction, not per total | code, if wanted |
 | A3 | What a 仕訳帳 records: in order of occurrence, 取引の年月日, 内容, 勘定科目, 金額. A 総勘定元帳: per account, 記載の年月日, **相手方の勘定科目**, 金額. These are the 記録事項 whose history must be kept (S1 問27 注) | S6 所規59①② | 仕訳帳 shows date, 摘要, accounts, amounts. 総勘定元帳 shows date, 摘要, debit, credit, balance | **総勘定元帳 has no 相手方勘定科目 column** (`general_ledger.rb:40-48`). This is a gap in the ledger itself, whatever the deduction | code |
 
+Two more gaps in the books themselves, found while building step 4 and closed by it:
+
+| # | requirement | source | Freemon before step 4 | gap | kind |
+|---|---|---|---|---|---|
+| A4 | One 仕訳帳: a taxpayer shows the book they keep | — (not a rule of the sources: two pages listing the same entries differently is a risk of showing the wrong one) | Two pages: `journal_entries#index`, in the sidebar, and `fiscal_years#journal`, which nothing linked to | One is kept (the sidebar's); the other's address redirects to it | code |
+| A5 | The 総勘定元帳 closes each account where the 貸借対照表 does: the two are made from the same entries (正規の簿記, S2 用語 "損益計算書と貸借対照表が導き出せる") | S6 所規58①, S2 | Every account's page started the year at 0, so from a book's second year its closing balance was the year's movement only | A 前期繰越 row from the same calculation the 貸借対照表 uses (`BalanceSheetReport`), also for an account with no entry in the year | code |
+
 ### 3.2 History of corrections, deletions and late entries (別紙 3)
 
 | # | requirement | source | Freemon today | gap | kind |
@@ -250,7 +257,7 @@ Each can be merged alone. Size: **S** up to about 150 changed lines with tests, 
 
 | step | what | size |
 |---|---|---|
-| 4 | **Show it.** 伝票番号 and 入力日 on 仕訳帳 and 総勘定元帳, 相手方勘定科目 on 総勘定元帳 (諸口 for several), an entry's history page, the list of deleted entries, a mark on entries made more than two months after their date. Locale keys in three languages, glossary terms (伝票番号, 訂正, 削除, 入力日) | M |
+| 4 | **Show it.** 伝票番号 and 入力日 on 仕訳帳 and 総勘定元帳, 相手方勘定科目 on 総勘定元帳 (諸口 for several) and its 前期繰越 (A5), one 仕訳帳 (A4), an entry's history page with what each correction changed, the list of deleted entries by year, an account's history, a neutral mark on corrected entries and on those made more than two months after their date. Three languages; glossary terms 伝票番号, 入力日, 相手方勘定科目, 諸口, 前期繰越 | L |
 | 5 | **Search** on both books: date range, amount range, 摘要, 伝票番号, combinable; only the rows found are shown. An object like `ExpenseFilter` | M |
 | 6 | **Print.** Print styles for the two books (no sidebar, a heading with book, year and account, rows not split), and the whole 総勘定元帳 on one page of output | S |
 | 7 | **Export.** 伝票番号 and 入力日 in 仕訳帳.csv (replacing 仕訳ID), 総勘定元帳.csv, 訂正削除履歴.csv | S |
@@ -270,7 +277,7 @@ Each can be merged alone. Size: **S** up to about 150 changed lines with tests, 
 2. No stable entry number and no input date (B3, C1).
 3. Account changes silently rewrite how past entries read (4.3).
 4. No search on 仕訳帳 or 総勘定元帳 (D1); the CSV export covers the waived part only once it carries numbers and history (D3).
-5. 総勘定元帳 lacks 相手方勘定科目 (A3) and can't be printed whole; no print styles (D4).
+5. 総勘定元帳 lacks 相手方勘定科目 (A3) and a 前期繰越 (A5), and can't be printed whole; no print styles (D4). There are two 仕訳帳 pages (A4).
 6. No システム概要書, 操作説明書 or 事務手続 template (E1–E3).
 7. The user's own: 届出書, the 事務手続 document, entering within two months, seven years' retention, e-Tax on time.
 

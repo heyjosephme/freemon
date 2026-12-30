@@ -1,0 +1,80 @@
+# The history behind the books: an entry's 伝票番号 and 入力日 in the 仕訳帳 and
+# the 総勘定元帳, the pages that list a record's versions, and the deleted
+# entries. Nothing here says more than what was recorded.
+zh-CN:
+  components:
+    entry_number:
+      # Under the number of an entry that was in the books before their history was kept.
+      before_history: 记录开始前
+      corrected: 有订正
+      # Entered more than two months after the entry's date. Information, not an error.
+      late: 日后录入
+    # Why a version was recorded: the record whose saving or deletion caused it.
+    ledger_cause:
+      direct: 直接录入
+      other: 其他操作
+      expense:
+        created: 登记经费
+        updated: 修改经费
+        destroyed: 删除经费
+      revenue:
+        created: 登记销售
+        updated: 修改销售
+        destroyed: 删除销售
+      fiscal_year:
+        created: 创建年度
+        updated: 修改年度设置
+        destroyed: 删除年度
+      bank_account:
+        created: 登记账户
+        updated: 修改账户
+        destroyed: 删除账户
+      book:
+        created: 创建账簿
+        updated: 修改期初余额（期首残高）
+    ledger_versions:
+      show_all:
+        other: 显示更早的%{count}条
+      events:
+        baseline: 开始记录
+        created: 创建
+        corrected: 订正
+        deleted: 删除
+      # Whoever made the change, when they have chosen no name to be shown by.
+      someone: 用户
+      fields:
+        date: 日期
+        year: 年度
+        description: 摘要
+        code: 代码
+        name: 科目名称
+        account_type: 类别
+      line_added: 新增
+      line_removed: 删除
+  views:
+    journal_entries:
+      index:
+        deleted:
+          other: 已删除的会计分录（仕訳）（%{count}）
+    journal_histories:
+      show:
+        title: 传票编号（伝票番号）%{number} 的记录
+        book: 账簿
+        description: 摘要
+        before_history: 记录开始前
+        see_in_journal: 在%{year}年的日记账（仕訳帳）中查看这条会计分录（仕訳）
+        state: 状态
+        deleted: 已删除
+      deleted:
+        title: 已删除的会计分录（仕訳）
+        empty: 没有已删除的会计分录（仕訳）。
+        year: 年度
+        show: 显示
+        description: 摘要
+        deleted_at: 删除时间
+        why: 原因
+    accounts:
+      index:
+        history: 记录
+      history:
+        title: "%{account} 的记录"

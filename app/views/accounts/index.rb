@@ -32,6 +32,7 @@ class Views::Accounts::Index < Views::Base
                   td(class: "#{td_classes} font-medium") { account.name }
                   td(class: "#{td_classes} text-muted") { account.name_en || "" }
                   td(class: "#{td_classes} text-right") do
+                    a(href: history_account_path(account), class: "#{LINK} text-sm whitespace-nowrap mr-3") { t(".history") }
                     a(href: edit_account_path(account), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
                   end
                 end

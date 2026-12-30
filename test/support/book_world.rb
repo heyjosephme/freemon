@@ -6,6 +6,7 @@
 # Both worlds use the same year, account codes and document numbers on purpose.
 class BookWorld
   YEAR = 2099
+  NUMBERED = Struct.new(:id)
   PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
 
   attr_reader :marker, :user, :book, :fiscal_year, :earlier_year, :revenue, :expense, :asset, :deduction, :salary_income,
@@ -19,6 +20,9 @@ class BookWorld
     @marker = marker
     @user = test.create_user(email_address: "#{marker.unicode_normalize(:nfkd).gsub(/[^a-z0-9]/i, "").presence || SecureRandom.hex(4)}-#{SecureRandom.hex(3)}@example.com")
     @book = test.create_book(user: @user, name: "#{marker}の帳簿")
+    # 伝票番号 are counted per book, so two worlds would share them. Each starts its count somewhere of its
+    # own, so that a number of one is a number the other doesn't have (and a 404 there).
+    @book.update_columns(next_entry_number: @book.id * 1_000)
     build_years
     build_journal
     build_recurring
@@ -36,6 +40,8 @@ class BookWorld
     else
       { "fiscal_years" => fiscal_year, "revenues" => revenue, "expenses" => expense, "deductions" => deduction,
         "journal_entries" => journal_entry, "accounts" => account, "recurring_expenses" => recurring_expense,
+        # By 伝票番号, which is the book's own count: see `initialize` for why no two worlds share one.
+        "journal_histories" => NUMBERED.new(journal_entry.number),
         "clients" => client, "documents" => document, "books" => book,
         "business_addresses" => business_address, "bank_accounts" => bank_account,
         "expense_receipts" => expense.receipts.first, "revenue_invoices" => revenue.invoices.first }.fetch(controller)

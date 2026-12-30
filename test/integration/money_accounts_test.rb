@@ -28,7 +28,7 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
 
     expense = @fiscal_year.expenses.sole
     assert_equal "事業主借", expense.payment_account.name
-    get journal_fiscal_year_url(@fiscal_year)
+    get fiscal_year_journal_entries_url(@fiscal_year)
     assert_select "td", text: "290 事業主借" # the journal keeps the account names
     assert_select "td", text: /個人のお金/, count: 0
   end
@@ -350,8 +350,8 @@ class MoneyAccountsTest < ActionDispatch::IntegrationTest
     assert_select "div", text: /元入金（期首）\s*¥1,150,000/
     assert_select "p", text: "資産 = 負債 + 資本 ✓"
 
-    get journal_fiscal_year_url(@fiscal_year)
-    assert_select "td[lang=ja]", text: "開始仕訳（期首残高）"
+    get fiscal_year_journal_entries_url(@fiscal_year)
+    assert_select "td span[lang=ja]", text: "開始仕訳（期首残高）"
   end
 
   test "an amount that can't be read saves nothing and comes back as typed" do

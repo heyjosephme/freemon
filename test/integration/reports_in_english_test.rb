@@ -46,15 +46,11 @@ class ReportsInEnglishTest < ActionDispatch::IntegrationTest
       { account: book.accounts.find_by!(code: "290"), side: :credit, amount: 50_000 }
     ])
 
-    get journal_fiscal_year_url(@fiscal_year)
+    get fiscal_year_journal_entries_url(@fiscal_year)
     assert_select "h1", text: "2099 Journal (仕訳帳)"
     assert_select "h1 span[lang=ja]", text: "仕訳帳"
     assert_select "th", text: "Debit account"
     assert_select "td", text: "102 Ordinary deposits (普通預金)"
-    assert_select "td[lang=ja]", text: "売上: テスト社"
-    assert_select "td:not([lang])", text: "Opening cash"
-
-    get fiscal_year_journal_entries_url(@fiscal_year)
     assert_select "td span[lang=ja]", text: "売上: テスト社"
     assert_select "td", text: /売上: テスト社\s*\(automatic\)/
     assert_select "td span[lang]", text: "Opening cash", count: 0

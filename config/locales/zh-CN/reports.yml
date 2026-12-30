@@ -31,13 +31,6 @@ zh-CN:
         balanced: "资产 = 负债 + 资本 ✓"
         unbalanced: "资产（%{assets}）≠ 负债＋资本（%{liabilities_and_equity}）"
         difference: "差额：%{amount}"
-      journal:
-        description: "摘要"
-        debit_account: "借方科目"
-        debit_amount: "借方金额"
-        credit_account: "贷方科目"
-        credit_amount: "贷方金额"
-        empty: "没有分录数据。"
       general_ledger:
         # The card over an account's entries: "102 Ordinary deposits (普通預金) · Assets (資産)".
         account_heading: "%{account}（%{type}）"

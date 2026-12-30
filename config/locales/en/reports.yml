@@ -31,13 +31,6 @@ en:
         balanced: Assets = liabilities + equity ✓
         unbalanced: "Assets (%{assets}) ≠ liabilities + equity (%{liabilities_and_equity})"
         difference: "Difference: %{amount}"
-      journal:
-        description: Description
-        debit_account: Debit account
-        debit_amount: Debit amount
-        credit_account: Credit account
-        credit_amount: Credit amount
-        empty: There are no journal entries.
       general_ledger:
         # The card over an account's entries: "102 Ordinary deposits (普通預金) · Assets (資産)".
         account_heading: "%{account} · %{type}"

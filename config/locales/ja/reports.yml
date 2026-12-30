@@ -31,13 +31,6 @@ ja:
         balanced: 資産 = 負債 + 資本 ✓
         unbalanced: "資産 (%{assets}) ≠ 負債+資本 (%{liabilities_and_equity})"
         difference: "差額: %{amount}"
-      journal:
-        description: 摘要
-        debit_account: 借方科目
-        debit_amount: 借方金額
-        credit_account: 貸方科目
-        credit_amount: 貸方金額
-        empty: 仕訳データがありません。
       general_ledger:
         # The card over an account's entries: "102 普通預金 (資産)".
         account_heading: "%{account} (%{type})"

@@ -146,10 +146,10 @@ class GlossaryTest < ActionDispatch::IntegrationTest
     assert_select "h2", text: "Assets (資産)"
     assert_select "h2 span[lang=ja]", text: "資産"
 
-    get journal_fiscal_year_url(fiscal_year)
+    get fiscal_year_journal_entries_url(fiscal_year)
     assert_select "td", text: "103 Accounts receivable (売掛金)"
     assert_select "td span[lang=ja]", text: "売掛金"
-    assert_select "td[lang=ja]", text: "売上: クライアントA" # a description the app wrote is Japanese as a whole
+    assert_select "td span[lang=ja]", text: "売上: クライアントA" # a description the app wrote is Japanese as a whole
   end
 
   test "a page in Chinese shows translation and original too, in full-width brackets" do

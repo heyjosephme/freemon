@@ -1,13 +1,18 @@
 # frozen_string_literal: true
 
 class Views::JournalEntries::Index < Views::Base
-  def initialize(fiscal_year:, journal_entries:)
+  def initialize(fiscal_year:, journal_entries:, corrected: Set.new, deleted: 0)
     @fiscal_year = fiscal_year
     @journal_entries = journal_entries
+    @corrected = corrected # the 伝票番号 of the entries corrected since they were first recorded
+    @deleted = deleted     # how many of the year's entries were deleted
   end
 
   def view_template
-    render PageHeader.new(title: term(:journal), back_path: fiscal_year_path(@fiscal_year)) do
+    render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: term(:journal)), back_path: fiscal_year_path(@fiscal_year)) do
+      if @deleted.positive?
+        a(href: deleted_journal_entries_path(year: @fiscal_year.year), class: "#{LINK} text-sm self-center whitespace-nowrap") { t(".deleted", count: @deleted) }
+      end
       render Button.new(href: new_fiscal_year_journal_entry_path(@fiscal_year), size: :sm) { t(".add") }
     end
 
@@ -16,6 +21,7 @@ class Views::JournalEntries::Index < Views::Base
         table(class: "min-w-full divide-y divide-line") do
           thead do
             tr do
+              th(class: th_classes) { term(:entry_number) }
               th(class: th_classes) { t("common.date") }
               th(class: th_classes) { t(".description") }
               th(class: th_classes) { t(".debit_account") }
@@ -49,9 +55,12 @@ class Views::JournalEntries::Index < Views::Base
     max_lines = [ debits.size, credits.size ].max
 
     max_lines.times do |i|
-      tr do
+      tr(id: ("entry-#{je.number}" if i == 0)) do
         if i == 0
-          td(class: "#{td_classes} whitespace-nowrap", rowspan: max_lines > 1 ? max_lines : nil) { je.date.to_s }
+          td(class: "#{td_classes} align-top", rowspan: max_lines > 1 ? max_lines : nil) do
+            render EntryNumber.new(entry: je, corrected: @corrected.include?(je.number))
+          end
+          td(class: "#{td_classes} whitespace-nowrap", rowspan: max_lines > 1 ? max_lines : nil) { je.date.iso8601 }
           td(class: td_classes, rowspan: max_lines > 1 ? max_lines : nil) do
             if je.manual?
               plain je.description

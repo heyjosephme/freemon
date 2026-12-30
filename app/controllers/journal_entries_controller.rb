@@ -5,8 +5,12 @@ class JournalEntriesController < ApplicationController
   before_action :set_journal_entry, only: [ :edit, :update, :destroy ]
 
   def index
-    @journal_entries = @fiscal_year.journal_entries.includes(lines: :account).chronological
-    render Views::JournalEntries::Index.new(fiscal_year: @fiscal_year, journal_entries: @journal_entries)
+    @journal_entries = @fiscal_year.journal_entries.includes(lines: :account).chronological.to_a
+    versions = Current.book.ledger_versions
+    render Views::JournalEntries::Index.new(
+      fiscal_year: @fiscal_year, journal_entries: @journal_entries,
+      corrected: versions.corrected(@journal_entries.map(&:number)), deleted: versions.deletions.in_year(@fiscal_year.year).count
+    )
   end
 
   def new

@@ -13,6 +13,8 @@ class JournalEntry < ApplicationRecord
   # (empty for an entry from before the history). Neither is ever written again.
   attr_readonly :number, :entered_at
 
+  LATE_AFTER_MONTHS = 2
+
   before_create :take_number
   # The history (LedgerHistory), after the lines above were saved with it.
   after_save { LedgerHistory.record(self) }
@@ -36,6 +38,15 @@ class JournalEntry < ApplicationRecord
   def manual?
     source_type.nil?
   end
+
+  # 入力日 as a date in Tokyo; none for an entry from before the history.
+  def entered_on = entered_at&.in_time_zone&.to_date
+
+  # Entered after the longest period the books may normally be written up in: two months from the entry's date.
+  def entered_late? = entered_on.present? && entered_on > date >> LATE_AFTER_MONTHS
+
+  # 相手方: the accounts on the other side of the entry from this line. One is named, several are 諸口.
+  def counter_accounts(line) = lines.reject { |other| other.side == line.side }.map(&:account).uniq
 
   # The lines the entry will have once it is saved: one ticked 削除 on the form is on its way out.
   def remaining_lines = lines.reject(&:marked_for_destruction?)

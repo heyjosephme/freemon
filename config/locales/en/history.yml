@@ -1,0 +1,82 @@
+# The history behind the books: an entry's 伝票番号 and 入力日 in the 仕訳帳 and
+# the 総勘定元帳, the pages that list a record's versions, and the deleted
+# entries. Nothing here says more than what was recorded.
+en:
+  components:
+    entry_number:
+      # Under the number of an entry that was in the books before their history was kept.
+      before_history: Before the history
+      corrected: Corrected
+      # Entered more than two months after the entry's date. Information, not an error.
+      late: Entered later
+    # Why a version was recorded: the record whose saving or deletion caused it.
+    ledger_cause:
+      direct: Entered directly
+      other: Another operation
+      expense:
+        created: Expense recorded
+        updated: Expense changed
+        destroyed: Expense deleted
+      revenue:
+        created: Sale recorded
+        updated: Sale changed
+        destroyed: Sale deleted
+      fiscal_year:
+        created: Year created
+        updated: Year's settings changed
+        destroyed: Year deleted
+      bank_account:
+        created: Bank account added
+        updated: Bank account changed
+        destroyed: Bank account deleted
+      book:
+        created: Book created
+        updated: Opening balances (期首残高) changed
+    ledger_versions:
+      show_all:
+        one: Show the %{count} earlier version
+        other: Show the %{count} earlier versions
+      events:
+        baseline: History began
+        created: Created
+        corrected: Corrected
+        deleted: Deleted
+      # Whoever made the change, when they have chosen no name to be shown by.
+      someone: A user
+      fields:
+        date: Date
+        year: Year
+        description: Description
+        code: Code
+        name: Name
+        account_type: Type
+      line_added: Added
+      line_removed: Removed
+  views:
+    journal_entries:
+      index:
+        deleted:
+          one: Journal entry (仕訳) deletions (%{count})
+          other: Journal entry (仕訳) deletions (%{count})
+    journal_histories:
+      show:
+        title: History of entry number (伝票番号) %{number}
+        book: Book
+        description: Description
+        before_history: Before the history
+        see_in_journal: See this journal entry (仕訳) in the %{year} journal (仕訳帳)
+        state: Status
+        deleted: Deleted
+      deleted:
+        title: Journal entry (仕訳) deletions
+        empty: No journal entry (仕訳) has been deleted.
+        year: Year
+        show: Show
+        description: Description
+        deleted_at: Deleted at
+        why: Why
+    accounts:
+      index:
+        history: History
+      history:
+        title: History of %{account}

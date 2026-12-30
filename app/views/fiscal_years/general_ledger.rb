@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 class Views::FiscalYears::GeneralLedger < Views::Base
-  def initialize(fiscal_year:, account:, journal_entries:, accounts:)
+  def initialize(fiscal_year:, account:, journal_entries:, accounts:, brought_forward: 0, corrected: Set.new)
     @fiscal_year = fiscal_year
     @account = account
     @journal_entries = journal_entries
     @accounts = accounts
+    @brought_forward = brought_forward # 前期繰越, as the 貸借対照表 works it out (BalanceSheetReport)
+    @corrected = corrected
   end
 
   def view_template
@@ -33,24 +35,37 @@ class Views::FiscalYears::GeneralLedger < Views::Base
 
     div(class: "mt-6") do
       render Card.new(title: t(".account_heading", account: @account.display_name, type: @account.account_type_label)) do
-        if @journal_entries.any?
-          running_balance = 0
+        # An account that only carries a balance over still has a page: where it started and where it ends.
+        if @journal_entries.any? || @brought_forward != 0
+          running_balance = @brought_forward
 
           table(class: "min-w-full divide-y divide-line") do
             thead do
               tr do
+                th(class: th_classes) { term(:entry_number) }
                 th(class: th_classes) { t("common.date") }
                 th(class: th_classes) { t(".description") }
+                th(class: th_classes) { term(:contra_account) }
                 th(class: "#{th_classes} text-right") { term(:debit) }
                 th(class: "#{th_classes} text-right") { term(:credit) }
                 th(class: "#{th_classes} text-right") { t(".balance") }
               end
             end
             tbody(class: "divide-y divide-line") do
+              # Left out when there is nothing to bring forward, as in the book's first year.
+              if @brought_forward != 0
+                tr(id: "brought-forward") do
+                  td(class: td_classes) { "" }
+                  td(class: "#{td_classes} whitespace-nowrap") { Date.new(@fiscal_year.year, 1, 1).iso8601 }
+                  td(class: td_classes, colspan: 4) { term(:brought_forward) }
+                  td(class: "#{td_classes} text-right font-medium") { yen(@brought_forward) }
+                end
+              end
+
               @journal_entries.each do |je|
                 lines_for_account = je.lines.select { |l| l.account_id == @account.id }
 
-                lines_for_account.each do |line|
+                lines_for_account.each_with_index do |line, index|
                   debit_amount = line.debit? ? line.amount : 0
                   credit_amount = line.credit? ? line.amount : 0
 
@@ -63,9 +78,11 @@ class Views::FiscalYears::GeneralLedger < Views::Base
                   end
 
                   tr do
-                    td(class: "#{td_classes} whitespace-nowrap") { je.date.to_s }
+                    td(class: "#{td_classes} align-top") { render EntryNumber.new(entry: je, corrected: @corrected.include?(je.number)) if index.zero? }
+                    td(class: "#{td_classes} whitespace-nowrap") { je.date.iso8601 }
                     # What the app wrote for a sale or an expense is Japanese in every language.
                     td(class: td_classes, lang: ("ja" unless je.manual?)) { je.description }
+                    td(class: td_classes) { contra(je, line) }
                     td(class: "#{td_classes} text-right") { debit_amount > 0 ? yen(debit_amount) : "" }
                     td(class: "#{td_classes} text-right") { credit_amount > 0 ? yen(credit_amount) : "" }
                     td(class: "#{td_classes} text-right font-medium") { yen(running_balance) }
@@ -74,8 +91,8 @@ class Views::FiscalYears::GeneralLedger < Views::Base
               end
             end
             tfoot do
-              tr(class: "bg-sunken") do
-                td(class: "#{td_classes} font-bold", colspan: 4) { t(".closing_balance") }
+              tr(class: "bg-sunken", id: "closing-balance") do
+                td(class: "#{td_classes} font-bold", colspan: 6) { t(".closing_balance") }
                 td(class: "#{td_classes} text-right font-bold") { yen(running_balance) }
               end
             end
@@ -89,6 +106,12 @@ class Views::FiscalYears::GeneralLedger < Views::Base
 
   private
 
+
+  # 相手方勘定科目: the one account on the other side, or 諸口 when there are several.
+  def contra(entry, line)
+    others = entry.counter_accounts(line)
+    others.one? ? others.first.display_name : (term(:sundries) if others.any?)
+  end
 
   def input_classes
     "block w-full #{INPUT}"
