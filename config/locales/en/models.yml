@@ -239,6 +239,7 @@ en:
         journal_entry:
           attributes:
             base:
+              no_lines: An entry needs lines. Enter its debits and credits
               unbalanced: Total debits and total credits must be equal
         journal_entry_line:
           attributes:

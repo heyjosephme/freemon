@@ -240,6 +240,7 @@ ja:
         journal_entry:
           attributes:
             base:
+              no_lines: 仕訳には明細が必要です。借方と貸方を入力してください
               unbalanced: 借方合計と貸方合計が一致しません
         journal_entry_line:
           attributes:

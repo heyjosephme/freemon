@@ -20,20 +20,32 @@ class JournalEntry < ApplicationRecord
 
   validates :date, presence: true
   validates :description, presence: true
-  validate :debits_equal_credits, if: -> { lines.any? }
+  validate :has_lines
+  validate :debits_equal_credits
 
   scope :chronological, -> { order(:date, :created_at) }
+  # What validation refuses, looked for in what is already stored (freemon:verify_history counts them).
+  scope :without_lines, -> { where("NOT EXISTS (SELECT 1 FROM journal_entry_lines WHERE journal_entry_lines.journal_entry_id = journal_entries.id)") }
+  scope :unbalanced, lambda {
+    where(<<~SQL.squish)
+      (SELECT COALESCE(SUM(CASE journal_entry_lines.side WHEN 0 THEN journal_entry_lines.amount ELSE -journal_entry_lines.amount END), 0)
+       FROM journal_entry_lines WHERE journal_entry_lines.journal_entry_id = journal_entries.id) <> 0
+    SQL
+  }
 
   def manual?
     source_type.nil?
   end
 
+  # The lines the entry will have once it is saved: one ticked 削除 on the form is on its way out.
+  def remaining_lines = lines.reject(&:marked_for_destruction?)
+
   def total_debits
-    lines.select(&:debit?).sum(&:amount)
+    remaining_lines.select(&:debit?).sum { |line| line.amount.to_i }
   end
 
   def total_credits
-    lines.select(&:credit?).sum(&:amount)
+    remaining_lines.select(&:credit?).sum { |line| line.amount.to_i }
   end
 
   def debit_lines
@@ -55,9 +67,11 @@ class JournalEntry < ApplicationRecord
     SQL
   end
 
+  def has_lines
+    errors.add(:base, :no_lines) if remaining_lines.empty?
+  end
+
   def debits_equal_credits
-    if total_debits != total_credits
-      errors.add(:base, :unbalanced)
-    end
+    errors.add(:base, :unbalanced) if remaining_lines.any? && total_debits != total_credits
   end
 end

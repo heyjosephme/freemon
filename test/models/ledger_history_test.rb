@@ -222,6 +222,8 @@ class LedgerHistoryTest < ActiveSupport::TestCase
     stray = @fiscal_year.journal_entries.new(date: entry.date, description: "履歴のない仕訳")
     JournalEntry.insert_all!([ stray.attributes.except("id").merge("number" => 77, "created_at" => Time.current, "updated_at" => Time.current) ])
     stray = @fiscal_year.journal_entries.find_by!(number: 77)
+    stamps = { journal_entry_id: stray.id, amount: 500, created_at: Time.current, updated_at: Time.current }
+    JournalEntryLine.insert_all!([ stamps.merge(account_id: account("101").id, side: 0), stamps.merge(account_id: account("102").id, side: 1) ])
 
     assert_raises(LedgerHistory::MissingHistory) { ApplicationRecord.transaction(requires_new: true) { stray.update!(description: "直した") } }
     assert_raises(LedgerHistory::MissingHistory) { ApplicationRecord.transaction(requires_new: true) { stray.destroy! } }
@@ -289,6 +291,17 @@ class LedgerHistoryTest < ActiveSupport::TestCase
                  LedgerHistory.inconsistencies(book)
     assert_empty LedgerHistory.inconsistencies(create_book), "another book's history is its own"
     assert kept
+    journal_tampered_with
+  end
+
+  test "entries that don't balance, or have no lines, can be counted in what is stored" do
+    balanced, lopsided, empty = 3.times.map { create_expense(amount: 10_000).journal_entries.sole }
+    lopsided.lines.find(&:credit?).update_columns(amount: 9_000)
+    empty.lines.delete_all
+
+    assert_equal [ lopsided ], book.journal_entries.unbalanced.to_a
+    assert_equal [ empty ], book.journal_entries.without_lines.to_a
+    assert balanced
     journal_tampered_with
   end
 

@@ -239,6 +239,7 @@ zh-CN:
         journal_entry:
           attributes:
             base:
+              no_lines: 分录需要明细，请输入借方和贷方
               unbalanced: 借方合计与贷方合计不一致
         journal_entry_line:
           attributes:

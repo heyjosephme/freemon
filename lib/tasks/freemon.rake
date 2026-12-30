@@ -38,6 +38,8 @@ namespace :freemon do
       puts "book #{book.id}: #{book.journal_entries.count} entries, #{versions.count} versions " \
            "(#{versions.where(event: "baseline").count} baseline), #{problems.size} inconsistencies"
       problems.map(&:first).tally.each { |kind, count| puts "  #{kind}: #{count}" }
+      # Not the history's business, but the place to see it: entries validation would refuse today.
+      puts "  entries that don't balance: #{book.journal_entries.unbalanced.count}, entries without lines: #{book.journal_entries.without_lines.count}"
       problems.size
     end
     triggers = Freemon::LedgerGuard.installed?(ActiveRecord::Base.connection)
