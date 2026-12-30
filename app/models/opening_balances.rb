@@ -12,6 +12,7 @@
 # year's opening, which the owner is told to check.
 class OpeningBalances
   DESCRIPTION = "開始仕訳（期首残高）"
+  ROLE = "opening"
   # 事業主貸 and 事業主借 are closed into 元入金 at every year end, so they never open with a balance.
   CLOSED_YEARLY = [ JournalEntrySync::OWNER_DRAWINGS, JournalEntrySync::OWNER_INVESTMENT ].freeze
   LIMIT = 999_999_999_999
@@ -56,7 +57,7 @@ class OpeningBalances
   # 元入金: assets less liabilities. Computed, never typed.
   def capital = assets.sum { |account| amount_for(account) } - liabilities.sum { |account| amount_for(account) }
 
-  # Replaces the opening entry with one for the amounts given ({account id =>
+  # Makes the opening entry the one for the amounts given ({account id =>
   # yen}, blank meaning none). False, with nothing changed, when one of them
   # isn't a whole number of yen.
   def save(input)
@@ -65,16 +66,12 @@ class OpeningBalances
     @amounts = typed.to_h { |account, text| [ account.id, text.to_i ] }
     return false if @invalid.any?
 
-    JournalEntry.transaction do
-      book.opening_entry&.destroy!
-      entry = JournalEntry.new(source: book, fiscal_year: fiscal_year, date: date, description: DESCRIPTION)
-      accounts.each do |account|
-        amount = amount_for(account)
-        entry.lines.build(account: account, side: account.asset? ? :debit : :credit, amount: amount) if amount.positive?
-      end
-      entry.lines.build(account: capital_account, side: capital.positive? ? :credit : :debit, amount: capital.abs) unless capital.zero?
-      entry.save! if entry.lines.any?
+    lines = accounts.filter_map do |account|
+      [ account, account.asset? ? "debit" : "credit", amount_for(account) ] if amount_for(account).positive?
     end
+    lines << [ capital_account, capital.positive? ? "credit" : "debit", capital.abs ] unless capital.zero?
+    posting = JournalEntrySync::Posting.new(ROLE, fiscal_year, date, DESCRIPTION, lines)
+    JournalEntrySync.reconcile(book, lines.any? ? [ posting ] : []) # unchanged amounts leave the entry as it is
     book.reload_opening_entry
     @amounts = nil
     true

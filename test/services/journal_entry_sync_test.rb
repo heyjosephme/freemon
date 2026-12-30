@@ -130,7 +130,162 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
     end
   end
 
+  # --- posting by comparison: a save touches only the entries it changes
+
+  test "saving a record again leaves its entries, and the year's 消費税, exactly as they were" do
+    book.fiscal_years.create!(year: 2026)
+    @fiscal_year.update!(consumption_tax_method: :standard)
+    sale = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1), received_on: Date.new(2025, 7, 31))
+    pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4, invoice_eligible: true)
+    before = snapshot
+    assert_equal 7, before.size # sale and collection, purchase and two years' depreciation, 消費税 accrued and paid
+
+    travel 1.day do
+      sale.save!
+      pc.update!(payee: "パソコン店", purchase_channel: :online) # nothing the journal shows
+      @fiscal_year.save!
+      JournalEntrySync.sync(sale)
+    end
+
+    assert_equal before, snapshot
+  end
+
+  test "a correction keeps the entry and rewrites what differs" do
+    expense = create_expense(amount: 10_000, business_ratio: 80)
+    entry = expense.journal_entries.sole
+    posted_at = entry.created_at
+
+    travel 1.day do
+      expense.update!(amount: 12_000, description: "机")
+    end
+
+    assert_equal entry, expense.journal_entries.sole
+    entry.reload
+    assert_equal "経費: 机", entry.description
+    assert_equal [ [ "debit", "雑費", 9_600 ], [ "debit", "事業主貸", 2_400 ], [ "credit", "普通預金", 12_000 ] ], lines(entry)
+    assert_equal posted_at, entry.created_at
+    assert_operator entry.updated_at, :>, posted_at
+    assert_equal %w[debit debit credit], entry.lines.order(:id).map(&:side), "the lines are in the order of a first posting"
+  end
+
+  test "new amounts are saved even when the clock hasn't moved since the entry was posted" do
+    freeze_time do
+      @fiscal_year.update!(consumption_tax_method: :standard)
+      @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
+      expense = create_expense(amount: 10_000, business_ratio: 80)
+      entry, accrual = expense.journal_entries.sole, JournalEntry.where(source: @fiscal_year).sole
+
+      expense.update!(amount: 12_000)
+      @fiscal_year.revenues.create!(client_name: "取引先", amount: 2_200_000, date: Date.new(2025, 7, 1))
+
+      [ entry, accrual ].each(&:reload)
+      assert_equal [ [ "debit", "雑費", 9_600 ], [ "debit", "事業主貸", 2_400 ], [ "credit", "普通預金", 12_000 ] ], lines(entry)
+      assert_equal [ [ "debit", "租税公課", 300_000 ], [ "credit", "未払金", 300_000 ] ], lines(accrual) # 3,300,000 × 10 / 110
+      [ entry, accrual ].each do |posted|
+        assert_equal posted.created_at, posted.updated_at, "the clock stood still"
+        assert_operator posted.total_debits, :>, 0
+        assert_equal posted.total_debits, posted.total_credits
+      end
+    end
+  end
+
+  test "a new 摘要 alone leaves the lines as they are" do
+    expense = create_expense(amount: 10_000)
+    line_ids = expense.journal_entries.sole.lines.order(:id).ids
+
+    expense.update!(description: "机")
+
+    assert_equal "経費: 机", expense.journal_entries.sole.description
+    assert_equal line_ids, expense.journal_entries.sole.lines.order(:id).ids
+  end
+
+  test "another sale moves the year's 消費税 without replacing its entry" do
+    @fiscal_year.update!(consumption_tax_method: :standard)
+    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
+    accrual = JournalEntry.where(source: @fiscal_year).sole
+
+    @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 7, 1))
+
+    assert_equal accrual, JournalEntry.where(source: @fiscal_year).sole
+    assert_equal [ [ "debit", "租税公課", 200_000 ], [ "credit", "未払金", 200_000 ] ], lines(accrual.reload) # 2,200,000 × 10 / 110
+  end
+
+  test "each entry has its role, and a manual entry has none" do
+    book.fiscal_years.create!(year: 2026)
+    @fiscal_year.update!(consumption_tax_method: :standard)
+    sale = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1), received_on: Date.new(2025, 7, 31))
+    pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4)
+    manual = @fiscal_year.journal_entries.create!(date: Date.new(2025, 1, 5), description: "振替", lines_attributes: [
+      { account: account("101"), side: :debit, amount: 1_000 }, { account: account("102"), side: :credit, amount: 1_000 }
+    ])
+
+    assert_equal %w[sale collection], sale.journal_entries.order(:id).map(&:role)
+    assert_equal %w[payment depreciation:2025 depreciation:2026], pc.journal_entries.order(:date).map(&:role)
+    assert_equal %w[consumption_tax_accrual consumption_tax_payment], JournalEntry.where(source: @fiscal_year).order(:date).map(&:role)
+    assert_nil manual.role
+  end
+
+  test "an entry that is no longer wanted is deleted, and the others stay" do
+    sale = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1), received_on: Date.new(2025, 7, 31))
+    posted, collected = sale.journal_entries.order(:id).to_a
+
+    sale.update!(received_on: nil)
+    assert_equal [ posted ], sale.journal_entries.to_a
+    assert_not JournalEntry.exists?(collected.id)
+
+    pc = create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4)
+    bought = pc.journal_entries.find_by!(role: "payment")
+    pc.update!(amount: 90_000, accounting_method: :immediate_expense)
+    assert_equal [ bought ], pc.journal_entries.to_a, "the purchase became the expense; the depreciation went"
+  end
+
+  test "a collection that moves to another year stays the same entry" do
+    following = book.fiscal_years.create!(year: 2026)
+    sale = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 12, 20), received_on: Date.new(2025, 12, 25))
+    collected = sale.journal_entries.find_by!(role: "collection")
+
+    sale.update!(received_on: Date.new(2026, 1, 31))
+
+    assert_equal collected, sale.journal_entries.find_by!(role: "collection")
+    assert_equal [ following, Date.new(2026, 1, 31) ], collected.reload.then { |entry| [ entry.fiscal_year, entry.date ] }
+  end
+
+  test "an entry from before roles is adopted when it is what would be posted" do
+    expense = create_expense(amount: 10_000)
+    entry = expense.journal_entries.sole
+    entry.update_columns(role: nil)
+    before = snapshot
+
+    travel(1.day) { expense.save! }
+
+    assert_equal "payment", entry.reload.role
+    entry.update_columns(role: nil)
+    assert_equal before, snapshot, "nothing but the role was written"
+  end
+
+  test "an entry from before roles that isn't what would be posted is replaced, as every entry used to be" do
+    expense = create_expense(amount: 10_000)
+    old = expense.journal_entries.sole
+    old.update_columns(role: nil, description: "経費: むかしの摘要")
+
+    expense.save!
+
+    entry = expense.journal_entries.sole
+    assert_not_equal old, entry
+    assert_equal [ "payment", "経費: 設備" ], [ entry.role, entry.description ]
+    assert_equal [ [ "debit", "雑費", 10_000 ], [ "credit", "普通預金", 10_000 ] ], lines(entry)
+  end
+
   private
+
+  # Every entry and line of the book, with its timestamps.
+  def snapshot
+    book.journal_entries.includes(:lines).order(:id).map do |entry|
+      [ entry.attributes, entry.lines.sort_by(&:id).map(&:attributes) ]
+    end
+  end
+
+  def account(code) = book.accounts.find_by!(code: code)
 
   def create_expense(**attributes)
     @fiscal_year.expenses.create!({ description: "設備", amount: 10_000, category: :other, date: Date.new(2025, 7, 1) }.merge(attributes))

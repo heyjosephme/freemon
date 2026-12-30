@@ -29,7 +29,7 @@ class ScopingLintTest < ActiveSupport::TestCase
   # "path: code" => why this one may reach across books.
   ALLOWED = {
     "lib/freemon/demo.rb: def book = Book.order(:id).first" => "the demo's database holds one book, which every visitor shares",
-    "app/services/journal_entry_sync.rb: JournalEntry.where(source: source).destroy_all" => "the entries of one given record",
+    "app/services/journal_entry_sync.rb: def self.entries_of(source) = JournalEntry.where(source: source)" => "the entries of one given record",
     "app/views/fiscal_years/balance_sheet.rb: JournalEntryLine.joins(:journal_entry).where(journal_entries: { fiscal_year_id: fiscal_years.select(:id) })" =>
       "the lines of the years it is given, which are one book's"
   }.freeze

@@ -190,6 +190,24 @@ class OpeningBalancesTest < ActiveSupport::TestCase
     assert_equal sheet.fetch("資産合計"), sheet.fetch("負債・資本合計")
   end
 
+  test "saving the same amounts leaves the 開始仕訳 as it was, and new amounts correct the same entry" do
+    save_balances("102" => "10000", "202" => "4000")
+    entry = book.opening_entry
+    posted = [ entry.attributes, entry.lines.order(:id).map(&:attributes) ]
+    assert_equal "opening", entry.role
+
+    travel(1.day) { save_balances("102" => "10000", "202" => "4000") }
+    assert_equal posted, [ book.opening_entry.attributes, book.opening_entry.lines.order(:id).map(&:attributes) ]
+
+    save_balances("102" => "25000", "202" => "4000")
+    assert_equal entry, book.opening_entry
+    assert_equal [ %w[debit 102 25000], %w[credit 202 4000], %w[credit 300 21000] ],
+                 book.opening_entry.lines.order(:id).map { |line| [ line.side, line.account.code, line.amount.to_s ] }
+
+    save_balances("102" => "", "202" => "")
+    assert_nil book.opening_entry
+  end
+
   private
 
   # By account code, as the form sends them: { account id => text }.

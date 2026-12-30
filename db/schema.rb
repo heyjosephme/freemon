@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -230,8 +230,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
     t.integer "source_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "role"
     t.index ["fiscal_year_id", "date"], name: "index_journal_entries_on_fiscal_year_id_and_date"
     t.index ["fiscal_year_id"], name: "index_journal_entries_on_fiscal_year_id"
+    t.index ["source_type", "source_id", "role"], name: "index_journal_entries_on_source_and_role", unique: true
     t.index ["source_type", "source_id"], name: "index_journal_entries_on_source_type_and_source_id"
   end
 
