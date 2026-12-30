@@ -70,7 +70,7 @@ class ExpensesController < ApplicationController
   def list_path = fiscal_year_expenses_path(@fiscal_year, list_params)
 
   def expense_params
-    params.expect(expense: [ :description, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,
+    params.expect(expense: [ :description, :payee, :amount, :category, :kind, :accounting_method, :useful_life, :business_ratio,
                              :invoice_eligible, :purchase_channel, :date, :payment_account_id, receipts: [] ]).then do |permitted|
       # 支払元 is one of this book's accounts, or none.
       if permitted.key?(:payment_account_id)

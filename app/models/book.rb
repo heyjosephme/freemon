@@ -82,6 +82,13 @@ class Book < ApplicationRecord
   # 入金先: the same without 事業主借.
   def deposit_choices(current: nil, plain: :auto) = money_choices(current:, plain:)
 
+  # 支払先 this book's expenses have named, the latest used first: what the
+  # 支払先 field suggests.
+  def recent_payees(limit: 50)
+    expenses.where.not(payee: nil).group(:payee)
+            .order(Arel.sql("MAX(expenses.date) DESC, MAX(expenses.id) DESC")).limit(limit).pluck(:payee)
+  end
+
   # 事業者情報: the saved one, or a new one for this book until it has been saved.
   def profile = business_profile || BusinessProfile.new(book: self)
 

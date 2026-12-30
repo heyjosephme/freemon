@@ -97,7 +97,7 @@ class RecurringExpensesController < ApplicationController
   end
 
   def recurring_expense_params
-    permitted = params.expect(recurring_expense: [ :description, :amount, :category, :business_ratio, :invoice_eligible, :purchase_channel,
+    permitted = params.expect(recurring_expense: [ :description, :payee, :amount, :category, :business_ratio, :invoice_eligible, :purchase_channel,
                                                    :payment_account_id, :interval_months, :starts_on, :ends_on, skipped_months: [] ])
     return permitted unless permitted.key?(:payment_account_id)
 

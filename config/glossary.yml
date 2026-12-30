@@ -568,6 +568,11 @@ payment_source:
   ja: 支払元
   en: Paid from
   zh-CN: 支付来源
+# Who an expense was paid to (a shop, a company): not 支払元, and not a 取引先.
+payee:
+  ja: 支払先
+  en: Payee
+  zh-CN: 收款方
 payment_received:
   ja: 入金
   en: Payment received

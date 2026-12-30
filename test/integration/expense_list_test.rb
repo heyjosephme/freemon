@@ -279,6 +279,94 @@ class ExpenseListFilterTest < ActionDispatch::IntegrationTest
     assert_select "option[value='#{their_bank.id}']", count: 0
   end
 
+  test "the 支払先 is a small line under the description, only where there is one" do
+    @cloud.update!(payee: "くもの上ホスティング")
+
+    get fiscal_year_expenses_url(@year)
+
+    assert_select "tbody td:nth-child(2) div.text-muted", count: 1, text: "くもの上ホスティング"
+    assert_equal %w[日付 内容 カテゴリ 金額] + [ "" ], css_select("thead th").map { |th| th.text.strip }
+    assert_select "input[name=q][placeholder=?]", "内容・支払先で検索"
+
+    get fiscal_year_expenses_url(@year, q: "ホスティング")
+    assert_equal %w[クラウド], listed
+  end
+
+  test "the date range sits with the amounts under その他の条件, open when either is in use" do
+    get fiscal_year_expenses_url(@year)
+    assert_select "details:not([open]) input[type=date][name=date_from]:not([value])"
+    assert_select "details:not([open]) input[type=date][name=date_to]"
+
+    get fiscal_year_expenses_url(@year, date_from: "2099-02-01", date_to: "2099-02-10", month: "1")
+    assert_select "details[open] input[name=date_from][value='2099-02-01']"
+    assert_select "details[open] input[name=date_to][value='2099-02-10']"
+    assert_select "select[name=month] option[selected]", count: 0 # the range replaced the month
+    assert_select "select[name=month][disabled] option[value='']", text: "期間を指定中"
+    assert_select "select:not([disabled])", count: 3 # only the month
+    assert_equal %w[電気代], listed
+    assert_select "th a[href=?]", fiscal_year_expenses_path(@year, date_from: "2099-02-01", date_to: "2099-02-10", sort: "amount", dir: "desc")
+
+    get fiscal_year_expenses_url(@year, date_to: "2099-01-31")
+    assert_equal %w[コーヒー豆], listed
+    assert_select "select[name=month][disabled]" # one end is a range too
+
+    get fiscal_year_expenses_url(@year, month: "2", amount_min: "1")
+    assert_select "select[name=month]:not([disabled]) option[value='']", text: "月: すべて"
+    assert_select "select[name=month] option[selected][value='2']"
+
+    get fiscal_year_expenses_url(@year, date_from: "2099-03-01", date_to: "2099-01-01")
+    assert_select "#no-matches"
+
+    get fiscal_year_expenses_url(@year, date_from: "2099-02-31", date_to: "soon")
+    assert_select "tbody tr", count: 3
+    assert_select "select[name=month]:not([disabled])" # no valid date, no range
+    assert_select "#filter-summary", count: 0
+  end
+
+  test "the edit form's hidden fields are named as the filter reads them, underscores and all" do
+    filters = { payment_account_id: @bank.id, amount_min: 1_000, amount_max: 5_000, date_from: "2099-02-01", date_to: "2099-02-28" }
+
+    get edit_fiscal_year_expense_url(@year, @cloud, filters)
+
+    hidden = css_select("form[action='#{fiscal_year_expense_path(@year, @cloud)}'] input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
+    assert_equal({ "payment_account_id" => @bank.id.to_s, "amount_min" => "1000", "amount_max" => "5000",
+                   "date_from" => "2099-02-01", "date_to" => "2099-02-28" }, hidden.slice(*filters.keys.map(&:to_s)))
+    assert_empty hidden.keys.grep(/-/)
+
+    # Sent back as the browser would send them, they lead to the same list.
+    patch fiscal_year_expense_url(@year, @cloud), params: { expense: { amount: 3_300 }, **hidden.slice(*filters.keys.map(&:to_s)) }
+    assert_redirected_to fiscal_year_expenses_path(@year, filters)
+
+    patch fiscal_year_expense_url(@year, @cloud), params: { expense: { amount: "" }, **filters }
+    assert_response :unprocessable_entity
+    assert_select "form input[type=hidden][name=payment_account_id][value='#{@bank.id}']"
+    assert_select "form input[type=hidden][name=amount_max][value='5000']"
+  end
+
+  test "the date range comes back after edit, cancel, update, a failed update and delete, with the other filters" do
+    @cloud.update!(payee: "くもの上ホスティング")
+    filters = { q: "ホスティング", date_from: "2099-02-01", date_to: "2099-02-28", amount_min: 1_000 }
+    list = fiscal_year_expenses_path(@year, filters)
+
+    get fiscal_year_expenses_url(@year, filters.merge(month: "2"))
+    assert_select "a[href=?]", edit_fiscal_year_expense_path(@year, @cloud, filters), text: "編集"
+    assert_select "form[action=?] input[type=hidden][name=date_from][value='2099-02-01']", fiscal_year_expense_path(@year, @cloud)
+
+    get edit_fiscal_year_expense_url(@year, @cloud, filters)
+    assert_select "a[href=?]", list, text: "キャンセル"
+    assert_select "form input[type=hidden][name=date_to][value='2099-02-28']"
+
+    patch fiscal_year_expense_url(@year, @cloud), params: { expense: { amount: "" }, **filters }
+    assert_response :unprocessable_entity
+    assert_select "form input[type=hidden][name=date_from][value='2099-02-01']"
+
+    patch fiscal_year_expense_url(@year, @cloud), params: { expense: { amount: 3_300 }, **filters }
+    assert_redirected_to list
+
+    delete fiscal_year_expense_url(@year, @cloud), params: filters
+    assert_redirected_to list
+  end
+
   private
 
   # The descriptions in the table, top to bottom (their first word).

@@ -64,6 +64,11 @@ class Expense < ApplicationRecord
   scope :no_invoice, -> { where(invoice_eligible: false) }                      # not nil: unset isn't flagged
   scope :asset_check, -> { ordinary.where(amount: TaxRules::IMMEDIATE_LIMIT.., recurring_expense_id: nil) } # asset_check?
 
+  # 支払先: who was paid (a shop, a company), as typed. Not a 取引先 (those are
+  # invoiced) and not 支払元 (where the money came from).
+  PAYEE_LENGTH = 100
+  normalizes :payee, with: ->(value) { value.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence }
+
   before_validation :settle_asset_fields
 
   validates :description, presence: true
@@ -71,6 +76,7 @@ class Expense < ApplicationRecord
   validates :category, presence: true
   validates :business_ratio, presence: true, numericality: { in: 1..100, only_integer: true }
   validates :date, presence: true
+  validates :payee, length: { maximum: PAYEE_LENGTH }
   validate :accounting_method_fits, if: :asset?
   validates :recurring_month, uniqueness: { scope: :recurring_expense_id }, if: :recurring_expense_id?
   validate :recurring_expense_in_the_same_book, if: :recurring_expense

@@ -44,7 +44,14 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
 
     get fiscal_year_expenses_url(@fiscal_year, q: "技術", amount_min: "1000")
 
-    assert_select "input[name=q][placeholder=?]", "Search descriptions"
+    assert_select "input[name=q][placeholder=?]", "Search descriptions and payees (支払先)"
+    assert_select "input[name=date_from][aria-label=?]", "From date"
+    assert_select "input[name=date_to][aria-label=?]", "To date"
+
+    get fiscal_year_expenses_url(@fiscal_year, date_from: "2030-05-01")
+    assert_select "select[name=month][disabled] option", text: "Month: a date range is set"
+
+    get fiscal_year_expenses_url(@fiscal_year, q: "技術", amount_min: "1000")
     assert_select "select[name=month] option", text: "Month: all"
     assert_select "select[name=category] option", text: "Category: all"
     assert_select "select[name=payment_account_id][aria-label=?]", "Paid from (支払元)" do
@@ -75,6 +82,8 @@ class EntriesInEnglishTest < ActionDispatch::IntegrationTest
 
     assert_select "h1", text: "Add an expense"
     assert_select "label", text: "Amount, tax included"
+    assert_select "label", text: "Payee (支払先)"
+    assert_select "p", text: "The name of the shop or company"
     assert_select "label", text: "Business-use ratio (家事按分率)"
     assert_select "label span[lang=ja]", text: "家事按分率"
     assert_select "label", text: "Qualified invoice (インボイス)"

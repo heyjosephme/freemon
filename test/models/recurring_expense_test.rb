@@ -75,6 +75,23 @@ class RecurringExpenseTest < ActiveSupport::TestCase
     assert_nil rent.expense_for(Date.new(2029, 12, 1)), "not due before it starts"
   end
 
+  test "支払先 is trimmed and optional, and each recorded bill gets a copy" do
+    net = create_template(description: "回線", payee: " つばめ光ネット　", amount: 6_000, starts_on: Date.new(2030, 1, 27))
+    assert_equal "つばめ光ネット", net.payee
+
+    expense = net.expense_for(Date.new(2030, 2, 1)).tap(&:save!)
+    assert_equal "つばめ光ネット", expense.payee
+
+    net.update!(payee: "　")
+    assert_nil net.payee
+    assert_nil net.expense_for(Date.new(2030, 3, 1)).payee
+    assert_equal "つばめ光ネット", expense.reload.payee, "a recorded bill keeps what it was given"
+
+    assert_not template(payee: "あ" * 101).valid?
+    assert_equal "ほしぞら書房", RecurringExpense.from_expense(@fiscal_year.expenses.create!(description: "雑誌", amount: 900, payee: "ほしぞら書房",
+                                                                                         date: Date.new(2030, 1, 5))).payee
+  end
+
   test "a varying bill takes its amount each time, and a month can only be recorded once" do
     power = create_template(description: "電気", amount: nil, category: :utilities, starts_on: Date.new(2030, 1, 26))
 

@@ -72,4 +72,22 @@ class BookTest < ActiveSupport::TestCase
     assert_equal book, fiscal_year.expenses.build.book # before it is saved, too
     assert_equal [ [ expense ], [ revenue ] ], [ book.expenses.to_a, book.revenues.to_a ]
   end
+  test "recent payees are this book's own, the latest used first, each once, up to the limit" do
+    mine = create_book
+    year = mine.fiscal_years.create!(year: 2099)
+    earlier = mine.fiscal_years.create!(year: 2098)
+    pay = ->(fiscal_year, payee, date) { fiscal_year.expenses.create!(description: "x", amount: 100, date: date, payee: payee) }
+    pay.(year, "ほしぞら書房", Date.new(2099, 1, 5))
+    pay.(year, "つばめ光ネット", Date.new(2099, 3, 1))
+    pay.(year, "ほしぞら書房", Date.new(2099, 6, 1)) # used again later: once in the list, first
+    pay.(earlier, "カメラのひかり堂", Date.new(2098, 12, 1))
+    pay.(year, nil, Date.new(2099, 7, 1))
+    theirs = create_book
+    pay.(theirs.fiscal_years.create!(year: 2099), "よその店", Date.new(2099, 8, 1))
+
+    assert_equal %w[ほしぞら書房 つばめ光ネット カメラのひかり堂], mine.recent_payees
+    assert_equal %w[ほしぞら書房 つばめ光ネット], mine.recent_payees(limit: 2)
+    assert_equal %w[よその店], theirs.recent_payees
+    assert_empty create_book.recent_payees
+  end
 end

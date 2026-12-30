@@ -26,6 +26,10 @@ class RecurringExpense < ApplicationRecord
   # Bills come by bank transfer, card or e-mail, without a paper receipt to photograph.
   enum :purchase_channel, Expense.purchase_channels, default: :online
 
+  # 支払先, copied to each expense recorded from it (see Expense).
+  normalizes :payee, with: ->(value) { value.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence }
+  validates :payee, length: { maximum: Expense::PAYEE_LENGTH }
+
   before_validation :tidy_skipped_months
   before_destroy :unlink_expenses
 
@@ -50,7 +54,7 @@ class RecurringExpense < ApplicationRecord
   def self.from_expense(expense, today: Date.current)
     months = 1
     months += 1 while (expense.date >> months) < today
-    new(expense.slice(:description, :category, :amount, :business_ratio, :invoice_eligible, :purchase_channel, :payment_account)
+    new(expense.slice(:description, :payee, :category, :amount, :business_ratio, :invoice_eligible, :purchase_channel, :payment_account)
                .merge(book: expense.book, starts_on: expense.date >> months))
   end
 
@@ -78,7 +82,7 @@ class RecurringExpense < ApplicationRecord
     date = date_in(month) or return
 
     book.fiscal_years.find_by!(year: date.year).expenses.build(
-      description:, category:, business_ratio:, invoice_eligible:, purchase_channel:, amount:, date:,
+      description:, payee:, category:, business_ratio:, invoice_eligible:, purchase_channel:, amount:, date:,
       recurring_expense: self, recurring_month: date.beginning_of_month,
       payment_account: payment_account || book.default_payment_account
     )

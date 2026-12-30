@@ -9,6 +9,33 @@ class ExpenseTest < ActiveSupport::TestCase
     @blue = book.fiscal_years.create!(year: 2030)
   end
 
+  test "支払先 is optional, trimmed, nil when blank, and 100 characters at most" do
+    assert_nil @expense.payee
+
+    @expense.update!(payee: " 　ほしぞら書房　 ")
+    assert_equal "ほしぞら書房", @expense.reload.payee
+
+    @expense.update!(payee: " 　 ")
+    assert_nil @expense.reload.payee
+    @expense.update!(payee: "")
+    assert_nil @expense.reload.payee
+
+    @expense.payee = "あ" * 100
+    assert_predicate @expense, :valid?
+    @expense.payee = "あ" * 101
+    assert_not @expense.valid?
+    assert_equal [ "100文字以内で入力してください" ], @expense.errors[:payee]
+  end
+
+  test "a 支払先 changes nothing in the journal" do
+    entries = -> { @expense.journal_entries.reload.map { |entry| [ entry.date, entry.description, entry.lines.pluck(:account_id, :side, :amount) ] } }
+    before = entries.call
+
+    @expense.update!(payee: "ほしぞら書房")
+
+    assert_equal before, entries.call
+  end
+
   test "expenses default to in-person" do
     assert @expense.in_person?
     assert_equal "店頭・対面", @expense.purchase_channel_label

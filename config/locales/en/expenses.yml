@@ -25,9 +25,11 @@ en:
         filtered_paid_total: Total paid, filtered list
         filtered_deducted_total: Counted as expenses, filtered list (after business use and write-offs)
         filter:
-          search: Search descriptions
+          search: Search descriptions and payees (支払先)
           month: Month
           month_any: "Month: all"
+          # In its place while a date range is set, with the month disabled.
+          month_replaced: "Month: a date range is set"
           category_any: "Category: all"
           payment_source_any: "Paid from (支払元): all"
           no_payment_source: Nothing recorded under Paid from (支払元)
@@ -35,6 +37,10 @@ en:
           needs_any: "Needs attention: all"
           submit: Filter
           more: More filters
+          date_from: From date
+          date_to: To date
+          # Between the two dates of a range.
+          until: to
           amount_min: At least
           amount_max: At most
           count:
@@ -49,6 +55,7 @@ en:
         make_recurring: Make this a recurring expense
       form:
         description_example: "e.g. Coworking space fee"
+        payee_hint: The name of the shop or company
         amount: Amount, tax included
         business_ratio_hint: The share used for the business (1–100%)
         invoice_unset: Not set (not tracked)
@@ -87,6 +94,7 @@ en:
         title: Edit recurring expense
       form:
         description_example: "e.g. rent, internet, electricity"
+        payee_hint: The name of the shop or company
         amount: Amount, tax included
         amount_hint: Enter it if the amount is the same every time. If it changes every time, like electricity or a mobile phone bill, leave it blank and enter it when you record the bill.
         business_ratio_hint: The share used for the business (1–100%). Every bill is recorded with this ratio.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_090000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -201,6 +201,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
     t.integer "recurring_expense_id"
     t.date "recurring_month"
     t.integer "payment_account_id"
+    t.string "payee"
     t.index ["fiscal_year_id"], name: "index_expenses_on_fiscal_year_id"
     t.index ["payment_account_id"], name: "index_expenses_on_payment_account_id"
     t.index ["recurring_expense_id", "recurring_month"], name: "index_expenses_on_recurring_expense_id_and_recurring_month", unique: true
@@ -298,6 +299,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
     t.datetime "updated_at", null: false
     t.integer "book_id", null: false
     t.integer "payment_account_id"
+    t.string "payee"
     t.index ["book_id"], name: "index_recurring_expenses_on_book_id"
     t.index ["payment_account_id"], name: "index_recurring_expenses_on_payment_account_id"
   end

@@ -99,18 +99,19 @@ module Freemon
     end
 
     # A mix of 支払元: the two bank accounts and the owner's own money or card
-    # (事業主借). No 現金: a freelancer's book doesn't manage cash.
+    # (事業主借). No 現金: a freelancer's book doesn't manage cash. Some name a
+    # 支払先 (invented names, no real company) and some leave it blank.
     def seed_expenses(fiscal_year, finished)
       year = fiscal_year.year
       book = fiscal_year.book
       bank, net = book.bank_journal_accounts
       owner = book.owner_account
       [
-        { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10), payment_account: bank },
+        { description: "コワーキングスペース年額", amount: 180_000, category: :office, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 1, 10), payment_account: bank, payee: "ワークラウンジ青葉" },
         { description: "Adobe Creative Cloud", amount: 86_880, category: :software, invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 2, 1), payment_account: net },
-        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15), payment_account: net },
+        { description: "技術書", amount: 12_000, category: :books, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 5, 15), payment_account: net, payee: "ほしぞら書房" },
         { description: "打ち合わせ カフェ代 (レシート)", amount: 2_400, category: :other, invoice_eligible: false, purchase_channel: :in_person, date: Date.new(year, 8, 20), payment_account: owner },
-        { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3), payment_account: owner }
+        { description: "取引先との会食", amount: 18_000, category: :entertainment, invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 10, 3), payment_account: owner, payee: "割烹 うみねこ亭" }
       ].each do |attributes|
         fiscal_year.expenses.create!(attributes) if finished.(attributes[:date])
       end
@@ -125,7 +126,8 @@ module Freemon
                                    invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 3, 1), payment_account: bank)
       fiscal_year.expenses.create!(description: "撮影機材一式", amount: 480_000, category: :equipment, kind: :asset,
                                    accounting_method: :normal_depreciation, useful_life: 5, business_ratio: 100,
-                                   invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 6, 10), payment_account: bank)
+                                   invoice_eligible: true, purchase_channel: :in_person, date: Date.new(year, 6, 10), payment_account: bank,
+                                   payee: "カメラのひかり堂")
       fiscal_year.expenses.create!(description: "モニター", amount: 148_000, category: :equipment, kind: :asset,
                                    accounting_method: :lump_sum_3_year, business_ratio: 100,
                                    invoice_eligible: true, purchase_channel: :online, date: Date.new(year, 9, 5), payment_account: net)
@@ -136,7 +138,7 @@ module Freemon
     # second bank account; the other from whichever is the default.
     def seed_recurring_expenses(book, first_year, finished)
       start = Date.new(first_year.year, 1, 1)
-      internet = book.recurring_expenses.create!(description: "インターネット回線", amount: 6_000, category: :communication,
+      internet = book.recurring_expenses.create!(description: "インターネット回線", payee: "つばめ光ネット", amount: 6_000, category: :communication,
                                           business_ratio: 50, invoice_eligible: true, starts_on: start + 26,
                                           payment_account: book.bank_journal_accounts.second)
       power = book.recurring_expenses.create!(description: "電気代", category: :utilities, business_ratio: 30,

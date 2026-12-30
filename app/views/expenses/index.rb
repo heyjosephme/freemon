@@ -60,6 +60,7 @@ class Views::Expenses::Index < Views::Base
                 elsif expense.receipt_missing?
                   span(class: "ml-2 text-xs text-warning") { "(#{t(".receipt_needed")})" }
                 end
+                div(class: "text-xs text-muted") { expense.payee } if expense.payee
               end
               td(class: td_classes) do
                 render Badge.new(text: expense.category_label, color: :gray)
@@ -122,29 +123,40 @@ class Views::Expenses::Index < Views::Base
   # for a browser without JavaScript.
   def filter_form
     form(action: fiscal_year_expenses_path(@fiscal_year), method: "get", class: "mb-4 space-y-2", data: { controller: "auto-submit" }) do
-      @filter.cleared.each { |name, value| input(type: "hidden", name: name, value: value) } # keeps the sort
+      @filter.cleared.each { |name, value| input(type: "hidden", name: name.to_s, value: value) } # keeps the sort
       div(class: "flex flex-wrap items-center gap-2") do
         input(type: "search", name: "q", value: @filter.q, placeholder: t(".filter.search"), aria_label: t(".filter.search"),
-              class: "w-48 #{INPUT}")
-        filter_select("month", t(".filter.month"), t(".filter.month_any"), month_choices, @filter.month)
+              class: "w-64 #{INPUT}")
+        # A date range replaces the month, so while one is set the month can't be chosen (and says why).
+        filter_select("month", t(".filter.month"), @filter.date_range? ? t(".filter.month_replaced") : t(".filter.month_any"),
+                      month_choices, @filter.month, disabled: @filter.date_range?)
         filter_select("category", t("common.category"), t(".filter.category_any"), Expense.category_choices, @filter.category)
         filter_select("payment_account_id", term(:payment_source), t(".filter.payment_source_any"), payment_source_choices, @filter.payment_account_id)
         filter_select("needs", t(".filter.needs"), t(".filter.needs_any"), needs_choices, @filter.needs)
         button(type: "submit", class: Button.classes(variant: :secondary, size: :sm)) { t(".filter.submit") }
       end
-      details(open: @filter.amount_range?, class: "text-sm text-muted") do
+      details(open: @filter.date_range? || @filter.amount_range?, class: "text-sm text-muted") do
         summary(class: "cursor-pointer w-fit") { t(".filter.more") }
-        div(class: "mt-2 flex flex-wrap items-center gap-2") do
-          span { t("common.amount") }
-          amount_field("amount_min", t(".filter.amount_min"), @filter.amount_min)
-          amount_field("amount_max", t(".filter.amount_max"), @filter.amount_max)
+        div(class: "mt-2 flex flex-wrap items-center gap-x-6 gap-y-2") do
+          div(class: "flex flex-wrap items-center gap-2") do
+            span { t("common.date") }
+            date_field("date_from", t(".filter.date_from"), @filter.date_from)
+            span { t(".filter.until") }
+            date_field("date_to", t(".filter.date_to"), @filter.date_to)
+          end
+          div(class: "flex flex-wrap items-center gap-2") do
+            span { t("common.amount") }
+            amount_field("amount_min", t(".filter.amount_min"), @filter.amount_min)
+            amount_field("amount_max", t(".filter.amount_max"), @filter.amount_max)
+          end
         end
       end
     end
   end
 
-  def filter_select(name, label, blank, choices, selected)
-    select(name: name, aria_label: label, class: "max-w-full #{INPUT}", data: { action: "change->auto-submit#submit" }) do
+  def filter_select(name, label, blank, choices, selected, disabled: false)
+    select(name: name, aria_label: label, disabled: disabled, class: "max-w-full disabled:text-subtle disabled:bg-sunken #{INPUT}",
+           data: { action: "change->auto-submit#submit" }) do
       option(value: "") { blank }
       choices.each do |text, value|
         option(value: value, selected: value.to_s == selected.to_s) { text }
@@ -155,6 +167,10 @@ class Views::Expenses::Index < Views::Base
   def amount_field(name, label, value)
     input(type: "number", name: name, value: value, min: 0, step: 1, inputmode: "numeric", placeholder: label, aria_label: label,
           class: "w-32 #{INPUT}")
+  end
+
+  def date_field(name, label, value)
+    input(type: "date", name: name, value: value&.iso8601, aria_label: label, class: INPUT)
   end
 
   def month_choices = (1..12).map { |month| [ l(Date.new(@fiscal_year.year, month), format: :month), month ] }

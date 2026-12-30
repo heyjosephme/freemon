@@ -11,7 +11,8 @@ class ExpenseFilterTest < ActiveSupport::TestCase
 
     # In person, no receipt, no 支払元.
     @coffee = expense("コーヒー豆 ＡＢＣ", 450, :other, Date.new(2099, 1, 5), purchase_channel: :in_person)
-    @adobe = expense("Adobe CC", 6_000, :software, Date.new(2099, 2, 10), payment_account: @bank, invoice_eligible: true)
+    @adobe = expense("Adobe CC", 6_000, :software, Date.new(2099, 2, 10), payment_account: @bank, invoice_eligible: true,
+                     payee: "ソフト直販ＳＨＯＰ")
     # ¥100,000 or more and still an ordinary expense: 資産？
     @monitor = expense("abcモニター", 120_000, :equipment, Date.new(2099, 2, 20), payment_account: @owner, invoice_eligible: false)
     @pc = expense("ＰＣ", 250_000, :equipment, Date.new(2099, 3, 1), payment_account: @bank, kind: :asset,
@@ -39,6 +40,62 @@ class ExpenseFilterTest < ActiveSupport::TestCase
     assert_equal [ @adobe ], filter(q: "adobe　cc".tr("　", " ")).results
     assert_empty filter(q: "見つからない").results
     assert_predicate filter(q: "abc"), :active?
+  end
+
+  test "q finds text in the 支払先 too, with the same folding" do
+    @stationery.update!(payee: "ﾎｼｿﾞﾗ書房")
+
+    assert_equal [ @adobe ], filter(q: "shop").results
+    assert_equal [ @adobe ], filter(q: "ｿﾌﾄ直販").results
+    assert_equal [ @stationery ], filter(q: "ホシゾラ").results
+    assert_equal [ @stationery ], filter(q: "書房").results
+    assert_equal [ @stationery ], filter(q: "文房").results # still the description
+  end
+
+  test "a date range is inclusive, and either end can stand alone" do
+    assert_equal [ @monitor, @stationery, @adobe ], filter(date_from: "2099-02-10", date_to: "2099-02-20").results
+    assert_equal [ @pc, @monitor ], filter(date_from: "2099-02-20").results
+    assert_equal [ @rent, @coffee ], filter(date_to: "2099-01-27").results
+    assert_equal [ @rent ], filter(date_from: "2099/1/27", date_to: "２０９９-０１-２７").results
+    assert_predicate filter(date_to: "2099-01-27"), :active?
+    assert_predicate filter(date_to: "2099-01-27"), :date_range?
+  end
+
+  test "a range the wrong way round finds nothing, and an invalid date is ignored" do
+    reversed = filter(date_from: "2099-03-01", date_to: "2099-01-01")
+    assert_empty reversed.results
+    assert_predicate reversed, :active?
+    assert_equal({ date_from: "2099-03-01", date_to: "2099-01-01" }, reversed.to_params)
+
+    [ "2099-02-30", "2099-13-01", "yesterday", "20990210", "2099-02", "0000-00-00", [ "2099-02-10" ], { a: "2099-02-10" } ].each do |junk|
+      filter = filter(date_from: junk, date_to: junk)
+      assert_not filter.active?, junk.inspect
+      assert_equal 6, filter.results.size
+    end
+
+    half = filter(date_from: "nonsense", date_to: "2099-01-27")
+    assert_nil half.date_from
+    assert_equal [ @rent, @coffee ], half.results
+  end
+
+  test "a date range replaces the month, which leaves the clean params" do
+    filter = filter(month: "1", date_from: "2099-02-01", date_to: "2099-02-28")
+    assert_nil filter.month
+    assert_equal [ @monitor, @stationery, @adobe ], filter.results
+    assert_equal({ date_from: "2099-02-01", date_to: "2099-02-28" }, filter.to_params)
+
+    assert_equal({ date_to: "2099-02-28" }, filter(month: "1", date_to: "2099-02-28").to_params)
+    assert_equal({ month: 1 }, filter(month: "1", date_from: "2099-02-31").to_params) # an invalid date replaces nothing
+  end
+
+  test "date, amount and 支払先 together" do
+    @rent.update!(payee: "青葉不動産管理")
+    @pc.update!(payee: "青葉電機")
+
+    filter = filter(date_from: "2099-01-01", date_to: "2099-02-28", amount_min: "100000", amount_max: "200000", q: "青葉")
+    assert_equal [ @rent ], filter.results
+    assert_equal({ q: "青葉", date_from: "2099-01-01", date_to: "2099-02-28", amount_min: 100_000, amount_max: 200_000 }, filter.to_params)
+    assert_equal [ @pc, @rent ], filter(date_from: "2099-01-01", amount_min: "100000", q: "青葉").results
   end
 
   test "month is the month of the expense's date" do

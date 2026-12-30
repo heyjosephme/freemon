@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 # Expenses from a CSV with the columns 日付,内容,金額 (tax-included), plus the
-# optional カテゴリ, 按分率, インボイス and 購入方法:
+# optional 支払先, カテゴリ, 按分率, インボイス and 購入方法:
 #
 #   日付,内容,金額,カテゴリ,按分率,インボイス,購入方法
 #   2026-07-01,MacBook Pro,298000,備品,80%,y,オンライン
 #   2026-08-15,技術書,3520,書籍,,,店頭
 #
-# Blank cells mean その他, 100% and 店頭・対面. インボイス is y (あり) or n (なし),
+# 支払先 is who was paid, blank or absent for none. Blank cells mean その他, 100% and 店頭・対面. インボイス is y (あり) or n (なし),
 # with ○/× and yes/no also accepted; a blank cell, "null" or a missing column
 # leaves it unset (nil), like a new expense in the form. 支払元 is the book's
 # default (its default bank account, else 現金), as on the form.
@@ -19,6 +19,7 @@ class ExpenseImport < CsvImport
     date: { names: [ "日付", "date" ], required: true },
     description: { names: [ "内容", "摘要", "品目", "description" ], required: true },
     amount: { names: [ "金額", "金額(税込)", "amount" ], required: true },
+    payee: { names: [ "支払先", "payee" ] },
     category: { names: [ "カテゴリ", "カテゴリー", "category" ] },
     business_ratio: { names: [ "按分率", "家事按分", "事業割合", "business_ratio" ] },
     invoice_eligible: { names: [ "インボイス", "インボイス対応", "invoice", "invoice_eligible" ] },
@@ -76,6 +77,7 @@ class ExpenseImport < CsvImport
     details = [ Expense.category_name(row[:category]), asset, "按分#{row[:business_ratio]}%" ]
     details << { true => "インボイスあり", false => "インボイスなし" }[row[:invoice_eligible]]
     details << "オンライン" if row[:purchase_channel] == "online"
+    details << "支払先: #{row[:payee]}" if row[:payee]
     format("%s  %12s  %s（%s）", row[:date], yen(row[:amount]), row[:description], details.compact.join("、"))
   end
 
@@ -91,6 +93,7 @@ class ExpenseImport < CsvImport
       date: date_value(values[:date], errors),
       description: text_value(values[:description], "内容", errors),
       amount: amount_value(values[:amount], errors),
+      payee: values[:payee], # trimmed, and nil when blank, by the model
       category: category_value(values[:category], errors),
       business_ratio: ratio_value(values[:business_ratio], errors),
       invoice_eligible: invoice_value(values[:invoice_eligible], errors),

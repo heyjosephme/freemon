@@ -5,8 +5,10 @@
 # checked against a list, and a value that isn't on it is dropped as if it
 # had never been sent, so a stale or made-up link still shows a list.
 #
-#   q                    text in the description, ignoring case and full/half width
+#   q                    text in the description or the 支払先, ignoring case and full/half width
 #   month                1–12, of the expense's own date
+#   date_from / date_to  on the expense's date, inclusive, either one alone; given
+#                        either, month is dropped, so the two never disagree
 #   category             one of Expense::CATEGORY_ORDER
 #   payment_account_id   one of #payment_sources, or "none" (no 支払元 recorded)
 #   amount_min / _max    on Expense#amount, inclusive
@@ -16,7 +18,7 @@
 # The book is handed in (it never reads Current), and is only asked for the
 # accounts a 支払元 can be.
 class ExpenseFilter
-  FILTERS = %i[q month category payment_account_id amount_min amount_max needs].freeze
+  FILTERS = %i[q month date_from date_to category payment_account_id amount_min amount_max needs].freeze
   KEYS = [ *FILTERS, :sort, :dir ].freeze
   # needs => the scope of Expense that finds them.
   NEEDS = { "receipt" => :receipt_missing, "no_invoice" => :no_invoice, "asset_check" => :asset_check }.freeze
@@ -31,7 +33,9 @@ class ExpenseFilter
     @expenses = expenses
     @book = book
     @q = text(params, :q)&.first(Q_LIMIT)
-    @month = number(params, :month)&.then { |month| month if month.between?(1, 12) }
+    @date_from = date(params, :date_from)
+    @date_to = date(params, :date_to)
+    @month = number(params, :month)&.then { |month| month if month.between?(1, 12) } unless date_range?
     @category = text(params, :category).presence_in(Expense::CATEGORY_ORDER)
     @payment_account_id = payment_source(text(params, :payment_account_id))
     @amount_min = number(params, :amount_min)
@@ -46,7 +50,7 @@ class ExpenseFilter
     @results ||= begin
       rows = narrowed.order(sort => dir, id: dir).to_a
       wanted = q && self.class.fold(q)
-      wanted ? rows.select { |expense| self.class.fold(expense.description).include?(wanted) } : rows
+      wanted ? rows.select { |expense| [ expense.description, expense.payee ].any? { |text| self.class.fold(text).include?(wanted) } } : rows
     end
   end
 
@@ -55,9 +59,12 @@ class ExpenseFilter
 
   def amount_range? = !!(amount_min || amount_max)
 
+  def date_range? = !!(date_from || date_to)
+
   # What a link back to this list carries: only what was understood, without the defaults.
   def to_params
-    FILTERS.to_h { |key| [ key, public_send(key) ] }.compact.merge(sort_params)
+    FILTERS.to_h { |key| [ key, public_send(key) ] }.compact.transform_values { |value| value.is_a?(Date) ? value.iso8601 : value }
+           .merge(sort_params)
   end
 
   # The same list sorted by `column`: the other way round when it already is.
@@ -106,6 +113,7 @@ class ExpenseFilter
   def narrowed
     scope = @expenses
     scope = scope.where("CAST(strftime('%m', expenses.date) AS INTEGER) = ?", month) if month
+    scope = scope.where(date: date_from..date_to) if date_range? # the wrong way round, it finds nothing
     scope = scope.where(category: category) if category
     scope = scope.where(payment_account_id: payment_account_id == NONE ? nil : payment_account_id) if payment_account_id
     scope = scope.where(amount: amount_min..amount_max) if amount_range?
@@ -131,6 +139,12 @@ class ExpenseFilter
   def number(params, key)
     digits = text(params, key)&.delete(",¥ ")
     digits.to_i if digits&.match?(/\A\d{1,12}\z/)
+  end
+
+  # A day as a date field sends it (2099-02-03; slashes too), or nil when there is no such day.
+  def date(params, key)
+    year, month, day = text(params, key)&.match(%r{\A(\d{4})[-/](\d{1,2})[-/](\d{1,2})\z})&.captures&.map(&:to_i)
+    Date.new(year, month, day) if year && Date.valid_date?(year, month, day)
   end
 
   # An account's id only when it is one of the choices; "none" always.

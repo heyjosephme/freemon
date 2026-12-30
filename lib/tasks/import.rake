@@ -70,7 +70,7 @@ namespace :revenues do
 end
 
 namespace :expenses do
-  desc "Import expenses from a CSV (日付,内容,金額 + optional カテゴリ,按分率,インボイス); dry run unless COMMIT=1. Usage: bin/rails expenses:import FILE=expenses.csv [BOOK=id] [COMMIT=1]"
+  desc "Import expenses from a CSV (日付,内容,金額 + optional 支払先,カテゴリ,按分率,インボイス); dry run unless COMMIT=1. Usage: bin/rails expenses:import FILE=expenses.csv [BOOK=id] [COMMIT=1]"
   task import: :environment do
     run_csv_import.(ExpenseImport, task: "expenses:import", noun: "経費", example: "expenses.csv")
   end

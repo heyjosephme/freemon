@@ -19,10 +19,32 @@ class ExpenseImportTest < ActiveSupport::TestCase
 
     assert_not import.errors?
     assert_equal({ date: Date.new(2030, 7, 1), description: "MacBook Pro", amount: 298_000, category: "equipment",
-                   business_ratio: 80, invoice_eligible: true, purchase_channel: "online",
+                   business_ratio: 80, invoice_eligible: true, purchase_channel: "online", payee: nil,
                    payment_account: nil, # no bank account, and the book doesn't manage cash: the plain 普通預金
                    kind: "ordinary", accounting_method: nil, useful_life: nil },
                  import.rows.first.attributes)
+  end
+
+  test "支払先 is an optional column: trimmed, empty for a blank cell, and a file without it reads as before" do
+    import = import_csv(<<~CSV)
+      日付,内容,支払先,金額
+      2030-07-01,技術書,　ほしぞら書房 ,3520
+      2030-07-02,文房具,,880
+    CSV
+
+    assert_not import.errors?
+    assert_equal [ "ほしぞら書房", nil ], import.rows.map { |row| row[:payee] }
+    assert_match "支払先: ほしぞら書房", import.describe(import.rows.first)
+    assert_no_match "支払先", import.describe(import.rows.last)
+    import.save!
+    assert_equal [ "ほしぞら書房", nil ], @fiscal_year.expenses.order(:date).pluck(:payee)
+
+    without = import_csv("日付,内容,金額\n2030-08-01,切手,840\n")
+    assert_not without.errors?
+    without.save!
+    assert_nil @fiscal_year.expenses.find_by!(description: "切手").payee
+
+    assert_predicate import_csv("日付,内容,金額,支払先\n2030-09-01,長い,100,#{"あ" * 101}\n"), :errors?
   end
 
   test "in a book that manages cash and has no bank account, 支払元 is 現金" do

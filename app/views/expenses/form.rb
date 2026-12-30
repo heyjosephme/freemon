@@ -14,10 +14,14 @@ class Views::Expenses::Form < Views::Base
 
     form_with(model: @expense, url: url, class: "max-w-2xl space-y-6") do |f|
       input(type: "hidden", name: "return_to", value: @return_to) if @return_to
-      # The list's filters, so saving goes back to the list as it was.
-      @list_params.each { |name, value| input(type: "hidden", name: name, value: value) }
+      # The list's filters, so saving goes back to the list as it was. The name as a
+      # string: Phlex writes a symbol with dashes (amount-min).
+      @list_params.each { |name, value| input(type: "hidden", name: name.to_s, value: value) }
       render Card.new do
         field(f, :description, t("common.description"), type: :text_field, placeholder: t(".description_example"))
+        field(f, :payee, term(:payee), type: :text_field, maxlength: Expense::PAYEE_LENGTH, list: PayeeSuggestions::ID,
+          autocomplete: "off", hint: t(".payee_hint"))
+        render PayeeSuggestions.new(book: @fiscal_year.book)
         field(f, :amount, t(".amount"), type: :number_field, min: 1, placeholder: "¥")
         field(f, :date, t("common.date"), type: :date_field)
 

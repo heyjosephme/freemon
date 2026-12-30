@@ -9,6 +9,9 @@ class Views::RecurringExpenses::Form < Views::Base
     form_with(model: @recurring_expense, class: "max-w-2xl space-y-6") do |f|
       render Card.new do
         field(f, :description, t("common.description"), type: :text_field, placeholder: t(".description_example"))
+        field(f, :payee, term(:payee), type: :text_field, maxlength: Expense::PAYEE_LENGTH, list: PayeeSuggestions::ID,
+          autocomplete: "off", hint: t(".payee_hint"))
+        render PayeeSuggestions.new(book: @recurring_expense.book)
         field(f, :amount, t(".amount"), type: :number_field, min: 1, placeholder: "¥",
           hint: t(".amount_hint"))
         select_field(f, :category, t("common.category"), Expense.category_choices)

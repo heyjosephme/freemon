@@ -25,9 +25,11 @@ ja:
         filtered_paid_total: 絞り込み結果の合計（支払額）
         filtered_deducted_total: 絞り込み結果の経費計上額（按分・償却後）
         filter:
-          search: 内容で検索
+          search: 内容・支払先で検索
           month: 月
           month_any: "月: すべて"
+          # In its place while a date range is set, with the month disabled.
+          month_replaced: 期間を指定中
           category_any: "カテゴリ: すべて"
           payment_source_any: "支払元: すべて"
           no_payment_source: 支払元の記録なし
@@ -35,6 +37,10 @@ ja:
           needs_any: "要確認: すべて"
           submit: 絞り込む
           more: その他の条件
+          date_from: 開始日
+          date_to: 終了日
+          # Between the two dates of a range.
+          until: "〜"
           amount_min: 下限
           amount_max: 上限
           count:
@@ -48,6 +54,7 @@ ja:
         make_recurring: 定期経費にする
       form:
         description_example: "例: コワーキングスペース利用料"
+        payee_hint: お店や会社の名前
         amount: 金額 税込
         business_ratio_hint: 事業で使用している割合 (1-100%)
         invoice_unset: 未設定（管理しない）
@@ -86,6 +93,7 @@ ja:
         title: 定期経費の編集
       form:
         description_example: "例: 家賃、インターネット、電気代"
+        payee_hint: お店や会社の名前
         amount: 金額 税込
         amount_hint: 毎回同じ金額なら入力します。電気代・携帯代など毎回変わるなら空欄にして、登録のときに入力します。
         business_ratio_hint: 事業で使用している割合 (1-100%)。毎回この割合で登録されます。
