@@ -103,7 +103,7 @@ class JournalHistoryPagesTest < ActionDispatch::IntegrationTest
 
       book.accounts.ordered.each do |ledger_account|
         get general_ledger_fiscal_year_url(fiscal_year, account_id: ledger_account.id)
-        closing = css_select("#closing-balance td").last&.text&.strip
+        closing = css_select(".closing-balance td").last&.text&.strip
 
         if ledger_account.asset? || ledger_account.liability?
           expected = report.closing_balance(ledger_account)
@@ -118,15 +118,15 @@ class JournalHistoryPagesTest < ActionDispatch::IntegrationTest
 
     # The first year opens with nothing brought forward; the second brings the first's bank balance.
     get general_ledger_fiscal_year_url(first, account_id: account("102").id)
-    assert_select "#brought-forward", count: 0
+    assert_select ".brought-forward", count: 0
     get general_ledger_fiscal_year_url(second, account_id: account("102").id)
-    assert_select "#brought-forward td", text: "前期繰越"
-    assert_select "#brought-forward td", text: "#{second.year}-01-01"
-    assert_select "#brought-forward td", text: yen(BalanceSheetReport.new(first).closing_balance(account("102")))
+    assert_select ".brought-forward td", text: "前期繰越"
+    assert_select ".brought-forward td", text: "#{second.year}-01-01"
+    assert_select ".brought-forward td", text: yen(BalanceSheetReport.new(first).closing_balance(account("102")))
     # 事業主貸 and 事業主借 start every year at nothing, as on the sheet.
     %w[190 290].each do |code|
       get general_ledger_fiscal_year_url(third, account_id: account(code).id)
-      assert_select "#brought-forward", count: 0
+      assert_select ".brought-forward", count: 0
     end
   end
 
@@ -136,21 +136,21 @@ class JournalHistoryPagesTest < ActionDispatch::IntegrationTest
     # 買掛金 opened with a balance and nothing ever touched it.
     payable = account("201")
     get general_ledger_fiscal_year_url(second, account_id: payable.id)
-    assert_select "#brought-forward td", text: "前期繰越"
-    assert_select "#brought-forward td", text: yen(30_000)
-    assert_select "#closing-balance td", text: yen(30_000)
+    assert_select ".brought-forward td", text: "前期繰越"
+    assert_select ".brought-forward td", text: yen(30_000)
+    assert_select ".closing-balance td", text: yen(30_000)
     assert_select "p", text: "この勘定科目の取引はありません。", count: 0
     assert_select "tbody tr", count: 1
 
     # In the book's first year it had its opening entry, and nothing was brought forward.
     get general_ledger_fiscal_year_url(first, account_id: payable.id)
-    assert_select "#brought-forward", count: 0
-    assert_select "#closing-balance td", text: yen(30_000)
+    assert_select ".brought-forward", count: 0
+    assert_select ".closing-balance td", text: yen(30_000)
 
     # 現金 was never used.
     get general_ledger_fiscal_year_url(second, account_id: account("101").id)
     assert_select "p", text: "この勘定科目の取引はありません。"
-    assert_select "#closing-balance", count: 0
+    assert_select ".closing-balance", count: 0
   end
 
   # --- an entry's history

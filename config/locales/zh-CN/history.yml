@@ -63,12 +63,27 @@ zh-CN:
       clear: 清除条件
       count:
         other: "找到%{count}条（共%{total}条）"
+    print_button:
+      print: 打印
+    print_heading:
+      printed_on: 打印日期
+      book: "账簿：%{name}"
+      conditions: "条件：%{conditions}"
+      # Between two conditions.
+      separator: "、"
+      dates: "日期 %{from}〜%{to}"
+      amounts: "金额 %{from}〜%{to}"
+      keyword: "“%{text}”"
   views:
     fiscal_years:
       general_ledger:
+        whole: 显示全部科目（打印用）
         none_found: 没有符合条件的交易。
         # Under a searched account: the totals of the rows found, in place of 期末残高.
         found_totals: 符合条件的合计
+      whole_ledger:
+        empty: 这个年度还没有会计分录（仕訳）。
+        hint: 有会计分录（仕訳）或上期结转（前期繰越）的全部会计科目（勘定科目）。打印时每个科目另起一页。
     journal_entries:
       index:
         none_found: 没有符合条件的会计分录（仕訳）。

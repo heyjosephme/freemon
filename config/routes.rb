@@ -52,6 +52,8 @@ Rails.application.routes.draw do
       get :tax_summary
       get :journal
       get :general_ledger
+      # Every account's page at once, for printing.
+      get "general_ledger/all", action: :whole_ledger, as: :whole_ledger
       get :income_statement
       get :balance_sheet
       get :depreciation

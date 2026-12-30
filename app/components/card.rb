@@ -6,7 +6,8 @@ class Components::Card < Components::Base
   end
 
   def view_template(&block)
-    div(class: "bg-surface rounded-lg border border-line p-6") do
+    # On paper a card is only its content: no frame, no padding to lose width to.
+    div(class: "bg-surface rounded-lg border border-line p-6 print:border-0 print:p-0") do
       if @title
         h2(class: "text-base font-semibold text-ink mb-4") { @title }
       end

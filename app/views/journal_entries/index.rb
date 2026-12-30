@@ -1,16 +1,19 @@
 # frozen_string_literal: true
 
 class Views::JournalEntries::Index < Views::Base
-  def initialize(fiscal_year:, filter:, corrected: Set.new, deleted: 0)
+  def initialize(fiscal_year:, filter:, identity:, corrected: Set.new, deleted: 0)
     @fiscal_year = fiscal_year
     @filter = filter # the year's entries, and what the search asked of them (JournalFilter)
     @journal_entries = filter.results
+    @identity = identity # whose books, for the printed page
     @corrected = corrected # the 伝票番号 of the entries corrected since they were first recorded
     @deleted = deleted     # how many of the year's entries were deleted
   end
 
   def view_template
+    render PrintHeading.new(identity: @identity, filter: @filter)
     render PageHeader.new(title: t("common.year_title", year: @fiscal_year.year, title: term(:journal)), back_path: fiscal_year_path(@fiscal_year)) do
+      render PrintButton.new
       if @deleted.positive?
         a(href: deleted_journal_entries_path(year: @fiscal_year.year), class: "#{LINK} text-sm self-center whitespace-nowrap") { t(".deleted", count: @deleted) }
       end
@@ -31,13 +34,12 @@ class Views::JournalEntries::Index < Views::Base
               th(class: "#{th_classes} text-right") { t(".debit_amount") }
               th(class: th_classes) { t(".credit_account") }
               th(class: "#{th_classes} text-right") { t(".credit_amount") }
-              th(class: th_classes) { "" }
+              th(class: "#{th_classes} print:hidden") { "" }
             end
           end
-          tbody(class: "divide-y divide-line") do
-            @journal_entries.each do |je|
-              render_journal_entry(je)
-            end
+          # A body per entry: paper breaks between entries, never inside one.
+          @journal_entries.each do |je|
+            tbody(class: "divide-y divide-line break-inside-avoid") { render_journal_entry(je) }
           end
         end
       end
@@ -90,7 +92,7 @@ class Views::JournalEntries::Index < Views::Base
         td(class: "#{td_classes} text-right") { credit ? yen(credit.amount) : "" }
 
         if i == 0
-          td(class: "#{td_classes} text-right", rowspan: max_lines > 1 ? max_lines : nil) do
+          td(class: "#{td_classes} text-right print:hidden", rowspan: max_lines > 1 ? max_lines : nil) do
             if je.manual?
               a(href: edit_fiscal_year_journal_entry_path(@fiscal_year, je, @filter.to_params), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
             end
@@ -102,10 +104,10 @@ class Views::JournalEntries::Index < Views::Base
 
 
   def th_classes
-    "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider"
+    "px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider print:px-2 print:py-1"
   end
 
   def td_classes
-    "px-4 py-3 text-sm tabular-nums text-ink"
+    "px-4 py-3 text-sm tabular-nums text-ink print:px-2 print:py-1"
   end
 end

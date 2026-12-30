@@ -34,7 +34,7 @@ class Components::Sidebar < Components::Base
   end
 
   def view_template
-    nav(class: "flex flex-wrap items-center border-b border-line bg-surface lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-b-0 lg:border-r") do
+    nav(class: "print:hidden flex flex-wrap items-center border-b border-line bg-surface lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-b-0 lg:border-r") do
       div(class: "flex min-w-0 flex-1 items-center justify-between gap-4 px-4 pt-4 lg:block lg:flex-none lg:px-5 lg:pt-6") do
         a(href: root_path, class: "font-display text-2xl font-semibold tracking-wide text-primary") { "Freemon" }
         div(class: "flex items-center gap-2 lg:mt-4 lg:block lg:space-y-2") do

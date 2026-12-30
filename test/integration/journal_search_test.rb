@@ -122,14 +122,14 @@ class JournalSearchTest < ActionDispatch::IntegrationTest
     get general_ledger_fiscal_year_url(@fiscal_year, account_id: bank.id)
     whole = ledger_rows
     assert_equal [ -10_000, -12_000, -62_000, -64_000 ], whole.map(&:last)
-    assert_select "#closing-balance td", text: "-¥64,000"
+    assert_select ".closing-balance td", text: "-¥64,000"
 
     get general_ledger_fiscal_year_url(@fiscal_year, account_id: bank.id), params: { date_from: "2028-02-01", date_to: "2028-02-29" }
 
     assert_equal [ [ number(@paper), -12_000 ], [ number(@manual), -62_000 ] ], ledger_rows # as in the whole list, not counted from zero
-    assert_select "#closing-balance", count: 0
-    assert_select "#found-totals td", text: "該当分の合計"
-    assert_equal [ "¥0", "¥52,000" ], css_select("#found-totals td")[1, 2].map { |cell| cell.text.strip } # 借方, 貸方: 2,000 + 50,000
+    assert_select ".closing-balance", count: 0
+    assert_select ".found-totals td", text: "該当分の合計"
+    assert_equal [ "¥0", "¥52,000" ], css_select(".found-totals td")[1, 2].map { |cell| cell.text.strip } # 借方, 貸方: 2,000 + 50,000
     assert_select "#journal-search-count", text: "2件が該当（全4件）"
     assert_select "#journal-search input[type=hidden][name=account_id][value=?]", bank.id.to_s
     assert_select "form[data-controller=auto-submit] input[type=hidden][name=date_from][value='2028-02-01']", 1, "another account is searched the same way"
@@ -141,15 +141,15 @@ class JournalSearchTest < ActionDispatch::IntegrationTest
     bank = account("102")
 
     get general_ledger_fiscal_year_url(following, account_id: bank.id)
-    assert_select "#brought-forward td", text: "-¥64,000"
+    assert_select ".brought-forward td", text: "-¥64,000"
 
     get general_ledger_fiscal_year_url(following, account_id: bank.id), params: { q: "来年" }
-    assert_select "#brought-forward", count: 0
+    assert_select ".brought-forward", count: 0
     assert_equal [ -65_000 ], ledger_rows.map(&:last), "the balance still starts from what was brought forward"
 
     get general_ledger_fiscal_year_url(following, account_id: bank.id), params: { q: "どこにもない" }
     assert_select "p", text: "条件に合う取引はありません。"
-    assert_select "#found-totals", count: 0
+    assert_select ".found-totals", count: 0
   end
 
   test "the same number of queries whether a search finds few entries or many" do
@@ -182,7 +182,7 @@ class JournalSearchTest < ActionDispatch::IntegrationTest
 
   # [伝票番号, 残高] of each row the 総勘定元帳 lists.
   def ledger_rows
-    css_select("tbody tr:not(#brought-forward)").map do |row|
+    css_select("tbody tr:not(.brought-forward)").map do |row|
       [ row.at_css("td a")&.text.to_i, row.css("td").last.text.delete("¥,").to_i ]
     end.then { |rows| rows.all? { |entry, _| entry.positive? } ? rows : flunk("a row without its number") }
   end

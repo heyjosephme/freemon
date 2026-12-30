@@ -63,12 +63,27 @@ ja:
       clear: 条件をクリア
       count:
         other: "%{count}件が該当（全%{total}件）"
+    print_button:
+      print: 印刷
+    print_heading:
+      printed_on: 印刷日
+      book: "帳簿: %{name}"
+      conditions: "条件: %{conditions}"
+      # Between two conditions.
+      separator: "、"
+      dates: "日付 %{from}〜%{to}"
+      amounts: "金額 %{from}〜%{to}"
+      keyword: "「%{text}」"
   views:
     fiscal_years:
       general_ledger:
+        whole: 全科目を表示（印刷用）
         none_found: 条件に合う取引はありません。
         # Under a searched account: the totals of the rows found, in place of 期末残高.
         found_totals: 該当分の合計
+      whole_ledger:
+        empty: この年の仕訳はまだありません。
+        hint: 仕訳または前期繰越のあるすべての勘定科目です。印刷すると勘定科目ごとに改ページされます。
     journal_entries:
       index:
         none_found: 条件に合う仕訳はありません。

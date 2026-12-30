@@ -97,3 +97,20 @@
     --tw-numeric-figure: lining-nums;
   }
 }
+
+/*
+ * Paper. The books (仕訳帳, 総勘定元帳) are printed with the browser's own
+ * print: the views hide what is for the screen (print:hidden) and keep an
+ * entry on one sheet (break-inside-avoid). A table's heading rows repeat on
+ * every sheet by themselves, as long as nothing around the table clips it.
+ */
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  html {
+    font-size: 11px;
+  }
+}
+

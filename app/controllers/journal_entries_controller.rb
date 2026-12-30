@@ -9,7 +9,7 @@ class JournalEntriesController < ApplicationController
     versions = Current.book.ledger_versions
     filter = JournalFilter.new(@journal_entries, params, payees: JournalFilter.payees(Current.book, @journal_entries))
     render Views::JournalEntries::Index.new(
-      fiscal_year: @fiscal_year, filter: filter,
+      fiscal_year: @fiscal_year, filter: filter, identity: print_identity,
       corrected: versions.corrected(@journal_entries.map(&:number)), deleted: versions.deletions.in_year(@fiscal_year.year).count
     )
   end

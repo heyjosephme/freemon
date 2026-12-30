@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class FiscalYearsController < ApplicationController
-  before_action :set_fiscal_year, only: [ :show, :edit, :update, :destroy, :tax_summary, :journal, :general_ledger, :income_statement, :balance_sheet, :depreciation, :fixed_asset_tax, :cashflow, :tax_reserve, :tax_saving ]
+  before_action :set_fiscal_year, only: [ :show, :edit, :update, :destroy, :tax_summary, :journal, :general_ledger, :whole_ledger, :income_statement, :balance_sheet, :depreciation, :fixed_asset_tax, :cashflow, :tax_reserve, :tax_saving ]
 
   def index
     @fiscal_years = fiscal_years.order(year: :desc)
@@ -82,9 +82,28 @@ class FiscalYearsController < ApplicationController
     render Views::FiscalYears::GeneralLedger.new(
       fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts,
       filter: JournalFilter.new(entries, params, payees: JournalFilter.payees(Current.book, entries), account: @account),
+      identity: print_identity,
       # 前期繰越, from the figures the 貸借対照表 is made of.
       brought_forward: (@account ? BalanceSheetReport.new(@fiscal_year).opening_balance(@account) : 0),
       corrected: Current.book.ledger_versions.corrected(entries.map(&:number))
+    )
+  end
+
+  # The whole 総勘定元帳, an account after another, to print: those with an entry in the year or a
+  # balance brought forward. One load of the year's entries; the balances are the 貸借対照表's.
+  def whole_ledger
+    entries = @fiscal_year.journal_entries.includes(lines: :account).chronological.to_a
+    report = BalanceSheetReport.new(@fiscal_year)
+    by_account = entries.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |entry, found|
+      entry.lines.map(&:account_id).uniq.each { |id| found[id] << entry }
+    end
+    pages = Current.book.accounts.ordered.filter_map do |account|
+      brought_forward = report.opening_balance(account)
+      [ account, by_account[account.id], brought_forward ] if by_account.key?(account.id) || brought_forward != 0
+    end
+    render Views::FiscalYears::WholeLedger.new(
+      fiscal_year: @fiscal_year, pages: pages, payees: JournalFilter.payees(Current.book, entries),
+      corrected: Current.book.ledger_versions.corrected(entries.map(&:number)), identity: print_identity
     )
   end
 

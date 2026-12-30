@@ -25,6 +25,15 @@ class ApplicationController < ActionController::Base
 
   private
 
+  PrintIdentity = Data.define(:names, :book_name)
+
+  # Whose books a printed page says they are: the 屋号 and 氏名 of 事業者情報 when they are saved,
+  # otherwise the book's name; and the book's name as well for someone who has several books.
+  def print_identity
+    names = Current.book.business_profile&.names.presence
+    PrintIdentity.new(names: names || [ Current.book.name ], book_name: (Current.book.name if names && navbar_books.size > 1))
+  end
+
   def name_ledger_actor
     LedgerHistory.actor = Current.user
     yield
