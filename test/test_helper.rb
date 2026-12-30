@@ -24,6 +24,22 @@ module ActiveSupport
 
     teardown { Rails.configuration.x.mail = false }
 
+    # Whatever a test did to the books, every journal entry is what its latest
+    # version in the history says (LedgerHistory.inconsistencies), so a way of
+    # writing an entry that leaves no version fails the test that uses it. A
+    # test that goes around the history on purpose says `journal_tampered_with`.
+    teardown :assert_journal_matches_its_history
+
+    def journal_tampered_with = @journal_tampered_with = true
+
+    def assert_journal_matches_its_history
+      return if @journal_tampered_with || !(JournalEntry.exists? || LedgerVersion.exists?)
+
+      Book.find_each do |book|
+        assert_empty LedgerHistory.inconsistencies(book), "book #{book.id}: the journal and its history disagree"
+      end
+    end
+
     # The instance sends mail (Freemon::Mail.enabled?), until the test ends.
     def turn_mail_on = Rails.configuration.x.mail = true
 

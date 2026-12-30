@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class FiscalYear < ApplicationRecord
+  include CausesLedgerChanges
+
   belongs_to :book
   has_one :salary_income, dependent: :destroy
   has_many :revenues, dependent: :destroy

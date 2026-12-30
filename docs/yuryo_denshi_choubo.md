@@ -14,6 +14,8 @@ The goal: a sole proprietor who keeps their books in Freemon can meet the 優良
 - **`user_id`** is recorded on every version.
 - **Entry cycle:** monthly, finished by the end of the following month. That is the 事務手続 template's default; each user can change theirs, within the two months of B3.
 - The unclear points go to the 税務署 or a 税理士 before step 11 and before any wording reaches users (§8, in Japanese).
+- **No way down.** The history's migration is irreversible: a mistake is undone by restoring the snapshot taken before the update, or fixed by a reviewed forward migration. 2027 is the rehearsal year.
+- **Steps 2, 2b and 3 are released together**, so no real book runs with part of the history.
 
 ## 1. Sources
 
@@ -164,13 +166,13 @@ What the sources ask **of the software**: that corrections and deletions made th
 
 **Keeping the triggers in place.** `db/schema.rb` cannot carry them: Rails' Ruby schema dump has no triggers, so a database made by `db:schema:load` or `db:prepare` (every new install, the Docker entrypoint, every test database) would have the table and no guard, and a migration alone would only ever cover databases that already existed. Switching to `structure.sql` would carry them but needs the `sqlite3` command wherever a schema is loaded, for one table's sake. Instead the triggers are owned by code, not by the schema file:
 
-- `LedgerHistory.guard!` runs `CREATE TRIGGER IF NOT EXISTS` for both triggers. It is idempotent and keeps no memory of having run.
-- It is called from three places: the migration that creates the table (before it writes the baseline rows); at boot, when the table exists; and **by `LedgerHistory.record` itself, inside the transaction of every write**. The last is the invariant: the only code that inserts a history row installs the guard first, so no database, however it was made, can hold a row without the triggers.
-- **Tests, on freshly loaded databases:** the ordinary test databases are made by schema load, so one test there records a version and expects `UPDATE` and `DELETE` on it to raise; a second, in a subprocess like the migration tests, runs `db:schema:load` into a scratch database, boots, and expects both triggers in `sqlite_master` before anything was written. A third reads the source and fails on `DROP TRIGGER` anywhere in `app/`, `lib/` or `db/`.
+- `Freemon::LedgerGuard.install` runs `CREATE TRIGGER IF NOT EXISTS` for the four triggers (no update; no delete; no insert that names an existing id, which is how `INSERT OR REPLACE` would overwrite a row without firing the delete trigger; versions of a record in order). It is idempotent and keeps no memory of having run.
+- It is called from three places: the migration that creates the table (before it writes the baseline rows); at boot, when the table exists (not in the test environment); and **by `LedgerHistory.record` itself, inside the transaction of every write**. The last is the invariant: the only code that inserts a history row installs the guard first, so no database, however it was made, can hold a row without the triggers.
+- **Tests, on freshly loaded databases:** the ordinary test databases are made by schema load, so one test there records a version and expects `UPDATE` and `DELETE` on it to raise; a second, in a production subprocess, runs `db:prepare` into a scratch folder, boots, and expects the triggers in `sqlite_master` before anything was written, then tries every rewrite and the demo's reset against it. A third reads the source and fails on `DROP TRIGGER` anywhere in `app/`, `lib/` or `db/`.
 
 **The demo's nightly reset** (`Freemon::Demo.reset!`) deletes every table's rows, which the triggers would refuse. The reset gets no way around them. Instead:
 
-- **In demo mode `guard!` does nothing**, so a database that has only ever been the demo's has no triggers, and `reset!` deletes `ledger_versions` like any other table. The demo holds sample data and nobody's books.
+- **In demo mode `install` does nothing**, so a database that has only ever been the demo's has no triggers, and `reset!` deletes `ledger_versions` like any other table. The demo holds sample data and nobody's books.
 - **No code anywhere drops or disables the triggers**, `reset!` included (the source test above holds that).
 - So a database that has ever run outside the demo keeps its triggers for good, and if `DEMO_MODE` were set on it by mistake, `reset!` would fail at `ledger_versions` and its transaction would roll everything back. That is a fourth guard beside the three the reset has, and the opposite of a way around.
 - A demo database later run as a hosted instance gets the triggers at its first boot.
@@ -191,17 +193,20 @@ ledger_versions
   version                      1, 2, 3 … per record
   event                        created | corrected | deleted | baseline
   recorded_at                  set by the database, never by the app
-  content   (JSON)             the whole entry as it then was: year, date, 摘要, and each line's
-                               side, account code, account name, amount
+  content   (JSON)             the whole entry as it then was, read back from the database: year, date,
+                               摘要, and each line's account id, code, name, side, amount. Two contents
+                               are compared by account id, never by code or name, which are kept as
+                               they were that day: renaming an account corrects no entry
   source_type, source_id, role what produced it (expense 123 / payment)
-  cause                        expense_saved | revenue_saved | year_settings | year_created | year_deleted |
-                               opening_balances | manual | account_changed | import
+  trigger_type, trigger_id,    the record whose save or deletion set it off, and which of the two:
+  trigger_event                Expense 12 updated, FiscalYear 3 destroyed, the Book for 期首残高;
+                               empty for a manual entry
   app_version
   user_id                      who was signed in; empty for a task or a migration
-  UNIQUE (book_id, record_type, record_number, version); triggers refuse UPDATE and DELETE
+  UNIQUE (book_id, record_type, record_number, version); triggers refuse UPDATE, DELETE and REPLACE
 ```
 
-- Written in one place (`LedgerHistory.record`), inside the same transaction as the change, called by the three paths that write entries: `JournalEntrySync`, `OpeningBalances`, and manual entries.
+- Written in one place (`LedgerHistory.record`), inside the same transaction as the change, called by `JournalEntry`'s own callbacks, so every path that saves or destroys an entry records it.
 - A deleted entry leaves the books; its number is retired and its last content stays in the history, reachable from a "削除された仕訳" list.
 - Reading it: an entry's page lists its versions, oldest first, each with date, cause and what changed. 仕訳帳 and 総勘定元帳 gain 伝票番号 and 入力日 columns and a mark on corrected entries. The export gains the two columns and 訂正削除履歴.csv.
 - Users notice nothing when editing.
@@ -237,7 +242,7 @@ Each can be merged alone. Size: **S** up to about 150 changed lines with tests, 
 | step | what | size |
 |---|---|---|
 | 1 | **Sync by comparison.** `journal_entries.role`; `JournalEntrySync` and `OpeningBalances#save` compute the entries wanted, match them to the existing ones by source and role, update what differs, leave the rest, delete what is no longer wanted. No visible change: same books, same amounts. Tests: an unchanged save keeps ids and `created_at`; the 消費税 entry is untouched when its amount didn't move; every existing posting test still passes | M |
-| 2 | **Numbers, input dates and the history table.** `journal_entries.number` and `entered_at`, `books.next_entry_number`, `ledger_versions` with its triggers, `LedgerHistory.record` on the three write paths and on year deletion and the 開始仕訳's moves, the baseline migration with its dump-and-compare test, and a lint test that fails on any other write to `JournalEntry` / `JournalEntryLine` | L |
+| 2 | **Numbers, input dates and the history table.** `journal_entries.number` and `entered_at`, `books.next_entry_number`, `ledger_versions` with its triggers, `LedgerHistory.record` from `JournalEntry`'s callbacks, the baseline migration with its dump-and-compare test, a lint test that fails on a write to `JournalEntry` / `JournalEntryLine` around them, and a check at the end of every test that the journal is what its history says (`bin/rails freemon:verify_history` for real data) | L |
 | 2b | **Deleting a year.** `fiscal_years#destroy` is refused, with a message, while the year has an expense, a sale or a manual journal entry. A year with automatic entries only (earlier assets' depreciation, other years' collections, last year's 消費税 payment, the 開始仕訳, which moves on) can still be deleted, each entry leaving a `deleted` version | S |
 | 3 | **Accounts in the history.** A version per change of code, name or type (`cause: account_changed`), and a baseline per account | S |
 

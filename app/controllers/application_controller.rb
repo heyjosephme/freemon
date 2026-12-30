@@ -17,9 +17,20 @@ class ApplicationController < ActionController::Base
   # the form is not acted on: its records would land in the wrong book.
   before_action :refuse_form_from_another_book
 
+  # Whatever this request changes in the books is recorded as this person's
+  # (LedgerHistory). After Authentication's callbacks, which find them.
+  around_action :name_ledger_actor
+
   helper_method :navbar_fiscal_years, :navbar_books
 
   private
+
+  def name_ledger_actor
+    LedgerHistory.actor = Current.user
+    yield
+  ensure
+    LedgerHistory.actor = nil
+  end
 
   def refuse_form_from_another_book
     return if request.get? || request.head? || Current.book.nil? || Freemon::Mode.demo? # the demo has one book

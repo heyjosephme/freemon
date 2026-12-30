@@ -35,6 +35,8 @@ class Book < ApplicationRecord
   has_many :revenues, through: :fiscal_years
   has_many :expenses, through: :fiscal_years
   has_many :journal_entries, through: :fiscal_years
+  # The history of its entries (LedgerHistory). Only ever added to, and never deleted with anything.
+  has_many :ledger_versions, dependent: :restrict_with_exception
   # 開始仕訳: the entry that holds the opening balances (OpeningBalances), in
   # the book's earliest year.
   has_one :opening_entry, as: :source, class_name: "JournalEntry", dependent: :destroy

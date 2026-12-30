@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_110000) do
   create_table "accounts", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -77,6 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.boolean "received_notice", default: false, null: false
     t.date "bank_ledgers_since"
     t.boolean "cash_managed", default: false, null: false
+    t.integer "next_entry_number", default: 1, null: false
     t.index ["user_id"], name: "index_books_on_user_id"
   end
 
@@ -231,8 +232,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "role"
+    t.integer "number"
+    t.datetime "entered_at"
     t.index ["fiscal_year_id", "date"], name: "index_journal_entries_on_fiscal_year_id_and_date"
     t.index ["fiscal_year_id"], name: "index_journal_entries_on_fiscal_year_id"
+    t.index ["number"], name: "index_journal_entries_on_number"
     t.index ["source_type", "source_id", "role"], name: "index_journal_entries_on_source_and_role", unique: true
     t.index ["source_type", "source_id"], name: "index_journal_entries_on_source_type_and_source_id"
   end
@@ -246,6 +250,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_journal_entry_lines_on_account_id"
     t.index ["journal_entry_id"], name: "index_journal_entry_lines_on_journal_entry_id"
+  end
+
+  create_table "ledger_versions", force: :cascade do |t|
+    t.integer "book_id", null: false
+    t.string "record_type", null: false
+    t.integer "record_number", null: false
+    t.integer "version", null: false
+    t.string "event", null: false
+    t.datetime "recorded_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.json "content", null: false
+    t.string "source_type"
+    t.integer "source_id"
+    t.string "role"
+    t.string "trigger_type"
+    t.integer "trigger_id"
+    t.string "trigger_event"
+    t.integer "user_id"
+    t.string "app_version"
+    t.index ["book_id", "record_type", "record_number", "version"], name: "index_ledger_versions_on_record_and_version", unique: true
+    t.check_constraint "event IN ('baseline', 'created', 'corrected', 'deleted')", name: "ledger_versions_event"
   end
 
   create_table "receipt_scan_items", force: :cascade do |t|
@@ -378,6 +402,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   add_foreign_key "journal_entries", "fiscal_years"
   add_foreign_key "journal_entry_lines", "accounts"
   add_foreign_key "journal_entry_lines", "journal_entries"
+  add_foreign_key "ledger_versions", "books"
   add_foreign_key "receipt_scan_items", "expenses", on_delete: :nullify
   add_foreign_key "receipt_scan_items", "receipt_scans"
   add_foreign_key "receipt_scans", "books"

@@ -28,3 +28,20 @@ namespace :freemon do
     puts "Restored from #{from}"
   end
 end
+
+namespace :freemon do
+  desc "Check every book's journal against its history (counts only; nothing is printed of the records)"
+  task verify_history: :environment do
+    found = Book.order(:id).map do |book|
+      problems = LedgerHistory.inconsistencies(book)
+      versions = book.ledger_versions.where(record_type: LedgerHistory::JOURNAL_ENTRY)
+      puts "book #{book.id}: #{book.journal_entries.count} entries, #{versions.count} versions " \
+           "(#{versions.where(event: "baseline").count} baseline), #{problems.size} inconsistencies"
+      problems.map(&:first).tally.each { |kind, count| puts "  #{kind}: #{count}" }
+      problems.size
+    end
+    triggers = Freemon::LedgerGuard.installed?(ActiveRecord::Base.connection)
+    puts "triggers: #{triggers ? "in place" : (Freemon::Demo.enabled? ? "none (demo)" : "MISSING")}"
+    abort "The journal and its history disagree." if found.sum.positive? || !(triggers || Freemon::Demo.enabled?)
+  end
+end

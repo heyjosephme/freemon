@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Revenue < ApplicationRecord
+  include CausesLedgerChanges
+
   belongs_to :fiscal_year
   delegate :book, to: :fiscal_year, allow_nil: true
   # The sale's entry, and once it has been received the collection's (JournalEntrySync).

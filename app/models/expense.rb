@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Expense < ApplicationRecord
+  include CausesLedgerChanges
+
   belongs_to :fiscal_year
   delegate :book, to: :fiscal_year, allow_nil: true
   # Set when it was recorded from a 定期経費, with the month it pays (the 1st).

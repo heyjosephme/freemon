@@ -71,7 +71,9 @@ class OpeningBalances
     end
     lines << [ capital_account, capital.positive? ? "credit" : "debit", capital.abs ] unless capital.zero?
     posting = JournalEntrySync::Posting.new(ROLE, fiscal_year, date, DESCRIPTION, lines)
-    JournalEntrySync.reconcile(book, lines.any? ? [ posting ] : []) # unchanged amounts leave the entry as it is
+    LedgerHistory.caused_by(book, "updated") do
+      JournalEntrySync.reconcile(book, lines.any? ? [ posting ] : []) # unchanged amounts leave the entry as it is
+    end
     book.reload_opening_entry
     @amounts = nil
     true

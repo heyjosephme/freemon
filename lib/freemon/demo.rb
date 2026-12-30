@@ -33,7 +33,8 @@ module Freemon
 
       ApplicationRecord.transaction do
         ActiveStorage::Attachment.delete_all
-        [ ReceiptScanItem, ReceiptScan, DocumentLine, Document, Client, BusinessAddress, BankAccount, BusinessProfile,
+        # The demo's database has no triggers on its history (Freemon::LedgerGuard), so this is allowed there and only there.
+        [ LedgerVersion, ReceiptScanItem, ReceiptScan, DocumentLine, Document, Client, BusinessAddress, BankAccount, BusinessProfile,
           JournalEntryLine, JournalEntry, Expense, Revenue, Deduction, SalaryIncome, RecurringExpense, FiscalYear, Account,
           Session, Book, User ].each(&:delete_all)
         load Rails.root.join("db/seeds.rb")

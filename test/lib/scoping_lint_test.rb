@@ -17,7 +17,7 @@ require "test_helper"
 class ScopingLintTest < ActiveSupport::TestCase
   # Everything that belongs to a book, directly or through one of its records.
   MODELS = %w[Book FiscalYear Revenue Expense Deduction SalaryIncome JournalEntry JournalEntryLine Account
-              RecurringExpense Client Document DocumentLine BusinessProfile BusinessAddress BankAccount ReceiptScan ReceiptScanItem].freeze
+              RecurringExpense Client Document DocumentLine BusinessProfile BusinessAddress BankAccount ReceiptScan ReceiptScanItem LedgerVersion].freeze
 
   # Class methods that read no records: building an unsaved object, enum
   # mappings and labels, and constructors that take the book from a record
