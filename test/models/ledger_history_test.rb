@@ -110,29 +110,61 @@ class LedgerHistoryTest < ActiveSupport::TestCase
                  [ depreciation.event, depreciation.trigger_type, depreciation.trigger_id, depreciation.trigger_event ]
   end
 
-  test "deleting a year deletes its entries, in whichever year they are, and their history stays" do
-    following = book.fiscal_years.create!(year: 2026)
+  test "a year that holds only what the app posted can be deleted: its entries go, each leaving its last version" do
     @fiscal_year.update!(consumption_tax_method: :standard)
-    save_balances("102" => "10000")
+    following = book.fiscal_years.create!(year: 2026)
     sale = @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 12, 20), received_on: Date.new(2026, 1, 31))
     create_expense(amount: 500_000, kind: :asset, accounting_method: :normal_depreciation, useful_life: 4)
-    manual = @fiscal_year.journal_entries.create!(date: Date.new(2025, 1, 5), description: "振替", lines_attributes: [
+    in_2026 = following.journal_entries.order(:id).to_a
+    assert_equal %w[collection consumption_tax_payment depreciation:2026], in_2026.map(&:role).sort
+    kept = @fiscal_year.journal_entries.order(:id).map { |entry| [ entry.id, versions(entry).count ] }
+
+    following.destroy!
+
+    in_2026.each do |entry|
+      last = versions(entry).last
+      assert_equal [ "deleted", "FiscalYear", following.id, "destroyed" ], [ last.event, last.trigger_type, last.trigger_id, last.trigger_event ]
+      assert_equal 2026, last.content["year"]
+    end
+    assert_equal sale.id, book.ledger_versions.find_by!(role: "collection", event: "deleted").source_id
+    assert_equal kept, @fiscal_year.journal_entries.order(:id).map { |entry| [ entry.id, versions(entry).count ] }, "2025's own entries are as they were"
+
+    # Made again, the year gets its entries again, under new numbers: a deleted entry's number isn't given twice.
+    again = book.fiscal_years.create!(year: 2026)
+    assert_empty again.journal_entries.pluck(:number) & in_2026.map(&:number)
+    assert_equal 3, again.journal_entries.count
+  end
+
+  test "a year with an expense, a sale or a manual entry can't be deleted, and says why" do
+    with_expense = @fiscal_year
+    create_expense
+    with_sale = book.fiscal_years.create!(year: 2026)
+    with_sale.revenues.create!(client_name: "取引先", amount: 1_100, date: Date.new(2026, 6, 1))
+    with_manual = book.fiscal_years.create!(year: 2027)
+    with_manual.journal_entries.create!(date: Date.new(2027, 1, 5), description: "振替", lines_attributes: [
       { account: account("101"), side: :debit, amount: 1_000 }, { account: account("102"), side: :credit, amount: 1_000 }
     ])
-    numbers = book.journal_entries.pluck(:number) - [ book.opening_entry.number ]
-    assert_equal 8, numbers.size # sale, its collection in 2026, purchase, two depreciations, 消費税 accrued and paid, the manual entry
+    save_balances("102" => "10000")
+
+    assert_no_difference [ -> { FiscalYear.count }, -> { JournalEntry.count }, -> { LedgerVersion.count } ] do
+      [ with_expense, with_sale, with_manual ].each do |fiscal_year|
+        assert_not fiscal_year.destroy
+        assert_equal [ "経費・売上・手動仕訳のある年度は削除できません。帳簿は保存しておく必要があります。" ], fiscal_year.errors[:base]
+        assert_raises(ActiveRecord::RecordNotDestroyed) { fiscal_year.destroy! }
+      end
+    end
+    assert_equal with_expense, book.opening_entry.fiscal_year, "the 開始仕訳 didn't move for a deletion that didn't happen"
+  end
+
+  test "an empty earliest year can be deleted, and the 開始仕訳 goes on to the next" do
+    following = book.fiscal_years.create!(year: 2026)
+    save_balances("102" => "10000")
 
     @fiscal_year.destroy!
 
-    assert_equal [ book.opening_entry ], book.journal_entries.reload.to_a, "the 開始仕訳 went on to 2026"
-    numbers.each do |number|
-      last = book.ledger_versions.of("journal_entry", number).last
-      assert_equal [ "deleted", "FiscalYear", @fiscal_year.id, "destroyed" ], [ last.event, last.trigger_type, last.trigger_id, last.trigger_event ]
-    end
-    assert_equal [ "corrected", 2026 ], versions(book.opening_entry).last.then { |version| [ version.event, version.content["year"] ] }
-    assert_equal [ 1_000, 1_000 ], amounts(book.ledger_versions.of("journal_entry", manual.number).last)
-    assert_equal sale.id, book.ledger_versions.find_by!(role: "collection").source_id
-    assert following.reload
+    moved = versions(book.opening_entry).last
+    assert_equal [ "corrected", 2026, "FiscalYear", "destroyed" ], [ moved.event, moved.content["year"], moved.trigger_type, moved.trigger_event ]
+    assert_equal following, book.opening_entry.fiscal_year
   end
 
   # --- numbers

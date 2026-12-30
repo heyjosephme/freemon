@@ -148,6 +148,8 @@ ja:
       models:
         fiscal_year:
           attributes:
+            base:
+              has_records: 経費・売上・手動仕訳のある年度は削除できません。帳簿は保存しておく必要があります。
             consumption_tax_method:
               not_this_year: この年には選べない方式です
             simplified_business_class:

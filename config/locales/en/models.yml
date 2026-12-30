@@ -147,6 +147,8 @@ en:
       models:
         fiscal_year:
           attributes:
+            base:
+              has_records: A year that has expenses, sales or manual journal entries can't be deleted. Its books have to be kept.
             consumption_tax_method:
               not_this_year: This method isn't available for this year.
             simplified_business_class:

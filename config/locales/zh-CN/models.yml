@@ -147,6 +147,8 @@ zh-CN:
       models:
         fiscal_year:
           attributes:
+            base:
+              has_records: 有经费、销售或手动分录的年度不能删除，账簿需要保存。
             consumption_tax_method:
               not_this_year: 该年度不能选择此方式。
             simplified_business_class:

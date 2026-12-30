@@ -48,6 +48,8 @@ class FiscalYear < ApplicationRecord
   after_create :post_collections_received_this_year
   after_create :take_opening_balances
   before_destroy :hand_opening_balances_on, prepend: true # before its journal entries go
+  # First of all (prepended after the line above, so ahead of it): a year that holds records stays.
+  before_destroy :keep_a_year_with_records, prepend: true
   after_save :sync_consumption_tax_entries
   after_destroy { JournalEntrySync.destroy(self) }
 
@@ -198,6 +200,9 @@ class FiscalYear < ApplicationRecord
     [ profit, 0 ].max * 100 / business_profit_target if business_profit_target
   end
 
+  # An expense, a sale or a manual journal entry: what its owner entered and the books must keep.
+  def has_records? = expenses.exists? || revenues.exists? || journal_entries.where(source_type: nil).exists?
+
   def total_deductions_amount
     deductions.sum(:amount)
   end
@@ -221,6 +226,18 @@ class FiscalYear < ApplicationRecord
 
   def take_opening_balances
     @took_opening_balances = OpeningBalances.new(book).follow_earliest_year
+  end
+
+  # A year's books are kept for seven years, so one that has an expense, a sale
+  # or a manual entry can't be deleted (docs/yuryo_denshi_choubo.md, step 2b).
+  # One that has only what the app posted by itself (earlier assets'
+  # depreciation, other years' collections, last year's 消費税 payment) can:
+  # those entries go, each leaving its last version in the history.
+  def keep_a_year_with_records
+    return unless has_records?
+
+    errors.add(:base, :has_records)
+    throw :abort
   end
 
   # The opening entry belongs to the earliest year; when that year is deleted

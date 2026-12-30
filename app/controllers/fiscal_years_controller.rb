@@ -61,8 +61,11 @@ class FiscalYearsController < ApplicationController
   end
 
   def destroy
-    @fiscal_year.destroy
-    redirect_to fiscal_years_path, notice: t("flash.fiscal_years.destroyed")
+    if @fiscal_year.destroy
+      redirect_to fiscal_years_path, notice: t("flash.fiscal_years.destroyed")
+    else
+      redirect_to fiscal_years_path, status: :see_other, alert: @fiscal_year.errors.full_messages.to_sentence
+    end
   end
 
   def journal

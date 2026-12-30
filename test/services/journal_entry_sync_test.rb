@@ -105,12 +105,14 @@ class JournalEntrySyncTest < ActiveSupport::TestCase
     assert_equal [ @fiscal_year, following ], JournalEntry.where(source: @fiscal_year).order(:date).map(&:fiscal_year)
   end
 
-  test "deleting a year removes its 消費税 payment from the following year" do
+  test "deleting the following year, which holds only the payment of this year's 消費税, removes that entry and leaves the accrual" do
+    @fiscal_year.update!(consumption_tax_method: :standard)
     @fiscal_year.revenues.create!(client_name: "取引先", amount: 1_100_000, date: Date.new(2025, 6, 1))
-    book.fiscal_years.create!(year: 2026)
+    following = book.fiscal_years.create!(year: 2026)
+    assert_equal %w[consumption_tax_accrual consumption_tax_payment], JournalEntry.where(source: @fiscal_year).order(:date).map(&:role)
 
-    @fiscal_year.destroy!
-    assert_empty JournalEntry.where(source_type: "FiscalYear")
+    following.destroy!
+    assert_equal %w[consumption_tax_accrual], JournalEntry.where(source: @fiscal_year).map(&:role)
   end
 
   test "lump-sum assets post to 一括償却資産 and software to ソフトウェア" do

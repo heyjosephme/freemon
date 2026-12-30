@@ -82,6 +82,29 @@ class FiscalYearsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#blue-deduction", text: /最大¥650,000です。 この年から設けられた、優良な電子帳簿/
   end
 
+  test "a year that has records isn't deleted, and the list says why" do
+    assert_no_difference -> { FiscalYear.count } do
+      delete fiscal_year_url(@fiscal_year)
+    end
+    assert_redirected_to fiscal_years_url
+    follow_redirect!
+    assert_select "p", text: "経費・売上・手動仕訳のある年度は削除できません。帳簿は保存しておく必要があります。"
+
+    empty = book.fiscal_years.create!(year: 2098)
+    assert_difference -> { FiscalYear.count }, -1 do
+      delete fiscal_year_url(empty)
+    end
+    follow_redirect!
+    assert_select "p", text: "確定申告年度を削除しました。"
+  end
+
+  test "no page offers to delete a year" do
+    [ fiscal_years_url, fiscal_year_url(@fiscal_year), edit_fiscal_year_url(@fiscal_year) ].each do |page|
+      get page
+      assert_select "form[action='#{fiscal_year_path(@fiscal_year)}'] input[name=_method][value=delete]", count: 0
+    end
+  end
+
   test "a method the year doesn't allow is refused on the form" do
     year = book.fiscal_years.create!(year: 2027)
     patch fiscal_year_url(year), params: { fiscal_year: { consumption_tax_method: "twenty_percent" } }
@@ -92,7 +115,9 @@ class FiscalYearsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "starting a year copies the latest year's settings; the 2割特例 into 2027 becomes unset, and the dashboard asks" do
-    @fiscal_year.destroy # so 2026 is the latest
+    @fiscal_year.expenses.destroy_all
+    @fiscal_year.revenues.destroy_all
+    @fiscal_year.destroy! # so 2026 is the latest
     latest = book.fiscal_years.create!(year: 2026, bookkeeping: :simplified, consumption_tax_timing: :when_paid,
                                        consumption_tax_method: :twenty_percent)
 

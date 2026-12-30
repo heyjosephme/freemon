@@ -168,6 +168,10 @@ class DashboardInEnglishTest < ActionDispatch::IntegrationTest
 
       delete fiscal_year_url(fiscal_year)
       follow_redirect!
+      assert_select "p", text: "A year that has expenses, sales or manual journal entries can't be deleted. Its books have to be kept."
+
+      delete fiscal_year_url(book.fiscal_years.create!(year: 2040))
+      follow_redirect!
       assert_select "p", text: "The year has been deleted."
     end
   end
