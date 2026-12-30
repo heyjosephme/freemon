@@ -490,7 +490,7 @@ class JournalHistoryPagesTest < ActionDispatch::IntegrationTest
   # An entry as the migration left the ones that were already in the books: a number, a baseline, no 入力日.
   def entry_from_before_the_history
     stamps = { created_at: 1.year.ago, updated_at: 1.year.ago }
-    number = book.next_entry_number
+    number = book.reload.next_entry_number
     book.update_columns(next_entry_number: number + 1)
     id = JournalEntry.insert_all!([ stamps.merge(fiscal_year_id: @fiscal_year.id, date: Date.new(@fiscal_year.year, 1, 5), description: "むかしの仕訳", number: number) ]).rows.first.first
     JournalEntryLine.insert_all!([ stamps.merge(journal_entry_id: id, account_id: account("101").id, side: 0, amount: 500),

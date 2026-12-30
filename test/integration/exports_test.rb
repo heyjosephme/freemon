@@ -31,7 +31,9 @@ class ExportsTest < ActionDispatch::IntegrationTest
     rows = css_select("#export-contents tr").map { |row| row.css("td").map { |cell| cell.text.strip } }
     assert_equal [ [ "経費.csv", "この年の経費（1件につき1行）", "2" ], [ "売上.csv", "この年の売上", "1" ],
                    [ "請求書・領収書.csv", "この年に発行した請求書・領収書（無効を含み、下書きは含みません）", "0" ],
-                   [ "仕訳帳.csv", "この年の仕訳", @year.journal_entries.count.to_s ],
+                   [ "仕訳帳.csv", "この年の仕訳（1行ごとに伝票番号・入力日・支払先または取引先つき）", @year.journal_entries.count.to_s ],
+                   [ "総勘定元帳.csv", "勘定科目ごとの元帳（前期繰越、相手方勘定科目、残高つき。数は勘定科目の数）", "9" ],
+                   [ "訂正削除履歴.csv", "この年の仕訳の訂正と削除、使っている勘定科目の変更（変わった項目ごとに1行）", "0" ],
                    [ "経費/", "経費に添付したファイル", "1" ], [ "売上/", "売上に添付したファイル", "0" ],
                    [ "請求書・領収書/", "発行した請求書・領収書のPDF", "0" ] ], rows
     assert_select "form#export-download[method=post][action=?][data-turbo=false]", fiscal_year_export_path(@year) do
@@ -147,7 +149,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
 
     get fiscal_year_export_url(@year)
     assert_select "#export-no-files", text: "デモではファイルを保存しないため、ZIPに入るのはCSVだけです。"
-    assert_equal %w[経費.csv 売上.csv 請求書・領収書.csv 仕訳帳.csv], css_select("#export-contents tr td:first-child").map { |cell| cell.text.strip }
+    assert_equal YearExport::CSVS, css_select("#export-contents tr td:first-child").map { |cell| cell.text.strip }
 
     post fiscal_year_export_url(@year)
     assert_response :success
@@ -199,7 +201,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
     assert_equal [ mine.expense.id.to_s ], csv_rows(entries, "経費.csv").map { |row| row["ID"] }
     assert_equal [ mine.revenue.id.to_s ], csv_rows(entries, "売上.csv").map { |row| row["ID"] }
     assert_equal [ "INV-2099-001" ], csv_rows(entries, "請求書・領収書.csv").map { |row| row["番号"] }
-    assert_equal mine.fiscal_year.journal_entries.pluck(:id).sort, csv_rows(entries, "仕訳帳.csv").map { |row| row["仕訳ID"].to_i }.uniq.sort
+    assert_equal mine.fiscal_year.journal_entries.pluck(:number).sort, csv_rows(entries, "仕訳帳.csv").map { |row| row["伝票番号"].to_i }.uniq.sort
     assert_equal 3, entries.keys.count { |name| name.include?("/") } # a receipt, an invoice, the issued 請求書
     assert_equal theirs.fingerprint, BookWorld.instance_method(:fingerprint).bind_call(theirs)
   end
@@ -216,7 +218,7 @@ class ExportsTest < ActionDispatch::IntegrationTest
       assert_select "h1", text: title
       assert_select "button[type=submit]", text: button
       assert_select "#export-contents td", text: sales
-      assert_equal %w[経費.csv 売上.csv 請求書・領収書.csv 仕訳帳.csv 経費/ 売上/ 請求書・領収書/],
+      assert_equal YearExport::CSVS + %w[経費/ 売上/ 請求書・領収書/],
                    css_select("#export-contents tr td:first-child").map { |cell| cell.text.strip }
       assert_select "nav a[href=?]", fiscal_year_export_path(@year), text: title
       assert_select "#export-notes li", count: 2

@@ -119,7 +119,9 @@ en:
         expenses: This year's expenses, one row each
         revenues: This year's sales
         documents: Invoices and receipts issued in this year (void ones included, drafts not)
-        journal_entries: This year's journal entries
+        journal_entries: "This year's journal entries: a row per line, with the entry number (伝票番号), the date entered (入力日) and the payee (支払先) or client"
+        general_ledger: "The ledger account (勘定科目) by account, with balances brought forward (前期繰越), contra accounts (相手方勘定科目) and running balances; the count is of accounts"
+        history: "Corrections and deletions of this year's journal entries, and changes to the accounts (勘定科目) they use: a row per item that changed"
         expense_files: Files attached to expenses
         revenue_files: Files attached to sales
         document_files: PDFs of issued invoices and receipts

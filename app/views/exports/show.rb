@@ -31,6 +31,8 @@ class Views::Exports::Show < Views::Base
         row(YearExport::CSVS[1], t(".revenues"), @summary.revenues)
         row(YearExport::CSVS[2], t(".documents"), @summary.documents)
         row(YearExport::CSVS[3], t(".journal_entries"), @summary.journal_entries)
+        row(YearExport::CSVS[4], t(".general_ledger"), @summary.ledger_accounts)
+        row(YearExport::CSVS[5], t(".history"), @summary.history_rows)
         if @files
           row("#{YearExport::EXPENSES}/", t(".expense_files"), @summary.expense_files)
           row("#{YearExport::REVENUES}/", t(".revenue_files"), @summary.revenue_files)

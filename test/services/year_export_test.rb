@@ -37,15 +37,15 @@ class YearExportTest < ActiveSupport::TestCase
     @draft = document(Date.new(2026, 6, 30))                                       # INV-2026-003, never issued
   end
 
-  test "the ZIP holds the four lists and a folder of files for each kind of record" do
+  test "the ZIP holds the six lists and a folder of files for each kind of record" do
     entries = export
 
-    assert_equal %w[経費.csv 売上.csv 請求書・領収書.csv 仕訳帳.csv], entries.keys.first(4)
+    assert_equal %w[経費.csv 売上.csv 請求書・領収書.csv 仕訳帳.csv 総勘定元帳.csv 訂正削除履歴.csv], entries.keys.first(6)
     assert_equal [ "経費/2026-05-10_3520_ほしぞら書房_#{@book_expense.id}-1.pdf",
                    "経費/2026-05-10_3520_ほしぞら書房_#{@book_expense.id}-2.jpg",
                    "売上/2026-03-31_550000_サンプル株式会社_#{@sale.id}-1.pdf",
                    "請求書・領収書/2026-04-30_55000_サンプル株式会社_請求書_INV-2026-001.pdf",
-                   "請求書・領収書/2026-05-31_55000_サンプル株式会社_請求書_INV-2026-002.pdf" ], entries.keys.drop(4)
+                   "請求書・領収書/2026-05-31_55000_サンプル株式会社_請求書_INV-2026-002.pdf" ], entries.keys.drop(6)
   end
 
   test "経費.csv has one row per expense, in the import's words, with its files in one cell" do
@@ -105,12 +105,12 @@ class YearExportTest < ActiveSupport::TestCase
     assert_equal YearExport::JOURNAL_HEADERS, journal.first.keys
     assert_equal @year.journal_entries.sum { |entry| entry.lines.size }, journal.size, "one row per line"
     assert_equal journal.map { |row| row["日付"] }.sort, journal.map { |row| row["日付"] }, "in order"
-    journal.group_by { |row| row["仕訳ID"] }.each do |id, lines|
+    journal.group_by { |row| row["伝票番号"] }.each do |id, lines|
       assert_equal lines.sum { |line| line["借方金額"].to_i }, lines.sum { |line| line["貸方金額"].to_i }, "entry #{id} balances"
       assert_equal 1, lines.map { |line| line.values_at("日付", "摘要") }.uniq.size
     end
     assert(journal.all? { |row| row["借方科目"].present? ^ row["貸方科目"].present? })
-    power = journal.select { |row| row["仕訳ID"] == @power.journal_entries.sole.id.to_s }
+    power = journal.select { |row| row["伝票番号"] == @power.journal_entries.sole.number.to_s }
     assert_equal [ [ "水道光熱費", "6000", nil, nil ], [ "事業主貸", "6000", nil, nil ], [ nil, nil, "普通預金", "12000" ] ],
                  power.map { |row| row.values_at("借方科目", "借方金額", "貸方科目", "貸方金額") }
   end

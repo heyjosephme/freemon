@@ -3,13 +3,21 @@
 require "csv"
 
 # データのダウンロード: one ZIP of a fiscal year's records, to hand to someone
-# who doesn't use the app (a tax accountant, say). Four CSV lists and the
+# who doesn't use the app (a tax accountant, say). Six CSV lists and the
 # stored files, byte for byte:
 #
 #   経費.csv              one row per expense of the year (never one per file)
 #   売上.csv              one row per sale of the year
 #   請求書・領収書.csv     the book's documents issued in that calendar year, void ones too, no drafts
-#   仕訳帳.csv            one row per journal line, in order
+#   仕訳帳.csv            one row per journal line, in order, with the entry's 伝票番号 and 入力日
+#                         (empty for an entry from before the history) and who was paid or billed
+#   総勘定元帳.csv         account by account: 前期繰越 where there is one, then each line with its
+#                         相手方勘定科目 and the running balance. An account's last 残高 is the
+#                         貸借対照表's (both come from BalanceSheetReport)
+#   訂正削除履歴.csv       what was corrected or deleted, one row per item that changed: the year's
+#                         entries (also those moved out of the year, or deleted from it), and every
+#                         change, from January 1st of the year until now, to an account the year
+#                         uses. No baselines and no first versions: those are the books themselves
 #   経費/ 売上/ 請求書・領収書/   the files, each named in its row's ファイル column
 #
 # Everything in it is Japanese whatever language the interface is in: names,
@@ -27,7 +35,9 @@ class YearExport
   REVENUES = "売上"
   DOCUMENTS = "請求書・領収書"
   JOURNAL = "仕訳帳"
-  CSVS = [ EXPENSES, REVENUES, DOCUMENTS, JOURNAL ].map { |name| "#{name}.csv" }.freeze
+  LEDGER = "総勘定元帳"
+  HISTORY = "訂正削除履歴"
+  CSVS = [ EXPENSES, REVENUES, DOCUMENTS, JOURNAL, LEDGER, HISTORY ].map { |name| "#{name}.csv" }.freeze
 
   # In the ファイル column, for a file the record has but the disk doesn't.
   MISSING = "（ファイルが見つかりません）"
@@ -36,7 +46,15 @@ class YearExport
   EXPENSE_HEADERS = %w[ID 日付 支払先 内容 金額 カテゴリ 按分率 今年の経費計上額 支払元 インボイス 購入方法 区分 償却方法 耐用年数 ファイル].freeze
   REVENUE_HEADERS = %w[ID 日付 取引先 金額 源泉徴収 入金日 入金先 請求書番号 ファイル].freeze
   DOCUMENT_HEADERS = %w[種類 番号 発行日 取引日 取引先 金額 源泉徴収 状態 ファイル].freeze
-  JOURNAL_HEADERS = %w[仕訳ID 日付 摘要 借方科目 借方金額 貸方科目 貸方金額].freeze
+  JOURNAL_HEADERS = %w[伝票番号 入力日 日付 摘要 支払先・取引先 借方科目 借方金額 貸方科目 貸方金額].freeze
+  LEDGER_HEADERS = %w[勘定科目コード 勘定科目 伝票番号 入力日 日付 摘要 相手方勘定科目 借方金額 貸方金額 残高].freeze
+  HISTORY_HEADERS = %w[対象 伝票番号 勘定科目コード 記録日時 区分 理由 入力者 項目 変更前 変更後].freeze
+  # 対象: what a row of the history is about.
+  ENTRY = "仕訳"
+  ACCOUNT = "勘定科目"
+  BROUGHT_FORWARD = "前期繰越"
+  SUNDRIES = "諸口"
+  STAMP = "%Y-%m-%d %H:%M:%S"
 
   # Values as the CSV import reads them.
   INVOICE = { true => "あり", false => "なし" }.freeze
@@ -55,7 +73,8 @@ class YearExport
   EXTENSION = /\A\.[a-z0-9]{1,8}\z/
 
   # What the page says the ZIP holds.
-  Summary = Data.define(:expenses, :revenues, :documents, :journal_entries, :expense_files, :revenue_files, :document_files,
+  Summary = Data.define(:expenses, :revenues, :documents, :journal_entries, :ledger_accounts, :history_rows,
+                        :expense_files, :revenue_files, :document_files,
                         :without_payee, :receipts_missing, :carried_depreciation) do
     def files = expense_files + revenue_files + document_files
   end
@@ -74,6 +93,7 @@ class YearExport
   def summary
     Summary.new(
       expenses: expenses.size, revenues: revenues.size, documents: documents.size, journal_entries: journal_entries.size,
+      ledger_accounts: ledger_pages.size, history_rows: I18n.with_locale(:ja) { history_rows.size },
       expense_files: file_count(expenses, :receipts), revenue_files: file_count(revenues, :invoices),
       document_files: @files ? documents.count { |document| document.pdf.attached? } : 0,
       without_payee: expenses.count { |expense| expense.payee.nil? },
@@ -133,7 +153,9 @@ class YearExport
     { EXPENSES => [ EXPENSE_HEADERS, *expenses.map { |expense| expense_row(expense) } ],
       REVENUES => [ REVENUE_HEADERS, *revenues.map { |revenue| revenue_row(revenue) } ],
       DOCUMENTS => [ DOCUMENT_HEADERS, *documents.map { |document| document_row(document) } ],
-      JOURNAL => [ JOURNAL_HEADERS, *journal_entries.flat_map { |entry| journal_rows(entry) } ] }
+      JOURNAL => [ JOURNAL_HEADERS, *journal_entries.flat_map { |entry| journal_rows(entry) } ],
+      LEDGER => [ LEDGER_HEADERS, *ledger_pages.flat_map { |account, entries, brought_forward| ledger_rows(account, entries, brought_forward) } ],
+      HISTORY => [ HISTORY_HEADERS, *history_rows ] }
   end
 
   def expense_row(expense)
@@ -157,8 +179,121 @@ class YearExport
   # A line each, the debit columns or the credit columns filled.
   def journal_rows(entry)
     entry.lines.sort_by { |line| [ line.debit? ? 0 : 1, line.id ] }.map do |line|
-      [ entry.id, entry.date, entry.description, *(line.debit? ? [ line.account.name, line.amount, nil, nil ] : [ nil, nil, line.account.name, line.amount ]) ]
+      [ entry.number, entry.entered_on, entry.date, entry.description, counterparty(entry),
+        *(line.debit? ? [ line.account.name, line.amount, nil, nil ] : [ nil, nil, line.account.name, line.amount ]) ]
     end
+  end
+
+  # 支払先 of the expense, or 取引先 of the sale, an entry was made from. Neither is in the 摘要 of every entry.
+  def counterparty(entry)
+    case entry.source_type
+    when "Expense" then payees[entry.source_id]
+    when "Revenue" then clients[entry.source_id]
+    end
+  end
+
+  def payees = @payees ||= JournalFilter.payees(@book, journal_entries)
+
+  def clients
+    @clients ||= begin
+      ids = journal_entries.filter_map { |entry| entry.source_id if entry.source_type == "Revenue" }.uniq
+      ids.empty? ? {} : @book.revenues.where(id: ids).pluck(:id, :client_name).to_h
+    end
+  end
+
+  # --- 総勘定元帳
+
+  def report = @report ||= BalanceSheetReport.new(@fiscal_year)
+
+  # [account, its entries of the year, 前期繰越] for every account that has an entry or a balance
+  # brought forward, in the order of their codes: the pages of the 総勘定元帳.
+  def ledger_pages
+    @ledger_pages ||= begin
+      by_account = journal_entries.each_with_object(Hash.new { |hash, id| hash[id] = [] }) do |entry, found|
+        entry.lines.map(&:account_id).uniq.each { |id| found[id] << entry }
+      end
+      @book.accounts.ordered.filter_map do |account|
+        brought_forward = report.opening_balance(account)
+        [ account, by_account[account.id], brought_forward ] if by_account.key?(account.id) || brought_forward != 0
+      end
+    end
+  end
+
+  def ledger_rows(account, entries, brought_forward)
+    balance = brought_forward
+    opening = brought_forward.zero? ? [] : [ [ account.code, account.name, nil, nil, Date.new(@fiscal_year.year, 1, 1), BROUGHT_FORWARD, nil, nil, nil, balance ] ]
+    opening + entries.flat_map do |entry|
+      entry.lines.select { |line| line.account_id == account.id }.map do |line|
+        balance += (line.debit? == account.debit_normal? ? line.amount : -line.amount)
+        others = entry.counter_accounts(line)
+        [ account.code, account.name, entry.number, entry.entered_on, entry.date, entry.description,
+          (others.one? ? others.first.name : (SUNDRIES if others.any?)), (line.amount if line.debit?), (line.amount if line.credit?), balance ]
+      end
+    end
+  end
+
+  # --- 訂正削除履歴
+
+  # One row per item a correction or a deletion changed, in the order they were recorded.
+  def history_rows
+    @history_rows ||= (entry_changes + account_changes).sort_by { |change| [ change.version.recorded_at, change.version.id ] }
+                                                       .flat_map { |change| change_rows(change) }
+  end
+
+  # Corrections and deletions of the entries that were in this year before or after the change: an
+  # entry moved to another year, or deleted with its expense or its year, is still told here.
+  def entry_changes
+    versions = @book.ledger_versions.of_entries
+    numbers = versions.in_year(@fiscal_year.year).distinct.pluck(:record_number)
+    changes_among(versions.where(record_number: numbers)) do |version, previous|
+      [ version, previous ].any? { |either| either.content["year"] == @fiscal_year.year }
+    end
+  end
+
+  # Every change, from January 1st of the year until now, to an account the year's books use: one
+  # renamed the following February changes how this year reads when it is exported in March.
+  def account_changes
+    since = Time.zone.local(@fiscal_year.year, 1, 1)
+    changes_among(@book.ledger_versions.of_accounts.where(record_number: ledger_pages.map { |account, *| account.id })) do |version, _previous|
+      version.recorded_at >= since
+    end
+  end
+
+  # LedgerChange for each correction or deletion among the versions that the block keeps, with the version before it.
+  def changes_among(versions)
+    versions.order(:record_number, :version).group_by(&:record_number).flat_map do |_number, of_the_record|
+      of_the_record.each_cons(2).filter_map do |previous, version|
+        LedgerChange.new(version, previous) if version.event.in?(%w[corrected deleted]) && yield(version, previous)
+      end
+    end
+  end
+
+  def change_rows(change)
+    version = change.version
+    account = version.record_type == LedgerHistory::ACCOUNT
+    heading = [ account ? ACCOUNT : ENTRY, (version.record_number unless account), (change.previous.content["code"] if account),
+                version.recorded_at.in_time_zone.strftime(STAMP), I18n.t("components.ledger_versions.events.#{version.event}"),
+                I18n.t("components.ledger_cause.#{LedgerCauseWording.key(version)}"), who(version) ]
+    # A deletion has nothing after it: each item is told as it last was.
+    before_and_after = ->(before, after) { version.deleted? ? [ after, nil ] : [ before, after ] }
+    fields = change.fields.map do |field|
+      heading + [ I18n.t("components.ledger_versions.fields.#{field.name}"), *before_and_after.(shown(field, field.before), shown(field, field.after)) ]
+    end
+    fields + change.lines.map do |line|
+      side = Freemon::Glossary.term(line.side == "debit" ? :debit : :credit)
+      heading + [ "#{side} #{line.code} #{line.name}", *before_and_after.(line.before, line.after) ]
+    end
+  end
+
+  # The person by the name they chose, or 利用者; nobody when nobody was signed in. Never an address.
+  def who(version)
+    return if version.user_id.nil?
+
+    (@book.user.display_name.presence if version.user_id == @book.user_id) || I18n.t("components.ledger_versions.someone")
+  end
+
+  def shown(field, value)
+    field.name == "account_type" && value ? Account.account_type_label(value) : value
   end
 
   # 支払元 / 入金先 as the journal names the account; a record that names none posts to the plain 普通預金.

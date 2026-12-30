@@ -117,7 +117,9 @@ ja:
         expenses: この年の経費（1件につき1行）
         revenues: この年の売上
         documents: この年に発行した請求書・領収書（無効を含み、下書きは含みません）
-        journal_entries: この年の仕訳
+        journal_entries: "この年の仕訳（1行ごとに伝票番号・入力日・支払先または取引先つき）"
+        general_ledger: "勘定科目ごとの元帳（前期繰越、相手方勘定科目、残高つき。数は勘定科目の数）"
+        history: "この年の仕訳の訂正と削除、使っている勘定科目の変更（変わった項目ごとに1行）"
         expense_files: 経費に添付したファイル
         revenue_files: 売上に添付したファイル
         document_files: 発行した請求書・領収書のPDF

@@ -17,7 +17,7 @@ class LedgerChange
   Field = Data.define(:name, :before, :after)
   Line = Data.define(:kind, :side, :code, :name, :before, :after)
 
-  attr_reader :version
+  attr_reader :version, :previous
 
   def initialize(version, previous = nil)
     @version = version
