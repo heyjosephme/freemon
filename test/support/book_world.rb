@@ -42,6 +42,8 @@ class BookWorld
         "journal_entries" => journal_entry, "accounts" => account, "recurring_expenses" => recurring_expense,
         # By 伝票番号, which is the book's own count: see `initialize` for why no two worlds share one.
         "journal_histories" => NUMBERED.new(journal_entry.number),
+        # A document of the manual: nobody's record, and the same for everyone.
+        "manuals" => NUMBERED.new("operations"),
         "clients" => client, "documents" => document, "books" => book,
         "business_addresses" => business_address, "bank_accounts" => bank_account,
         "expense_receipts" => expense.receipts.first, "revenue_invoices" => revenue.invoices.first }.fetch(controller)

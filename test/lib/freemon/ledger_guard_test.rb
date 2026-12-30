@@ -112,6 +112,8 @@ class Freemon::LedgerGuardTest < ActiveSupport::TestCase
   # What the text can't see, the check at the end of every test does (assert_journal_matches_its_history).
   ALLOWED_WRITES = {
     "app/services/journal_entry_sync.rb: existing.delete(entry)" => "takes it off a list in memory",
+    "app/views/journal_entries/edit.rb: button_to t(\"common.delete\"), fiscal_year_journal_entry_path(@fiscal_year, @journal_entry)," =>
+      "the 削除 button's label and address: the controller destroys the entry itself",
     "app/services/journal_entry_sync.rb: return entry.tap { entry.update_columns(role: posting.role) }" => "the role is not part of what an entry says"
   }.freeze
 

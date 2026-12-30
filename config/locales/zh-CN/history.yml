@@ -75,6 +75,13 @@ zh-CN:
       amounts: "金额 %{from}〜%{to}"
       keyword: "“%{text}”"
   views:
+    manuals:
+      index:
+        title: 使用说明和文件
+        intro: 与账簿一起保存的文件。打开后可用右上角的“打印”打印。
+        japanese_only: 这些文件只有日语版：它们是与账簿一起保存、供日本税务署查阅的文件。
+      show:
+        title: 使用说明和文件
     fiscal_years:
       general_ledger:
         whole: 显示全部科目（打印用）

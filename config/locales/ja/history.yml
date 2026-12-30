@@ -75,6 +75,13 @@ ja:
       amounts: "金額 %{from}〜%{to}"
       keyword: "「%{text}」"
   views:
+    manuals:
+      index:
+        title: 使い方と書類
+        intro: 帳簿と一緒に保存しておく書類です。それぞれ開いて、右上の「印刷」から印刷できます。
+        japanese_only: 書類は日本語です。
+      show:
+        title: 使い方と書類
     fiscal_years:
       general_ledger:
         whole: 全科目を表示（印刷用）

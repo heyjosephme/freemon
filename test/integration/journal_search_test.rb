@@ -105,6 +105,47 @@ class JournalSearchTest < ActionDispatch::IntegrationTest
     assert_redirected_to fiscal_year_journal_entries_url(@fiscal_year, filter)
   end
 
+  test "a manual entry is deleted from its edit page, after a confirmation: it leaves its last version, and the searched list comes back" do
+    filter = { q: "abc", date_from: "2028-02-01" }
+    number = @manual.number
+
+    get edit_fiscal_year_journal_entry_url(@fiscal_year, @manual), params: filter
+    assert_select "#delete-entry form[action=?]", fiscal_year_journal_entry_path(@fiscal_year, @manual) do
+      assert_select "input[name=_method][value=delete]"
+      assert_select "input[type=hidden][name=q][value=abc]"
+      assert_select "input[type=hidden][name=date_from][value='2028-02-01']"
+      assert_select "button[data-turbo-confirm=?]", "仕訳「振替 abc」を削除しますか？削除した仕訳は「削除された仕訳」に残ります。", text: "削除"
+    end
+
+    assert_difference -> { @fiscal_year.journal_entries.count }, -1 do
+      delete fiscal_year_journal_entry_url(@fiscal_year, @manual), params: filter
+    end
+    assert_redirected_to fiscal_year_journal_entries_url(@fiscal_year, filter)
+    follow_redirect!
+    assert_select "p", text: "仕訳を削除しました。"
+    assert_equal [ number(@paper) ], found
+
+    last = book.ledger_versions.of(LedgerHistory::JOURNAL_ENTRY, number).last
+    assert_equal [ "deleted", user.id, nil ], [ last.event, last.user_id, last.trigger_type ]
+    assert_equal [ 50_000, 50_000 ], last.content["lines"].map { |line| line["amount"] }
+    get deleted_journal_entries_url(year: 2028)
+    assert_select "tbody a[href=?]", journal_history_path(number)
+    get journal_history_url(number)
+    assert_select "li", text: /削除\s*手入力/
+  end
+
+  test "an entry the app made has no delete button, and can't be deleted by its address" do
+    entry = @desk.journal_entries.sole
+
+    get edit_fiscal_year_journal_entry_url(@fiscal_year, entry)
+    assert_redirected_to fiscal_year_journal_entries_url(@fiscal_year)
+    assert_no_difference -> { JournalEntry.count } do
+      delete fiscal_year_journal_entry_url(@fiscal_year, entry)
+    end
+    follow_redirect!
+    assert_select "p", text: "自動生成された仕訳は削除できません。元の売上・経費を削除してください。"
+  end
+
   # --- 総勘定元帳
 
   test "in the 総勘定元帳 only the shown account's lines count for an amount" do

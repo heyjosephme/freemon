@@ -135,6 +135,7 @@ en:
         check_expenses: See them in the expense list
         carried_depreciation: "This year's depreciation (減価償却) of assets acquired in earlier years, %{amount}, is not in %{expenses}; it is in %{journal}. So the amounts counted as expenses in %{expenses} add up to that much less than the expense list's total."
         download: Download the ZIP
+        manual: What the files are, and the documents kept beside the books
     journal_entries:
       index:
         add: ＋ Manual entry
@@ -151,6 +152,7 @@ en:
         title: Add a manual journal entry
       edit:
         title: Edit journal entry
+        confirm_delete: "Delete the entry “%{description}”? It stays listed under the deleted entries."
       form:
         description: Description
         description_placeholder: What the transaction was

@@ -89,3 +89,5 @@ gem "rubyzip", "~> 3.0", require: "zip"
 # Rails' own strings (validation messages, date formats, plural rules) for
 # every language the interface speaks. The app's own text is in config/locales.
 gem "rails-i18n", "~> 8.0"
+
+gem "kramdown", "~> 2.5"

@@ -131,6 +131,7 @@ zh-CN:
         check_expenses: "在经费列表中确认"
         carried_depreciation: "以前年度取得的资产在本年度的折旧（減価償却）%{amount}不在%{expenses}中，而在%{journal}中。因此%{expenses}中计入经费的金额合计比经费列表的合计少这一部分。"
         download: "下载ZIP"
+        manual: 各文件的内容，以及与账簿一起保存的文件
     journal_entries:
       index:
         add: "＋ 手动分录"
@@ -147,6 +148,7 @@ zh-CN:
         title: "添加手动分录"
       edit:
         title: "编辑分录"
+        confirm_delete: "要删除分录“%{description}”吗？删除后仍会保留在已删除的分录中。"
       form:
         description: "摘要"
         description_placeholder: "交易内容"

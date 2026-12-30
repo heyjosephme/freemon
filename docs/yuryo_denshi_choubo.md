@@ -263,7 +263,7 @@ Each can be merged alone. Size: **S** up to about 150 changed lines with tests, 
 | 7 | **Export.** 伝票番号 and 入力日 in 仕訳帳.csv (replacing 仕訳ID), 総勘定元帳.csv, 訂正削除履歴.csv | S |
 | 8 | **Documents** in `docs/`, linked from the app without any claim: システム概要書 (what is stored where, how an entry is made, how history is recorded), 操作説明書, a 事務手続 template in Japanese following NTA's sample (default cycle: monthly, entered by the end of the following month; the user changes it to theirs), and a page of what the user must do themselves (届出書, cycle, retention, backups, no direct database edits). The README's "Not handled" list updated | M |
 
-**Built so far:** steps 1 to 7. Step 8 (the documents) is what remains of group 2.
+**Built so far:** steps 1 to 8, which is all of groups 1 and 2. The documents of step 8 are in `docs/manual/` and shown in the app at `/manual`.
 
 **Group 3: optional or last.**
 

@@ -68,6 +68,10 @@ module Freemon
     # version served over a network must offer its users the source). The
     # sidebar links to it; set SOURCE_URL when you run a fork.
     config.x.source_url = ENV.fetch("SOURCE_URL", "https://github.com/heyjosephme/freemon")
+
+    # What the product is called in the documents kept beside the books (Freemon::Manual): written
+    # here and nowhere else in them, for the day it is renamed.
+    config.x.product_name = "Freemon"
     # config.eager_load_paths << Rails.root.join("extras")
 
     # The one thing said at boot: open sign-up on an instance that can't check

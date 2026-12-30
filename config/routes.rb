@@ -73,6 +73,9 @@ Rails.application.routes.draw do
     post :dismiss_received_notice, on: :member
   end
 
+  # 使い方と書類: the documents kept beside the books. No book's data is on them.
+  resources :manuals, only: [ :index, :show ], path: "manual"
+
   resources :accounts, only: [ :index, :new, :create, :edit, :update ] do
     # Its own history of code, name and type.
     get :history, on: :member

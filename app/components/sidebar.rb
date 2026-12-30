@@ -134,6 +134,7 @@ class Components::Sidebar < Components::Base
       div(class: "absolute right-4 top-full z-20 mt-2 w-56 rounded-md bg-surface py-1 shadow-lg ring-1 ring-line lg:bottom-full lg:left-2 lg:right-auto lg:top-auto lg:mt-0 lg:w-52") do
         a(href: account_settings_path, class: MENU_ITEM) { icon_and_label("settings", t(".account_settings")) } if @user
         language_menu
+        a(href: manuals_path, class: MENU_ITEM) { icon_and_label("book-text", t(".manual")) }
         a(href: Rails.configuration.x.source_url, class: MENU_ITEM) { icon_and_label("code", t(".source_code")) }
         if @sign_out
           div(class: "my-1 border-t border-line")

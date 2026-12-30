@@ -131,6 +131,7 @@ ja:
         check_expenses: 経費一覧で確認
         carried_depreciation: 前年以前に取得した資産の今年の減価償却 %{amount} は%{expenses}にはなく、%{journal}に入っています。そのため%{expenses}の経費計上額の合計は、経費一覧の合計よりその分だけ少なくなります。
         download: ZIPをダウンロード
+        manual: ファイルの内容と、帳簿と一緒に保存しておく書類はこちら
     journal_entries:
       index:
         add: ＋ 手動仕訳
@@ -147,6 +148,7 @@ ja:
         title: 手動仕訳の追加
       edit:
         title: 仕訳の編集
+        confirm_delete: "仕訳「%{description}」を削除しますか？削除した仕訳は「削除された仕訳」に残ります。"
       form:
         description: 摘要
         description_placeholder: 取引の内容

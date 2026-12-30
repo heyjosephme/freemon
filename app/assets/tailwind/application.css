@@ -99,6 +99,40 @@
 }
 
 /*
+ * The documents kept beside the books (Freemon::Manual): prose rendered from
+ * Markdown, so it is styled here by element and not by classes in a view.
+ * `.ui-name` is a screen or a button, named as the interface names it;
+ * `.blank` is a line to write on, in the form that is printed and filled in
+ * by hand.
+ */
+@layer components {
+  .manual { @apply text-sm text-ink leading-relaxed; }
+  .manual h1 { @apply font-display text-2xl font-semibold text-ink mb-2; }
+  .manual h2 { @apply text-lg font-semibold text-ink mt-8 mb-2; break-after: avoid; }
+  .manual h3 { @apply text-base font-semibold text-ink mt-5 mb-1; break-after: avoid; }
+  .manual p { @apply my-2; }
+  .manual ul { @apply my-2 list-disc pl-5 space-y-1; }
+  .manual ol { @apply my-2 list-decimal pl-5 space-y-1; }
+  .manual table { @apply my-3 w-full border border-line; }
+  .manual th { @apply border border-line bg-sunken px-3 py-2 text-left font-medium; }
+  .manual td { @apply border border-line px-3 py-2 align-top; }
+  .manual tr { break-inside: avoid; }
+  .manual code { @apply rounded-sm bg-sunken px-1 py-0.5; }
+  .manual .ui-name { @apply font-medium; }
+  .manual .ui-name::before { content: "「"; }
+  .manual .ui-name::after { content: "」"; }
+  .manual-header { @apply text-xs text-muted mb-6; }
+  .manual-note { @apply mt-10 border-t border-line pt-4 text-muted; }
+  .manual-guide { @apply mb-6 rounded-md border border-line bg-sunken px-4 py-3 text-muted print:hidden; }
+  .manual .blank { @apply inline-block border-b border-ink align-bottom; min-width: 7rem; height: 1.6em; }
+  .manual .blank-short { min-width: 3rem; }
+  .manual .blank-long { min-width: 16rem; }
+  .manual .blank-wide { min-width: 22rem; }
+  .manual .blank-full { @apply block w-full; height: 2.2em; }
+  .manual-signature { @apply mt-10; }
+}
+
+/*
  * Paper. The books (仕訳帳, 総勘定元帳) are printed with the browser's own
  * print: the views hide what is for the screen (print:hidden) and keep an
  * entry on one sheet (break-inside-avoid). A table's heading rows repeat on

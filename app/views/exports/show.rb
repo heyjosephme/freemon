@@ -17,6 +17,8 @@ class Views::Exports::Show < Views::Base
         contents
         notes
         download
+        # What the files are, and the papers that go with the books.
+        p(class: "mt-6 text-sm text-muted", id: "export-manual") { a(href: manuals_path, class: LINK) { t(".manual") } }
       end
     end
   end

@@ -77,6 +77,13 @@ en:
       amounts: "amounts %{from} – %{to}"
       keyword: "“%{text}”"
   views:
+    manuals:
+      index:
+        title: Manual and documents
+        intro: The documents kept beside the books. Open one and print it with Print, at the top right.
+        japanese_only: "These documents are in Japanese only: they are the papers kept beside the books for a Japanese tax office, which reads them in Japanese."
+      show:
+        title: Manual and documents
     fiscal_years:
       general_ledger:
         whole: All accounts, for printing

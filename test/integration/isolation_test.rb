@@ -33,7 +33,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
   # Needs a sign-in, but touches no book: the way out, and the user's own
   # name, language, password and address (AccountSettingsTest).
   ACCOUNT = %w[sessions#destroy account_settings#show account_settings#update account_settings#password
-               account_settings#email account_settings#cancel_email].freeze
+               account_settings#email account_settings#cancel_email manuals#index manuals#show].freeze
   # Not the app's own: Rails' health check and Turbo's static pages. There is
   # nothing else; in particular no Active Storage route (see FilesTest).
   FRAMEWORK = [ %r{\Arails/health\z}, %r{\Aturbo/native/navigation\z} ].freeze
