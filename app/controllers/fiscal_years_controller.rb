@@ -79,6 +79,7 @@ class FiscalYearsController < ApplicationController
     entries = @fiscal_year.journal_entries
       .joins(:lines).where(journal_entry_lines: { account_id: @account&.id })
       .includes(lines: :account).distinct.chronological.to_a
+    @books_print = true # a landscape sheet (the layout)
     render Views::FiscalYears::GeneralLedger.new(
       fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts,
       filter: JournalFilter.new(entries, params, payees: JournalFilter.payees(Current.book, entries), account: @account),
@@ -101,6 +102,7 @@ class FiscalYearsController < ApplicationController
       brought_forward = report.opening_balance(account)
       [ account, by_account[account.id], brought_forward ] if by_account.key?(account.id) || brought_forward != 0
     end
+    @books_print = true
     render Views::FiscalYears::WholeLedger.new(
       fiscal_year: @fiscal_year, pages: pages, payees: JournalFilter.payees(Current.book, entries),
       corrected: Current.book.ledger_versions.corrected(entries.map(&:number)), identity: print_identity

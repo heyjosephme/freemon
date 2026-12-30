@@ -152,6 +152,45 @@ class JournalSearchTest < ActionDispatch::IntegrationTest
     assert_select ".found-totals", count: 0
   end
 
+  test "a search carried to an account with nothing to find can still be cleared there" do
+    following = book.fiscal_years.create!(year: 2029)
+    following.expenses.create!(description: "来年の経費", amount: 1_000, date: Date.new(2029, 1, 10))
+    payable = account("201") # no entry in 2029
+    bank = account("102")    # a balance brought forward and one entry
+
+    get general_ledger_fiscal_year_url(following, account_id: payable.id), params: { q: "来年" }
+    assert_select "form#journal-search input[name=q][value=来年]"
+    assert_select "form#journal-search a[href=?]", general_ledger_fiscal_year_path(following, account_id: payable.id), text: "条件をクリア"
+    assert_select "p", text: "条件に合う取引はありません。"
+
+    # An account that only carries a balance over: found nothing, and one click shows the balance again.
+    get general_ledger_fiscal_year_url(following, account_id: bank.id), params: { q: "どこにもない" }
+    assert_select "form#journal-search a", text: "条件をクリア"
+    assert_select ".brought-forward", count: 0
+    get general_ledger_fiscal_year_url(following, account_id: bank.id)
+    assert_select ".brought-forward td", text: "-¥64,000"
+
+    get general_ledger_fiscal_year_url(following, account_id: payable.id)
+    assert_select "form#journal-search", count: 0, message: "nothing to search and no search to clear"
+  end
+
+  test "when an amount search hides an entry's first line for the account, the row that is shown still has the 伝票番号" do
+    cash = account("101")
+    split = @fiscal_year.journal_entries.create!(date: Date.new(2028, 4, 1), description: "二行の仕訳", lines_attributes: [
+      { account: cash, side: :debit, amount: 300 }, { account: cash, side: :debit, amount: 7_000 }, { account: account("102"), side: :credit, amount: 7_300 }
+    ])
+
+    get general_ledger_fiscal_year_url(@fiscal_year, account_id: cash.id), params: { amount_min: "7000", amount_max: "7000" }
+    rows = css_select("tbody tr")
+    assert_equal 1, rows.size
+    assert_equal split.number.to_s, rows.first.at_css("td a")&.text
+    assert_equal "¥7,000", rows.first.css("td")[4].text.strip
+
+    # Unsearched, the number is on the first of the two lines only.
+    get general_ledger_fiscal_year_url(@fiscal_year, account_id: cash.id)
+    assert_equal [ split.number.to_s, nil ], css_select("tbody tr").to_a.last(2).map { |row| row.at_css("td a")&.text }
+  end
+
   test "the same number of queries whether a search finds few entries or many" do
     count = ->(params) { queries { get fiscal_year_journal_entries_url(@fiscal_year), params: params } }
     few = [ count.({}), count.(q: "机") ]

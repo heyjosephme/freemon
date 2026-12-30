@@ -26,7 +26,9 @@ class Views::FiscalYears::GeneralLedger < Views::Base
 
     return unless @account
 
-    if @journal_entries.any?
+    # Also for an account with nothing to search while a search is on, carried over from another
+    # account: the row is where it is cleared.
+    if @journal_entries.any? || @filter.active?
       div(class: "mt-6") do
         render JournalSearch.new(filter: @filter, action: general_ledger_fiscal_year_path(@fiscal_year), keep: { account_id: @account.id })
       end

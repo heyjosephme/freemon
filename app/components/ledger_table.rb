@@ -43,7 +43,8 @@ class Components::LedgerTable < Components::Base
         end
 
         @entries.each do |entry|
-          entry.lines.select { |line| line.account_id == @account.id }.each_with_index do |line, index|
+          numbered = false # the 伝票番号 goes on the entry's first row that is shown, which a search may make a later line
+          entry.lines.select { |line| line.account_id == @account.id }.each do |line|
             debit_amount = line.debit? ? line.amount : 0
             credit_amount = line.credit? ? line.amount : 0
             # Debits add to an asset or an expense; credits to a liability, equity or revenue.
@@ -55,7 +56,8 @@ class Components::LedgerTable < Components::Base
             found_credits += credit_amount
 
             tr(class: "break-inside-avoid") do
-              td(class: "#{td_classes} align-top") { render EntryNumber.new(entry: entry, corrected: @corrected.include?(entry.number)) if index.zero? }
+              td(class: "#{td_classes} align-top") { render EntryNumber.new(entry: entry, corrected: @corrected.include?(entry.number)) unless numbered }
+              numbered = true
               td(class: "#{td_classes} whitespace-nowrap") { entry.date.iso8601 }
               td(class: td_classes) do
                 # What the app wrote for a sale or an expense is Japanese in every language.
@@ -64,10 +66,10 @@ class Components::LedgerTable < Components::Base
                   div(class: "text-xs text-muted") { payee }
                 end
               end
-              td(class: td_classes) { contra(entry, line) }
-              td(class: "#{td_classes} text-right") { debit_amount > 0 ? yen(debit_amount) : "" }
-              td(class: "#{td_classes} text-right") { credit_amount > 0 ? yen(credit_amount) : "" }
-              td(class: "#{td_classes} text-right font-medium") { yen(running_balance) }
+              td(class: "#{td_classes} min-w-32") { contra(entry, line) }
+              td(class: "#{td_classes} text-right whitespace-nowrap") { debit_amount > 0 ? yen(debit_amount) : "" }
+              td(class: "#{td_classes} text-right whitespace-nowrap") { credit_amount > 0 ? yen(credit_amount) : "" }
+              td(class: "#{td_classes} text-right font-medium whitespace-nowrap") { yen(running_balance) }
             end
           end
         end

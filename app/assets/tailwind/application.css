@@ -103,14 +103,9 @@
  * print: the views hide what is for the screen (print:hidden) and keep an
  * entry on one sheet (break-inside-avoid). A table's heading rows repeat on
  * every sheet by themselves, as long as nothing around the table clips it.
+ * The two books ask for a landscape sheet and their own text size in the
+ * layout (@books_print): a page's orientation can't be chosen from a class.
  */
 @page {
   margin: 12mm;
 }
-
-@media print {
-  html {
-    font-size: 11px;
-  }
-}
-

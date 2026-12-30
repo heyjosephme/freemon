@@ -10,6 +10,14 @@
     <%= csp_meta_tag %>
 
     <%= yield :head %>
+    <% if @books_print %>
+      <%# The 仕訳帳 and the 総勘定元帳 on paper: A4 on its side, body text (text-sm) at about 9pt and the
+          smallest (text-xs) at about 7.7pt. Every other page prints as the browser would. %>
+      <style media="print" id="books-print">
+        @page { size: A4 landscape; margin: 10mm; }
+        html { font-size: 13.7px; }
+      </style>
+    <% end %>
 
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
     <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>

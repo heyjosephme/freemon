@@ -86,10 +86,11 @@ class Views::JournalEntries::Index < Views::Base
         debit = debits[i]
         credit = credits[i]
 
-        td(class: td_classes) { debit&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { debit ? yen(debit.amount) : "" }
-        td(class: td_classes) { credit&.account&.display_name || "" }
-        td(class: "#{td_classes} text-right") { credit ? yen(credit.amount) : "" }
+        # An account's name keeps room for itself beside a long 摘要, and an amount is never broken.
+        td(class: "#{td_classes} min-w-32") { debit&.account&.display_name || "" }
+        td(class: "#{td_classes} text-right whitespace-nowrap") { debit ? yen(debit.amount) : "" }
+        td(class: "#{td_classes} min-w-32") { credit&.account&.display_name || "" }
+        td(class: "#{td_classes} text-right whitespace-nowrap") { credit ? yen(credit.amount) : "" }
 
         if i == 0
           td(class: "#{td_classes} text-right print:hidden", rowspan: max_lines > 1 ? max_lines : nil) do

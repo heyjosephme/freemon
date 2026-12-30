@@ -8,6 +8,7 @@ class JournalEntriesController < ApplicationController
     @journal_entries = @fiscal_year.journal_entries.includes(lines: :account).chronological.to_a
     versions = Current.book.ledger_versions
     filter = JournalFilter.new(@journal_entries, params, payees: JournalFilter.payees(Current.book, @journal_entries))
+    @books_print = true # a landscape sheet (the layout)
     render Views::JournalEntries::Index.new(
       fiscal_year: @fiscal_year, filter: filter, identity: print_identity,
       corrected: versions.corrected(@journal_entries.map(&:number)), deleted: versions.deletions.in_year(@fiscal_year.year).count

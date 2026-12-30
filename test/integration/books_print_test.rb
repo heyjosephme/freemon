@@ -64,6 +64,20 @@ class BooksPrintMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/@media print\{[^@]*\.print\\:break-before-page\{break-before:page\}/, css)
     assert_match(/\.break-inside-avoid\{break-inside:avoid\}/, css)
     assert_match(/@page\{margin:12mm\}/, css)
+    assert_no_match(/@media print\{html\{font-size/, css, "no page's print is shrunk from the stylesheet")
+  end
+
+  test "only the two books ask for a landscape sheet and their own print size" do
+    [ fiscal_year_journal_entries_url(@fiscal_year), general_ledger_fiscal_year_url(@fiscal_year, account_id: account("102").id),
+      whole_ledger_fiscal_year_url(@fiscal_year) ].each do |page|
+      get page
+      assert_select "style#books-print[media=print]", text: /@page \{ size: A4 landscape; margin: 10mm; \}\s+html \{ font-size: 13\.7px; \}/
+    end
+
+    [ fiscal_year_url(@fiscal_year), balance_sheet_fiscal_year_url(@fiscal_year), fiscal_year_expenses_url(@fiscal_year), accounts_url ].each do |page|
+      get page
+      assert_select "style#books-print", count: 0
+    end
   end
 
   test "the whole 総勘定元帳 has every account with an entry or a balance brought forward, each after a page break, closing where the sheet does" do

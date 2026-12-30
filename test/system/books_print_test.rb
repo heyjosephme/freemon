@@ -70,13 +70,56 @@ class BooksPrintTest < ApplicationSystemTestCase
     assert_equal 3, sheets.count { |sheet| sheet.include?("期末残高") }, "an account's 期末残高 is printed once, at its end"
   end
 
+  test "the books print on A4 landscape, body text about 9pt and nothing under 7.5pt, with long account names and eight-digit amounts inside the sheet" do
+    bank = book.bank_accounts.create!(label: "とても長い名前の事業用メイン口座（決済専用）", bank_name: "サンプル銀行", number: "1234567")
+    @fiscal_year.expenses.create!(description: "LONGNAME 長い摘要の経費で、何を買ったのかを省略せずに書いたもの", payee: "とても長い名前の支払先株式会社 東京本店",
+                                  amount: 12_345_678, business_ratio: 80, date: Date.new(2028, 12, 1), payment_account: bank.account)
+
+    [ fiscal_year_journal_entries_path(@fiscal_year), general_ledger_fiscal_year_path(@fiscal_year, account_id: bank.account.id),
+      whole_ledger_fiscal_year_path(@fiscal_year) ].each do |path|
+      visit path
+      assert_selector "h1"
+      sheets = printed_as_the_page_asks
+
+      sheets.each do |sheet|
+        assert_in_delta 841.9, sheet.width, 1.0, "#{path}: A4 on its side"
+        assert_in_delta 595.3, sheet.height, 1.0, path
+      end
+      runs = sheets.flat_map { |sheet| sheet.runs.map { |run| [ sheet, run ] } }
+      sizes = runs.map { |_sheet, run| run.font_size.round(1) }
+      assert_operator sizes.min, :>=, 7.5, "#{path}: the smallest text printed is #{sizes.min}pt"
+      assert_in_delta 9.0, sizes.tally.max_by(&:last).first, 0.2, "#{path}: most of the text, the table's cells"
+      runs.each { |sheet, run| assert_operator run.endx, :<=, sheet.width - 20, "#{path}: #{run.text} runs off the sheet" }
+
+      text = sheets.map { |sheet| sheet.text.gsub(/[[:blank:]]+/, " ") }.join("\n")
+      # A long name wraps inside its column: both its ends are on the sheet. An amount is never broken.
+      expected = [ "¥12,345,678", "とても長い名前の", "（決済専用）" ]
+      expected += [ "¥9,876,542", "190 事業主貸" ] unless path.include?("account_id") # the 雑費 share (80%), and a short name left whole
+      expected.each { |part| assert_includes text, part, path }
+    end
+  end
+
+  test "another page prints as the browser would: upright, at its own size" do
+    visit fiscal_year_expenses_path(@fiscal_year)
+    assert_selector "h1"
+
+    sheet = printed_pages.first
+    assert_operator sheet.height, :>, sheet.width
+  end
+
   private
 
   def yen(amount) = Freemon::Yen.format(amount)
 
-  # The text of each sheet Chrome prints of the page, spaces evened out.
-  def printed
-    pdf = Base64.decode64(page.driver.browser.print_page)
-    PDF::Reader.new(StringIO.new(pdf)).pages.map { |sheet| sheet.text.gsub(/[[:blank:]]+/, " ") }
+  def printed_pages = PDF::Reader.new(StringIO.new(Base64.decode64(page.driver.browser.print_page))).pages
+
+  # The same, on the paper the page's own CSS asks for, as the print dialog does when it is left alone
+  # (WebDriver's print keeps its own sheet whatever the page says, and only turns it).
+  def printed_as_the_page_asks
+    pdf = page.driver.browser.execute_cdp("Page.printToPDF", preferCSSPageSize: true).fetch("data")
+    PDF::Reader.new(StringIO.new(Base64.decode64(pdf))).pages
   end
+
+  # The text of each sheet Chrome prints of the page, spaces evened out.
+  def printed = printed_pages.map { |sheet| sheet.text.gsub(/[[:blank:]]+/, " ") }
 end
