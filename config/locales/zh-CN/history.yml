@@ -51,9 +51,27 @@ zh-CN:
         account_type: 类别
       line_added: 新增
       line_removed: 删除
+    journal_search:
+      date_from: 开始日期
+      date_to: 结束日期
+      # Between the two ends of a range.
+      until: 〜
+      amount_min: 金额（以上）
+      amount_max: 金额（以下）
+      keyword: 摘要或收款方（支払先）
+      submit: 搜索
+      clear: 清除条件
+      count:
+        other: "找到%{count}条（共%{total}条）"
   views:
+    fiscal_years:
+      general_ledger:
+        none_found: 没有符合条件的交易。
+        # Under a searched account: the totals of the rows found, in place of 期末残高.
+        found_totals: 符合条件的合计
     journal_entries:
       index:
+        none_found: 没有符合条件的会计分录（仕訳）。
         deleted:
           other: 已删除的会计分录（仕訳）（%{count}）
     journal_histories:

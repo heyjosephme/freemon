@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class Views::JournalEntries::Form < Views::Base
-  def initialize(fiscal_year:, journal_entry:)
+  def initialize(fiscal_year:, journal_entry:, list_params: {})
     @fiscal_year = fiscal_year
     @journal_entry = journal_entry
+    @list_params = list_params
     @accounts = fiscal_year.book.accounts.ordered
   end
 
@@ -11,6 +12,8 @@ class Views::JournalEntries::Form < Views::Base
     url = @journal_entry.persisted? ? fiscal_year_journal_entry_path(@fiscal_year, @journal_entry) : fiscal_year_journal_entries_path(@fiscal_year)
 
     form_with(model: @journal_entry, url: url, class: "space-y-6", data: { controller: "journal-entry-form", **balance_texts }) do |f|
+      # The 仕訳帳's search, so saving goes back to the list as it was.
+      @list_params.each { |name, value| input(type: "hidden", name: name.to_s, value: value) }
       render Card.new do
         div(class: "mb-4") do
           f.label :date, t("common.date"), class: LABEL
@@ -50,7 +53,7 @@ class Views::JournalEntries::Form < Views::Base
         div(class: "flex gap-3 pt-4") do
           f.submit(@journal_entry.persisted? ? t("common.update") : t("common.register"),
             class: Button.classes)
-          a(href: fiscal_year_journal_entries_path(@fiscal_year),
+          a(href: fiscal_year_journal_entries_path(@fiscal_year, @list_params),
             class: Button.classes(variant: :secondary)) { t("common.cancel") }
         end
       end

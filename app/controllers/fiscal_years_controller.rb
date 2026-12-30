@@ -81,6 +81,7 @@ class FiscalYearsController < ApplicationController
       .includes(lines: :account).distinct.chronological.to_a
     render Views::FiscalYears::GeneralLedger.new(
       fiscal_year: @fiscal_year, account: @account, journal_entries: entries, accounts: accounts,
+      filter: JournalFilter.new(entries, params, payees: JournalFilter.payees(Current.book, entries), account: @account),
       # 前期繰越, from the figures the 貸借対照表 is made of.
       brought_forward: (@account ? BalanceSheetReport.new(@fiscal_year).opening_balance(@account) : 0),
       corrected: Current.book.ledger_versions.corrected(entries.map(&:number))

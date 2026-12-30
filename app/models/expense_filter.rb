@@ -18,6 +18,8 @@
 # The book is handed in (it never reads Current), and is only asked for the
 # accounts a 支払元 can be.
 class ExpenseFilter
+  include FilterParams # how each value is read
+
   FILTERS = %i[q month date_from date_to category payment_account_id amount_min amount_max needs].freeze
   KEYS = [ *FILTERS, :sort, :dir ].freeze
   # needs => the scope of Expense that finds them.
@@ -105,8 +107,7 @@ class ExpenseFilter
     @none_label = @book.payment_source_choices.find { |_label, id| id.nil? }&.first
   end
 
-  # Text as it is compared: full-width and half-width forms alike, without case.
-  def self.fold(string) = string.to_s.unicode_normalize(:nfkc).downcase
+  def self.fold(string) = FilterParams.fold(string)
 
   private
 
@@ -123,28 +124,6 @@ class ExpenseFilter
 
   def sort_params(column = sort, direction = dir)
     column == SORTS.first && direction == DIRECTIONS.first ? {} : { sort: column, dir: direction }
-  end
-
-  # A param as text, or nil: blank, or not a single value (q[]=…, q[a]=…).
-  def text(params, key)
-    value = params[key]
-    return unless value.is_a?(String) || value.is_a?(Integer)
-
-    value.to_s.unicode_normalize(:nfkc).strip.presence
-  rescue ArgumentError, Encoding::CompatibilityError # bytes that aren't text
-    nil
-  end
-
-  # A whole number of yen (or a month), however it was typed: "１２,０００", "¥12000".
-  def number(params, key)
-    digits = text(params, key)&.delete(",¥ ")
-    digits.to_i if digits&.match?(/\A\d{1,12}\z/)
-  end
-
-  # A day as a date field sends it (2099-02-03; slashes too), or nil when there is no such day.
-  def date(params, key)
-    year, month, day = text(params, key)&.match(%r{\A(\d{4})[-/](\d{1,2})[-/](\d{1,2})\z})&.captures&.map(&:to_i)
-    Date.new(year, month, day) if year && Date.valid_date?(year, month, day)
   end
 
   # An account's id only when it is one of the choices; "none" always.

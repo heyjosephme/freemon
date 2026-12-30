@@ -52,9 +52,28 @@ en:
         account_type: Type
       line_added: Added
       line_removed: Removed
+    journal_search:
+      date_from: From
+      date_to: To
+      # Between the two ends of a range.
+      until: –
+      amount_min: Amount from
+      amount_max: Amount to
+      keyword: Description or payee (支払先)
+      submit: Search
+      clear: Clear
+      count:
+        one: "%{count} found (of %{total})"
+        other: "%{count} found (of %{total})"
   views:
+    fiscal_years:
+      general_ledger:
+        none_found: No transaction matches.
+        # Under a searched account: the totals of the rows found, in place of 期末残高.
+        found_totals: Total of the rows found
     journal_entries:
       index:
+        none_found: No journal entry (仕訳) matches.
         deleted:
           one: Journal entry (仕訳) deletions (%{count})
           other: Journal entry (仕訳) deletions (%{count})

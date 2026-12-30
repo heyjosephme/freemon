@@ -51,9 +51,27 @@ ja:
         account_type: 区分
       line_added: 追加
       line_removed: 削除
+    journal_search:
+      date_from: 開始日
+      date_to: 終了日
+      # Between the two ends of a range.
+      until: 〜
+      amount_min: 金額（以上）
+      amount_max: 金額（以下）
+      keyword: 摘要・支払先
+      submit: 検索
+      clear: 条件をクリア
+      count:
+        other: "%{count}件が該当（全%{total}件）"
   views:
+    fiscal_years:
+      general_ledger:
+        none_found: 条件に合う取引はありません。
+        # Under a searched account: the totals of the rows found, in place of 期末残高.
+        found_totals: 該当分の合計
     journal_entries:
       index:
+        none_found: 条件に合う仕訳はありません。
         deleted:
           other: 削除された仕訳 (%{count})
     journal_histories:

@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class Views::JournalEntries::Index < Views::Base
-  def initialize(fiscal_year:, journal_entries:, corrected: Set.new, deleted: 0)
+  def initialize(fiscal_year:, filter:, corrected: Set.new, deleted: 0)
     @fiscal_year = fiscal_year
-    @journal_entries = journal_entries
+    @filter = filter # the year's entries, and what the search asked of them (JournalFilter)
+    @journal_entries = filter.results
     @corrected = corrected # the 伝票番号 of the entries corrected since they were first recorded
     @deleted = deleted     # how many of the year's entries were deleted
   end
@@ -15,6 +16,8 @@ class Views::JournalEntries::Index < Views::Base
       end
       render Button.new(href: new_fiscal_year_journal_entry_path(@fiscal_year), size: :sm) { t(".add") }
     end
+
+    render JournalSearch.new(filter: @filter, action: fiscal_year_journal_entries_path(@fiscal_year)) if @filter.total.positive?
 
     if @journal_entries.any?
       render Card.new do
@@ -38,6 +41,8 @@ class Views::JournalEntries::Index < Views::Base
           end
         end
       end
+    elsif @filter.active?
+      render EmptyState.new(message: t(".none_found"))
     else
       render EmptyState.new(
         message: t(".empty"),
@@ -69,6 +74,10 @@ class Views::JournalEntries::Index < Views::Base
               span(lang: "ja") { je.description }
               span(class: "ml-1 text-xs text-subtle") { t(".automatic") }
             end
+            # Who was paid, from the expense behind the entry: the 摘要 doesn't hold it.
+            if (payee = @filter.payee_of(je))
+              div(class: "text-xs text-muted") { payee }
+            end
           end
         end
 
@@ -83,7 +92,7 @@ class Views::JournalEntries::Index < Views::Base
         if i == 0
           td(class: "#{td_classes} text-right", rowspan: max_lines > 1 ? max_lines : nil) do
             if je.manual?
-              a(href: edit_fiscal_year_journal_entry_path(@fiscal_year, je), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
+              a(href: edit_fiscal_year_journal_entry_path(@fiscal_year, je, @filter.to_params), class: "#{LINK} text-sm whitespace-nowrap") { t("common.edit") }
             end
           end
         end
