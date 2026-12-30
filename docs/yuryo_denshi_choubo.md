@@ -263,7 +263,37 @@ Each can be merged alone. Size: **S** up to about 150 changed lines with tests, 
 | 7 | **Export.** 伝票番号 and 入力日 in 仕訳帳.csv (replacing 仕訳ID), 総勘定元帳.csv, 訂正削除履歴.csv | S |
 | 8 | **Documents** in `docs/`, linked from the app without any claim: システム概要書 (what is stored where, how an entry is made, how history is recorded), 操作説明書, a 事務手続 template in Japanese following NTA's sample (default cycle: monthly, entered by the end of the following month; the user changes it to theirs), and a page of what the user must do themselves (届出書, cycle, retention, backups, no direct database edits). The README's "Not handled" list updated | M |
 
-**Built so far:** steps 1 to 8, which is all of groups 1 and 2. The documents of step 8 are in `docs/manual/` and shown in the app at `/manual`.
+### Status (2026-12-30)
+
+| step | status |
+|---|---|
+| 1 Sync by comparison | done, on main |
+| 2 Numbers, input dates, the history table | done, on main |
+| 2b Deleting a year | done, on main |
+| 3 Accounts in the history | done, on main |
+| 4 Show it | done, on main |
+| 5 Search | done, on main |
+| 6 Print | done, on main |
+| 7 Export | done, on main |
+| 8 Documents | done, on main: `docs/manual/`, shown in the app at `/manual` |
+| 9 補助簿 for the 加算税 reduction | not planned |
+| 10 Hash chain | not started; optional |
+| 11 The 75万円 tier in the year's 設定 | not started; waits for what is open below |
+
+Groups 1 and 2 are complete, a year ahead of 2028-01-01. Along the way the plan gained what it had not listed: a manual entry's balance check counts only the lines that remain; a manual entry can be deleted, from its edit page; the 総勘定元帳 has 前期繰越 (A5); there is one 仕訳帳 (A4); `freemon:verify_history` checks a book against its history.
+
+### Open before step 11
+
+Nothing in the interface or the documents says a requirement is met, and step 11 must not be built until these are settled.
+
+1. **The questions of §8**, put to the 税務署 or a 税理士. Their answers may change code (question 7, a search by 取引先名称 on the two books; question 8, the automatically recalculated year-end entries) or only the documents (questions 1 to 6 and 9).
+2. **The update on the real books.** The owner's instance has to take the migrations (a snapshot is taken first), and `freemon:verify_history` should then show no inconsistency and no entry that doesn't balance.
+3. **A year of use before the first year claimed.** 2027 is the rehearsal: entries made monthly, the 事務手続の規程 filled in and kept, backups taken, and the history looked at now and then. Whatever is found wrong can still be changed, the history itself included; after 2028-01-01 it cannot without losing that year.
+4. **Checks by hand that no test makes:** printing in Safari (repeated table headings, a page break per account, entries kept whole); the CSV files opened in Excel; the printed 規程 filled in by hand.
+5. **What the documents leave thin**, to settle with the same adviser: the スキャナ保存 and 電子取引 rules for receipts and invoices (only the outline in 問1 was read); a hosted operator's backups and access to the database, which the app cannot describe for them.
+6. **The 届出書 and the first return**: the 届出書 by 2029-03-15 for 令和10年分, naming the software; the return by e-Tax on time. Neither is the app's.
+7. **Wording for step 11 itself**: the setting has to describe the conditions (届出書 filed, the 国税庁 sheet checked by the user) without advising or claiming, and its text needs the adviser's eye too.
+8. **Small things known and left:** the demo's 操作説明書 opens with a sign-in sentence that isn't true there; CSV import exists only as a command and is not in the 操作説明書; the data folder is still named Freemon whatever the product is called; `config/deploy.yml` doesn't pass `FREEMON_VERSION`, so the Docker image records no version.
 
 **Group 3: optional or last.**
 
