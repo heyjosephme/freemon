@@ -44,6 +44,9 @@ Rails.application.routes.draw do
     resources :journal_entries, only: [ :index, :new, :create, :edit, :update, :destroy ]
     # 期首残高: only the book's earliest year has them; any other year's leads there.
     resource :opening_balances, only: [ :show, :update ]
+    # データのダウンロード: the page (GET), and the ZIP itself (POST, so that a
+    # prefetched link can never start building one).
+    resource :export, only: [ :show, :create ]
 
     member do
       get :tax_summary

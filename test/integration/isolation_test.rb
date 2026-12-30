@@ -12,7 +12,7 @@ class IsolationTest < ActionDispatch::IntegrationTest
   # Controllers that show or change a book's records, and which part of the book.
   AREA = {
     "fiscal_years" => :years, "revenues" => :years, "expenses" => :years, "deductions" => :years, "salary_incomes" => :years,
-    "opening_balances" => :years,
+    "opening_balances" => :years, "exports" => :years,
     "journal_entries" => :journal, "accounts" => :journal,
     "recurring_expenses" => :recurring,
     "clients" => :billing, "documents" => :billing,

@@ -83,6 +83,9 @@ gem "anthropic", "~> 2.20"
 gem "ruby-vips", "~> 2.3", require: false # loaded by the normaliser, so the app boots without libvips
 gem "pdf-reader", "~> 2.16"
 
+# The year's export (YearExport): one ZIP of CSV lists and the stored files.
+gem "rubyzip", "~> 3.0", require: "zip"
+
 # Rails' own strings (validation messages, date formats, plural rules) for
 # every language the interface speaks. The app's own text is in config/locales.
 gem "rails-i18n", "~> 8.0"

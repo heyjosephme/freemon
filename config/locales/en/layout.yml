@@ -10,6 +10,7 @@ en:
     language_switcher:
       label: Display language
     sidebar:
+      export: Download data
       home: Home
       expenses: Expenses
       revenues: Sales

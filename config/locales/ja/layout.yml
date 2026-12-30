@@ -10,6 +10,7 @@ ja:
     language_switcher:
       label: 表示言語
     sidebar:
+      export: データのダウンロード
       home: ホーム
       expenses: 経費
       revenues: 売上

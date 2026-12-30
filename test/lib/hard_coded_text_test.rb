@@ -44,6 +44,7 @@ class HardCodedTextTest < ActiveSupport::TestCase
     "app/services/csv_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
     "app/services/expense_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
     "app/services/revenue_import.rb" => "a CSV's column names are a file format, and its messages a rake task's output",
+    "app/services/year_export.rb" => "the ZIP's file names, CSV headers and values are a file format, the same in every language",
     "app/services/receipt_extraction.rb" => "its error reaches the log and the eval task only",
     "app/services/receipt_extraction/anthropic_provider.rb" => "provider errors reach the log and the eval task only",
     "app/services/receipt_extraction/replay_provider.rb" => "the eval task's output",

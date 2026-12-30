@@ -118,6 +118,28 @@ en:
           threshold: The tax-exempt threshold (免税点) is ¥1,800,000 from FY2027 (¥1,500,000 up to FY2026). The rate is the standard 1.4%.
           one_municipality: All assets are assumed to be in the same municipality. Assets you have sold or scrapped, and vehicles subject to automobile tax, are exempt, so subtract any that apply.
           not_in_reserve: This is not included in the tax reserve estimate.
+    # データのダウンロード: the year's ZIP (YearExport).
+    exports:
+      show:
+        title: Download data
+        intro: "Downloads the records of %{year} as one ZIP file. The lists are CSV files that open in Excel, and attached files are included exactly as they were stored. Names and headings inside the ZIP are in Japanese."
+        expenses: This year's expenses, one row each
+        revenues: This year's sales
+        documents: Invoices and receipts issued in this year (void ones included, drafts not)
+        journal_entries: This year's journal entries
+        expense_files: Files attached to expenses
+        revenue_files: Files attached to sales
+        document_files: PDFs of issued invoices and receipts
+        no_files_in_demo: The demo stores no files, so the ZIP holds the CSV lists only.
+        without_payee:
+          one: "%{count} expense has no payee (支払先)."
+          other: "%{count} expenses have no payee (支払先)."
+        receipts_missing:
+          one: "%{count} expense still needs its receipt."
+          other: "%{count} expenses still need their receipts."
+        check_expenses: See them in the expense list
+        carried_depreciation: "This year's depreciation (減価償却) of assets acquired in earlier years, %{amount}, is not in %{expenses}; it is in %{journal}. So the amounts counted as expenses in %{expenses} add up to that much less than the expense list's total."
+        download: Download the ZIP
     journal_entries:
       index:
         add: ＋ Manual entry

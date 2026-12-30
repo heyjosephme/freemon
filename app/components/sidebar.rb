@@ -98,7 +98,8 @@ class Components::Sidebar < Components::Base
       [ term(:depreciable_asset_tax), "landmark", fixed_asset_tax_fiscal_year_path(@year) ]
     ]
     group t("common.year", year: @year.year), [
-      [ t(".settings"), "settings", edit_fiscal_year_path(@year) ]
+      [ t(".settings"), "settings", edit_fiscal_year_path(@year) ],
+      [ t(".export"), "download", fiscal_year_export_path(@year) ]
     ]
   end
 

@@ -116,6 +116,26 @@ zh-CN:
           threshold: "免税点从2027年度起为180万日元（2026年度以前为150万日元）。税率为标准的1.4%。"
           one_municipality: "计算时假定所有资产都在同一个市区町村。已出售、报废的资产以及要缴纳汽车税的车辆不在对象范围内，如有这类资产请自行扣除。"
           not_in_reserve: "这项税额不包含在纳税准备参考额中。"
+    # データのダウンロード: the year's ZIP (YearExport).
+    exports:
+      show:
+        title: "下载数据"
+        intro: "把%{year}年的记录打包成一个ZIP文件下载。列表是可用Excel打开的CSV，附件保持原样。ZIP内的名称和表头为日语。"
+        expenses: "本年度的经费（每笔一行）"
+        revenues: "本年度的销售额"
+        documents: "本年度开具的账单和收据（包括作废的，不包括草稿）"
+        journal_entries: "本年度的分录"
+        expense_files: "经费的附件"
+        revenue_files: "销售额的附件"
+        document_files: "已开具的账单和收据的PDF"
+        no_files_in_demo: "演示版不保存文件，因此ZIP中只有CSV。"
+        without_payee:
+          other: "有%{count}笔经费没有填写收款方（支払先）。"
+        receipts_missing:
+          other: "有%{count}笔经费还需要收据。"
+        check_expenses: "在经费列表中确认"
+        carried_depreciation: "以前年度取得的资产在本年度的折旧（減価償却）%{amount}不在%{expenses}中，而在%{journal}中。因此%{expenses}中计入经费的金额合计比经费列表的合计少这一部分。"
+        download: "下载ZIP"
     journal_entries:
       index:
         add: "＋ 手动分录"

@@ -10,6 +10,7 @@ zh-CN:
     language_switcher:
       label: 显示语言
     sidebar:
+      export: "下载数据"
       home: 首页
       expenses: 经费
       revenues: 销售

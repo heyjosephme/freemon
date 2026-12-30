@@ -116,6 +116,26 @@ ja:
           threshold: 免税点は2027年度から180万円（2026年度までは150万円）。税率は標準の1.4%です。
           one_municipality: 資産はすべて同じ市区町村にあるものとして計算します。売却・廃棄した資産や、自動車税のかかる車は対象外なので、該当するものは差し引いてください。
           not_in_reserve: 納税準備の目安には含まれていません。
+    # データのダウンロード: the year's ZIP (YearExport).
+    exports:
+      show:
+        title: データのダウンロード
+        intro: "%{year}年の記録を1つのZIPファイルにまとめてダウンロードします。一覧はExcelで開けるCSV、添付したファイルは元のままです。"
+        expenses: この年の経費（1件につき1行）
+        revenues: この年の売上
+        documents: この年に発行した請求書・領収書（無効を含み、下書きは含みません）
+        journal_entries: この年の仕訳
+        expense_files: 経費に添付したファイル
+        revenue_files: 売上に添付したファイル
+        document_files: 発行した請求書・領収書のPDF
+        no_files_in_demo: デモではファイルを保存しないため、ZIPに入るのはCSVだけです。
+        without_payee:
+          other: 支払先が入っていない経費が%{count}件あります。
+        receipts_missing:
+          other: 要領収書の経費が%{count}件あります。
+        check_expenses: 経費一覧で確認
+        carried_depreciation: 前年以前に取得した資産の今年の減価償却 %{amount} は%{expenses}にはなく、%{journal}に入っています。そのため%{expenses}の経費計上額の合計は、経費一覧の合計よりその分だけ少なくなります。
+        download: ZIPをダウンロード
     journal_entries:
       index:
         add: ＋ 手動仕訳
