@@ -49,9 +49,11 @@ module ChartOfAccounts
   # all; running it again changes nothing.
   def self.seed(book)
     existing = book.accounts.pluck(:code)
-    DEFAULTS.reject { |attributes| existing.include?(attributes[:code]) }.each do |attributes|
-      english = Freemon::Glossary.by_original.fetch(attributes[:name]).translation(:en)
-      book.accounts.create!(attributes.merge(name_en: english, system_default: true))
+    LedgerHistory.caused_by(book, "created") do # the history puts them down to the book
+      DEFAULTS.reject { |attributes| existing.include?(attributes[:code]) }.each do |attributes|
+        english = Freemon::Glossary.by_original.fetch(attributes[:name]).translation(:en)
+        book.accounts.create!(attributes.merge(name_en: english, system_default: true))
+      end
     end
   end
 

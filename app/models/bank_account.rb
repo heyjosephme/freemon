@@ -11,6 +11,7 @@
 # journal account and everything posted to it: history doesn't change, the
 # account just isn't offered any more.
 class BankAccount < ApplicationRecord
+  include CausesLedgerChanges # its own journal account is made and renamed with it
   include DefaultInBook
 
   # 口座種別 as it is printed on a document, which is always Japanese; and each

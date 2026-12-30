@@ -20,7 +20,7 @@ user = User.create!(email_address: "probe@example.com", password: SecureRandom.b
 book = user.books.create!(name: "帳簿")
 fiscal_year = book.fiscal_years.create!(year: 2028)
 fiscal_year.expenses.create!(description: "設備", amount: 10_000, date: Date.new(2028, 1, 31))
-version = book.ledger_versions.sole
+version = book.ledger_versions.of_entries.sole
 recorded = -> { connection.select_rows("SELECT id, book_id, record_number, version, event, content FROM ledger_versions ORDER BY id") }
 before = recorded.call
 
@@ -55,5 +55,5 @@ end
 Rails.configuration.x.demo = false
 
 puts JSON.generate(at_boot: at_boot, answers: answers, unchanged: unchanged, reset: reset,
-                   after_reset: [ User.count, Book.count, Expense.count, JournalEntry.count, LedgerVersion.count ],
+                   after_reset: [ User.count, Book.count, Expense.count, JournalEntry.count, LedgerVersion.of_entries.count, LedgerVersion.of_accounts.count ],
                    triggers: Freemon::LedgerGuard.names(connection).sort, inconsistencies: LedgerHistory.inconsistencies(book))

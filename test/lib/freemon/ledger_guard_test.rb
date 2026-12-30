@@ -94,7 +94,7 @@ class Freemon::LedgerGuardTest < ActiveSupport::TestCase
     assert result["unchanged"]
     # DEMO_MODE set on real books by mistake: the reset fails on the history and takes nothing with it.
     assert_includes result["reset"], UNDELETED
-    assert_equal [ 1, 1, 1, 1, 1 ], result["after_reset"] # the user, the book, the expense, its entry and its version
+    assert_equal [ 1, 1, 1, 1, 1, 24 ], result["after_reset"] # the user, the book, the expense, its entry, its version, and the accounts' versions
     assert_equal Freemon::LedgerGuard::TRIGGERS.keys.sort, result["triggers"]
     assert_empty result["inconsistencies"]
   end
@@ -144,7 +144,7 @@ class Freemon::LedgerGuardTest < ActiveSupport::TestCase
   def record_a_version
     book.fiscal_years.create!(year: 2028).expenses.create!(description: "設備", amount: 10_000, date: Date.new(2028, 1, 31))
     @recorded = recorded
-    book.ledger_versions.sole
+    book.ledger_versions.of_entries.sole
   end
 
   # The statement fails with the trigger's message (one of them, where two triggers object), and leaves every version as it was.

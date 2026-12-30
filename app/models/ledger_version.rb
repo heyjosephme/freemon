@@ -7,6 +7,8 @@ class LedgerVersion < ApplicationRecord
   belongs_to :book
 
   scope :of, ->(record_type, record_number) { where(record_type: record_type, record_number: record_number).order(:version) }
+  scope :of_entries, -> { where(record_type: LedgerHistory::JOURNAL_ENTRY) }
+  scope :of_accounts, -> { where(record_type: LedgerHistory::ACCOUNT) }
   # Each record's last version.
   scope :latest, lambda {
     where(<<~SQL.squish)

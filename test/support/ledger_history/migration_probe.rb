@@ -29,6 +29,7 @@ connection = ActiveRecord::Base.connection
 rows = ->(sql) { connection.select_rows(sql) }
 entries = -> { rows.("SELECT id, fiscal_year_id, date, description, source_type, source_id, role, created_at, updated_at FROM journal_entries ORDER BY id") }
 lines = -> { rows.("SELECT id, journal_entry_id, account_id, side, amount, created_at, updated_at FROM journal_entry_lines ORDER BY id") }
+accounts = -> { rows.("SELECT id, book_id, code, name, name_en, account_type, system_default, created_at, updated_at FROM accounts ORDER BY id") }
 # Each entry in the 仕訳帳's order with what it says, a line at a time: [book, entry id, year, date, 摘要, [account id, code, name, side, amount]…]
 said = lambda do
   rows.(<<~SQL).group_by { |row| row.first(5) }.map { |heading, of_the_entry| heading + [ of_the_entry.map { |row| row.last(5) } ] }
@@ -42,12 +43,12 @@ said = lambda do
   SQL
 end
 
-before = { entries: entries.call, lines: lines.call, said: said.call }
+before = { entries: entries.call, lines: lines.call, said: said.call, accounts: accounts.call }
 context.migrate
 connection.schema_cache.clear!
 ActiveRecord::Base.descendants.each(&:reset_column_information)
 
-versions = -> { rows.("SELECT book_id, record_number, version, event, content, source_type, source_id, role, user_id, trigger_type FROM ledger_versions ORDER BY id") }
+versions = -> { rows.("SELECT book_id, record_number, version, event, content, source_type, source_id, role, user_id, trigger_type FROM ledger_versions WHERE record_type = 'journal_entry' ORDER BY id") }
 numbers = rows.("SELECT id, number FROM journal_entries").to_h
 recorded = versions.call
 migrated = {
@@ -66,6 +67,10 @@ migrated = {
   end,
   sources_kept: recorded.map { |row| [ row[1], *row[5..7] ] }.sort ==
     rows.("SELECT number, source_type, source_id, role FROM journal_entries").sort,
+  # AddAccountsToLedgerHistory: one baseline for each account, under its id, saying its code, name and type.
+  accounts: accounts.call,
+  account_versions: rows.("SELECT record_number, book_id, version, event, content FROM ledger_versions WHERE record_type = 'account' ORDER BY record_number")
+    .map { |id, book_id, version, event, content| [ id, book_id, version, event, *JSON.parse(content).values_at("code", "name", "account_type") ] },
   triggers: Freemon::LedgerGuard.names(connection).sort,
   inconsistencies: Book.order(:id).flat_map { |book| LedgerHistory.inconsistencies(book) },
   foreign_key_violations: rows.("PRAGMA foreign_key_check").size,
@@ -84,10 +89,10 @@ entry = expense.journal_entries.order(:id).first
 expense.update!(amount: expense.amount + 1_000)
 added = expense.fiscal_year.expenses.create!(description: "移行後の経費", amount: 1_000, date: expense.date)
 corrected = {
-  of_the_entry: rows.("SELECT version, event, trigger_type FROM ledger_versions WHERE record_number = #{entry.number} ORDER BY version"),
+  of_the_entry: rows.("SELECT version, event, trigger_type FROM ledger_versions WHERE record_type = 'journal_entry' AND record_number = #{entry.number} ORDER BY version"),
   baseline_still: versions.call.first(recorded.size) == recorded,
   new_entry: added.journal_entries.sole.then { |posted| [ posted.number, posted.reload.entered_at.present? ] },
   inconsistencies: Book.order(:id).flat_map { |book| LedgerHistory.inconsistencies(book) }
 }
 
-puts JSON.pretty_generate(before: before.slice(:entries, :lines), migrated: migrated, reposted: reposted, corrected: corrected)
+puts JSON.pretty_generate(before: before.slice(:entries, :lines, :accounts), migrated: migrated, reposted: reposted, corrected: corrected)

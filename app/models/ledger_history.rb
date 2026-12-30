@@ -30,6 +30,12 @@
 # around every request and every job.
 module LedgerHistory
   JOURNAL_ENTRY = "journal_entry"
+  # An account of the book, by its id: its code, name and type. Every entry
+  # that uses it reads differently when one of them changes, in every year,
+  # and no entry's own history shows it. (Its English name is how it is shown
+  # to someone reading English, and no part of the books.)
+  ACCOUNT = "account"
+  ACCOUNT_TYPES = { 0 => "asset", 1 => "liability", 2 => "equity", 3 => "revenue", 4 => "expense" }.freeze
   COMPARED = %w[year date description].freeze
   COMPARED_IN_A_LINE = %w[account_id side amount].freeze
   SIDES = { 0 => "debit", 1 => "credit" }.freeze
@@ -78,7 +84,7 @@ module LedgerHistory
         return
       end
 
-      recorded_at = append(book, entry, latest, latest ? "corrected" : "created", content)
+      recorded_at = append(book, JOURNAL_ENTRY, entry.number, latest, latest ? "corrected" : "created", content, entry)
       connection.exec_update("UPDATE journal_entries SET entered_at = ? WHERE id = ?", "Entered at", [ recorded_at, entry.id ]) unless latest
     end
 
@@ -89,13 +95,47 @@ module LedgerHistory
       latest = latest_version(book, entry)
       raise MissingHistory, "journal entry #{entry.id} was deleted but has no history" if latest.nil? || latest.deleted?
 
-      append(book, entry, latest, "deleted", latest.content)
+      append(book, JOURNAL_ENTRY, entry.number, latest, "deleted", latest.content, entry)
     end
 
-    # What the history and the books disagree on, as [kind, 伝票番号 or entry id]: empty when every entry
-    # is what its latest version says and no entry went without one. Anything here was written
-    # around the app (or by code that slipped past JournalEntry's callbacks).
-    def inconsistencies(book)
+    # After an account was created or saved, however it was made: with its book, with a bank account, on the form.
+    def record_account(account)
+      Freemon::LedgerGuard.install(connection)
+      latest = connection.uncached { account.book.ledger_versions.of(ACCOUNT, account.id).last }
+      content = account_content(*connection.uncached { connection.select_rows("#{ACCOUNTS} WHERE accounts.id = ?", "Account", [ account.id ]) }.first.drop(1))
+
+      if account.previously_new_record?
+        raise NumberTaken, "account #{account.id} is new but already has a history" if latest
+      elsif latest.nil? || latest.deleted?
+        raise MissingHistory, "account #{account.id} was changed but has no history"
+      elsif latest.content == content
+        return
+      end
+
+      append(account.book, ACCOUNT, account.id, latest, latest ? "corrected" : "created", content)
+    end
+
+    def record_account_deletion(account)
+      Freemon::LedgerGuard.install(connection)
+      latest = connection.uncached { account.book.ledger_versions.of(ACCOUNT, account.id).last }
+      raise MissingHistory, "account #{account.id} was deleted but has no history" if latest.nil? || latest.deleted?
+
+      append(account.book, ACCOUNT, account.id, latest, "deleted", latest.content)
+    end
+
+    # What the history and the books disagree on, as [kind, 伝票番号, entry id or account id]: empty when
+    # every entry and every account is what its latest version says and none went without one.
+    # Anything here was written around the app (or by code that slipped past the models' callbacks).
+    def inconsistencies(book) = entry_inconsistencies(book) + account_inconsistencies(book)
+
+    def same?(recorded, current)
+      recorded.slice(*COMPARED) == current.slice(*COMPARED) &&
+        recorded.fetch("lines").map { |line| line.slice(*COMPARED_IN_A_LINE) } == current.fetch("lines").map { |line| line.slice(*COMPARED_IN_A_LINE) }
+    end
+
+    private
+
+    def entry_inconsistencies(book)
       entries = entries_of(book)
       latest, first = connection.uncached do
         [ book.ledger_versions.latest.where(record_type: JOURNAL_ENTRY).index_by(&:record_number),
@@ -117,12 +157,24 @@ module LedgerHistory
       found + latest.reject { |number, version| version.deleted? || times_used.key?(number) }.keys.map { |number| [ :gone_without_a_version, number ] }
     end
 
-    def same?(recorded, current)
-      recorded.slice(*COMPARED) == current.slice(*COMPARED) &&
-        recorded.fetch("lines").map { |line| line.slice(*COMPARED_IN_A_LINE) } == current.fetch("lines").map { |line| line.slice(*COMPARED_IN_A_LINE) }
+    def account_inconsistencies(book)
+      latest = connection.uncached { book.ledger_versions.latest.where(record_type: ACCOUNT).index_by(&:record_number) }
+      accounts = connection.uncached { connection.select_rows("#{ACCOUNTS} WHERE accounts.book_id = ? ORDER BY accounts.id", "Book accounts", [ book.id ]) }
+
+      found = accounts.filter_map do |id, code, name, type|
+        version = latest[id]
+        if version.nil? then [ :account_without_history, id ]
+        elsif version.deleted? then [ :account_recorded_as_deleted, id ]
+        elsif version.content != account_content(code, name, type) then [ :account_differs_from_history, id ]
+        end
+      end
+      ids = accounts.to_set(&:first)
+      found + latest.reject { |id, version| version.deleted? || ids.include?(id) }.keys.map { |id| [ :account_gone_without_a_version, id ] }
     end
 
-    private
+    ACCOUNTS = "SELECT accounts.id, accounts.code, accounts.name, accounts.account_type FROM accounts"
+
+    def account_content(code, name, type) = { "code" => code, "name" => name, "account_type" => ACCOUNT_TYPES.fetch(type) }
 
     def connection = ApplicationRecord.connection
 
@@ -191,10 +243,11 @@ module LedgerHistory
 
     # Adds the version and returns when the database says it was recorded.
     # `recorded_at` is never named: the database's clock sets it.
-    def append(book, entry, latest, event, content)
+    # `entry` is the journal entry a version is of, for the record it belongs to; an account has none.
+    def append(book, record_type, record_number, latest, event, content, entry = nil)
       cause, cause_event = Context.cause
-      values = [ book.id, JOURNAL_ENTRY, entry.number, latest ? latest.version + 1 : 1, event, JSON.generate(content),
-                 entry.source_type, entry.source_id, entry.role, cause&.class&.name, cause&.id, cause_event, actor&.id, Freemon::Version.current ]
+      values = [ book.id, record_type, record_number, latest ? latest.version + 1 : 1, event, JSON.generate(content),
+                 entry&.source_type, entry&.source_id, entry&.role, cause&.class&.name, cause&.id, cause_event, actor&.id, Freemon::Version.current ]
       connection.exec_query(INSERT, "Ledger version", values).rows.first.first
     end
   end

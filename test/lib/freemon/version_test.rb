@@ -44,7 +44,7 @@ class Freemon::VersionTest < ActiveSupport::TestCase
 
     book.fiscal_years.create!(year: 2028).expenses.create!(description: "設備", amount: 10_000, date: Date.new(2028, 1, 31))
 
-    assert_equal [ "created", nil ], book.ledger_versions.sole.then { |version| [ version.event, version.app_version ] }
+    assert_equal [ "created", nil ], book.ledger_versions.of_entries.sole.then { |version| [ version.event, version.app_version ] }
   end
 
   test "here it is this checkout's commit" do

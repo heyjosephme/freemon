@@ -30,13 +30,14 @@ namespace :freemon do
 end
 
 namespace :freemon do
-  desc "Check every book's journal against its history (counts only; nothing is printed of the records)"
+  desc "Check every book's journal and accounts against their history (counts only; nothing is printed of the records)"
   task verify_history: :environment do
     found = Book.order(:id).map do |book|
       problems = LedgerHistory.inconsistencies(book)
-      versions = book.ledger_versions.where(record_type: LedgerHistory::JOURNAL_ENTRY)
-      puts "book #{book.id}: #{book.journal_entries.count} entries, #{versions.count} versions " \
-           "(#{versions.where(event: "baseline").count} baseline), #{problems.size} inconsistencies"
+      versions, of_accounts = book.ledger_versions.of_entries, book.ledger_versions.of_accounts
+      puts "book #{book.id}: #{book.journal_entries.count} entries, #{versions.count} versions (#{versions.where(event: "baseline").count} baseline); " \
+           "#{book.accounts.count} accounts, #{of_accounts.count} versions (#{of_accounts.where(event: "baseline").count} baseline); " \
+           "#{problems.size} inconsistencies"
       problems.map(&:first).tally.each { |kind, count| puts "  #{kind}: #{count}" }
       # Not the history's business, but the place to see it: entries validation would refuse today.
       puts "  entries that don't balance: #{book.journal_entries.unbalanced.count}, entries without lines: #{book.journal_entries.without_lines.count}"

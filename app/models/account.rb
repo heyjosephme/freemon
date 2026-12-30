@@ -19,6 +19,10 @@ class Account < ApplicationRecord
   # The bank account it is the journal's side of, if any (and while that exists).
   has_one :bank_account, dependent: :restrict_with_error
 
+  # Its code, name and type are in the history of the books (LedgerHistory), however it was made or changed.
+  after_save { LedgerHistory.record_account(self) }
+  after_destroy { LedgerHistory.record_account_deletion(self) }
+
   validates :code, presence: true, uniqueness: { scope: :book_id }
   validates :name, presence: true
   validates :account_type, presence: true

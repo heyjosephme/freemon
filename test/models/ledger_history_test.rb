@@ -197,7 +197,7 @@ class LedgerHistoryTest < ActiveSupport::TestCase
     assert_not unbalanced.save
 
     assert_equal 2, create_expense.journal_entries.sole.number
-    assert_equal [ 1, 2 ], book.ledger_versions.pluck(:record_number).sort, "the save that was undone left no version either"
+    assert_equal [ 1, 2 ], book.ledger_versions.of_entries.pluck(:record_number).sort, "the save that was undone left no version either"
   end
 
   test "the query cache can't hand the same number out twice, or hide a version that was just added" do
@@ -283,6 +283,65 @@ class LedgerHistoryTest < ActiveSupport::TestCase
     assert_equal [ %w[510 雑費], %w[510 その他の経費] ], versions(entry).map { |version| version.content["lines"].first.values_at("account_code", "account_name") }
   end
 
+  test "every account of a new book is in the history from the start, put down to the book" do
+    made = book.accounts.order(:code).to_a
+    recorded = book.ledger_versions.of_accounts.order(:record_number).to_a
+
+    assert_equal [ 24, 24 ], [ made.size, recorded.size ]
+    assert_equal made.map(&:id).sort, recorded.map(&:record_number)
+    assert_equal [ [ "created", 1, "Book", book.id, "created" ] ], recorded.map { |version| [ version.event, version.version, version.trigger_type, version.trigger_id, version.trigger_event ] }.uniq
+    assert_equal({ "code" => "510", "name" => "雑費", "account_type" => "expense" }, account_versions(account("510")).sole.content)
+  end
+
+  test "a bank account's own account is recorded when it is made and when the bank account renames it" do
+    bank = book.bank_accounts.create!(label: "事業用", bank_name: "サンプル銀行", number: "1234567")
+    bank.update!(holder: "ヤマダ タロウ") # nothing of the account's
+    bank.update!(label: "メイン")
+
+    created, renamed = account_versions(bank.account).to_a
+    assert_equal [ "created", { "code" => "102-1", "name" => "普通預金（事業用）", "account_type" => "asset" } ], [ created.event, created.content ]
+    assert_equal [ "corrected", "普通預金（メイン）" ], [ renamed.event, renamed.content["name"] ]
+    # The account is made just before the bank account is saved, which has no id yet; bank_accounts.account_id is the link.
+    assert_equal [ [ "BankAccount", nil, "created" ], [ "BankAccount", bank.id, "updated" ] ],
+                 [ created, renamed ].map { |version| [ version.trigger_type, version.trigger_id, version.trigger_event ] }
+  end
+
+  test "an account's name, code and type are its history; its English name and a save without changes are not" do
+    added = book.accounts.create!(code: "520", name: "研修費", account_type: :expense)
+    assert_equal [ "created", nil ], account_versions(added).sole.then { |version| [ version.event, version.trigger_type ] }
+
+    assert_no_difference -> { LedgerVersion.count } do
+      added.update!(name_en: "Training")
+      added.save!
+      added.update!(name: "研修費", system_default: false)
+    end
+    added.update!(name: "研修・セミナー費")
+    added.update!(account_type: :asset)
+    added.update!(code: "521")
+
+    assert_equal [ %w[created 520 研修費 expense], %w[corrected 520 研修・セミナー費 expense], %w[corrected 520 研修・セミナー費 asset],
+                   %w[corrected 521 研修・セミナー費 asset] ],
+                 account_versions(added).map { |version| [ version.event, *version.content.values_at("code", "name", "account_type") ] }
+    assert_empty LedgerHistory.inconsistencies(book)
+
+    added.destroy!
+    assert_equal [ "deleted", "521" ], account_versions(added).last.then { |version| [ version.event, version.content["code"] ] }
+  end
+
+  test "an account written around the history is found, and can't be changed until it has one" do
+    renamed, stray_id = account("510"), nil
+    renamed.update_columns(name: "書き換えた科目")
+    stamps = { book_id: book.id, account_type: 4, created_at: Time.current, updated_at: Time.current }
+    stray_id = Account.insert_all!([ stamps.merge(code: "599", name: "履歴のない科目") ]).rows.first.first
+    stray = book.accounts.find(stray_id)
+
+    assert_equal [ [ :account_differs_from_history, renamed.id ], [ :account_without_history, stray.id ] ], LedgerHistory.inconsistencies(book)
+    assert_raises(LedgerHistory::MissingHistory) { ApplicationRecord.transaction(requires_new: true) { stray.update!(name: "直した") } }
+    assert_equal "履歴のない科目", stray.reload.name
+    assert_empty LedgerHistory.inconsistencies(create_book)
+    journal_tampered_with
+  end
+
   # --- who
 
   test "a version names the signed-in user, and nobody outside a request" do
@@ -290,7 +349,7 @@ class LedgerHistoryTest < ActiveSupport::TestCase
     LedgerHistory.actor = user
     create_expense
 
-    assert_equal [ nil, user.id ], book.ledger_versions.order(:id).pluck(:user_id)
+    assert_equal [ nil, user.id ], book.ledger_versions.of_entries.order(:id).pluck(:user_id)
   ensure
     LedgerHistory.actor = nil
   end
@@ -303,7 +362,7 @@ class LedgerHistoryTest < ActiveSupport::TestCase
     end
 
     assert_nil LedgerHistory::Context.cause
-    assert_equal [ "Book", "updated" ], book.ledger_versions.sole.then { |version| [ version.trigger_type, version.trigger_event ] }
+    assert_equal [ "Book", "updated" ], book.ledger_versions.of_entries.sole.then { |version| [ version.trigger_type, version.trigger_event ] }
     assert_raises(ActiveRecord::RecordInvalid) { @fiscal_year.expenses.create!(description: "", amount: 1, date: Date.new(2025, 7, 1)) }
     assert_nil LedgerHistory::Context.cause, "also after a save that failed"
   end
@@ -349,6 +408,8 @@ class LedgerHistoryTest < ActiveSupport::TestCase
   def create_expense(**attributes)
     @fiscal_year.expenses.create!({ description: "設備", amount: 10_000, category: :other, date: Date.new(2025, 7, 1) }.merge(attributes))
   end
+
+  def account_versions(account) = book.ledger_versions.of(LedgerHistory::ACCOUNT, account.id)
 
   def versions(entry) = book.ledger_versions.of(LedgerHistory::JOURNAL_ENTRY, entry.number)
 

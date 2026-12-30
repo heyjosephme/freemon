@@ -19,7 +19,7 @@ class LedgerActorTest < ActionDispatch::IntegrationTest
   test "an entry made in a request is recorded as the signed-in user's" do
     post fiscal_year_expenses_path(@fiscal_year), params: { expense: { description: "設備", amount: 10_000, date: "2028-01-31", category: "other" } }
 
-    version = book.ledger_versions.sole
+    version = book.ledger_versions.of_entries.sole
     assert_equal [ "created", user.id, "Expense", "created" ], [ version.event, version.user_id, version.trigger_type, version.trigger_event ]
   end
 
@@ -34,7 +34,7 @@ class LedgerActorTest < ActionDispatch::IntegrationTest
     assert_nil LedgerHistory.actor
 
     @fiscal_year.expenses.create!(description: "タスクから", amount: 1_000, date: Date.new(2028, 2, 1))
-    assert_nil book.ledger_versions.order(:id).last.user_id, "written outside a request: nobody's"
+    assert_nil book.ledger_versions.of_entries.order(:id).last.user_id, "written outside a request: nobody's"
   end
 
   test "someone else's request doesn't inherit it" do
@@ -45,8 +45,8 @@ class LedgerActorTest < ActionDispatch::IntegrationTest
     sign_in other
     post fiscal_year_expenses_path(theirs), params: { expense: { description: "設備", amount: 10_000, date: "2028-01-31", category: "other" } }
 
-    assert_equal [ other.id ], theirs.book.ledger_versions.pluck(:user_id)
-    assert_equal [ user.id ], book.ledger_versions.pluck(:user_id)
+    assert_equal [ other.id ], theirs.book.ledger_versions.of_entries.pluck(:user_id)
+    assert_equal [ user.id ], book.ledger_versions.of_entries.pluck(:user_id)
   end
 
   test "a job doesn't see it, even one started while it was set" do

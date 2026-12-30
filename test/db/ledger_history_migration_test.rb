@@ -40,6 +40,18 @@ class LedgerHistoryMigrationTest < ActiveSupport::TestCase
     assert_equal [ 0, [ "ok" ] ], @result["migrated"].values_at("foreign_key_violations", "integrity")
   end
 
+  # AddAccountsToLedgerHistory, on the same books.
+  test "each account has one baseline under its id, saying its code, name and type, and no account moved" do
+    accounts = @result.dig("migrated", "accounts")
+    types = %w[asset liability equity revenue expense]
+
+    assert_equal @result.dig("before", "accounts"), accounts
+    assert_equal 25, accounts.size # the chart of accounts (24, with those earlier migrations added) and the bank account's own
+    assert_equal accounts.map { |id, book_id, code, name, _english, type, *| [ id, book_id, 1, "baseline", code, name, types.fetch(type) ] },
+                 @result.dig("migrated", "account_versions")
+    assert_includes @result.dig("migrated", "account_versions"), [ accounts.find { |account| account[2] == "102-1" }.first, 1, 1, "baseline", "102-1", "普通預金（サンプル銀行）", "asset" ]
+  end
+
   test "the triggers are in place, and the app finds the journal and the history in agreement" do
     assert_equal Freemon::LedgerGuard::TRIGGERS.keys.sort, @result.dig("migrated", "triggers")
     assert_empty @result.dig("migrated", "inconsistencies")

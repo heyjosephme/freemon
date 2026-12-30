@@ -25,7 +25,7 @@ class JournalEntryLinesTest < ApplicationSystemTestCase
 
     assert_text "借方合計と貸方合計が一致しません"
     assert_equal [ 1_000, 600, 400 ], @entry.reload.lines.order(:id).map(&:amount)
-    assert_equal 1, book.ledger_versions.count, "nothing was recorded either"
+    assert_equal 1, book.ledger_versions.of_entries.count, "nothing was recorded either"
   end
 
   test "removing a line and making the rest balance is saved" do
@@ -37,7 +37,7 @@ class JournalEntryLinesTest < ApplicationSystemTestCase
     assert_text "仕訳を更新しました。"
     assert_equal [ [ "debit", 1_000 ], [ "credit", 1_000 ] ], @entry.reload.lines.order(:id).map { |line| [ line.side, line.amount ] }
     assert_equal [ 1_000, 1_000 ], [ @entry.total_debits, @entry.total_credits ]
-    assert_equal %w[created corrected], book.ledger_versions.order(:version).map(&:event)
+    assert_equal %w[created corrected], book.ledger_versions.of_entries.order(:version).map(&:event)
   end
 
   test "an entry can't be left without lines" do
